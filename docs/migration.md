@@ -1,0 +1,94 @@
+# Migration from the reference code to v0.1.0
+
+The local `code_reference/` files remain unchanged and are not runtime dependencies.
+This release is not a drop-in replacement for the book scripts: constructor
+arguments and fill fields have changed where necessary. Core component roles,
+the synchronous queue, four event types, and major method names are retained.
+See the [README](../README.md) for installation and source-provenance status.
+
+## Changes from the reference implementation
+
+| Reference behavior | Current implementation and rationale |
+| --- | --- |
+| Core files duplicated across chapters | One shared implementation in `src/quant_engine/` |
+| `from event import ...` | Package-relative imports; install before running examples |
+| Python 2 `__metaclass__` declarations | Python 3 abstract base classes and corrected signatures |
+| `Backtest(csv_dir, ...)` | `Backtest(config, strategy=..., strat_params_dict=...)` |
+| Hard-coded initialization | Frozen `BacktestConfig` validates paths, quantities, dates, and costs |
+| Untimestamped `MARKET` | Explicit simulation timestamp; four event names retained |
+| Orders without unique IDs | Deterministic per-run `order_id` values and lifecycle records |
+| IB fees inside `FillEvent` | Execution calculates costs; fills carry `fill_price` and `commission` |
+| No duplicate-fill distinction | Idempotency by `fill_id` and explicit conflict handling |
+| Positional CSV column renaming | Named columns and explicit aliases; invalid inputs fail |
+| Unassigned union and arbitrary padding | Intersection/strict alignment without fabricated bars |
+| `start_date` used only as a label | Actual filtering, controlled warm-up, and `end_date` |
+| Events after data exhaustion | `update_bars()` returns `False` without an extra event |
+| Separate standard/HFT replay | HFT inherits shared replay; one portfolio implementation |
+| Full historical DataFrames exposed | Bars published incrementally; `get_latest_*` returns copies, not a security sandbox |
+| Fixed 100-share sizing, ignored strength | Configurable quantity, strength, lot size; exits use actual holdings |
+| Signals immediately set `bought=True` | Fills update positions; notifications track pending orders |
+| Same-close signal and fill | Close-time orders matched at the next shared bar's open |
+| Portfolio ignores reported fill cost | Accounting uses reported `fill_price` |
+| Current total resembles cash after buys | Equity is cash plus marked position value |
+| Snapshots omit current-bar costs | Snapshot after opening fills and closing signal processing |
+| No cash checks | Reserve on submission, revalidate at open, record rejection reasons |
+| Unclear end-of-data orders | Cancel, release reservations, mark holdings without forced exits |
+| Absolute drawdown and undefined duration | Relative drawdown from the initial equity baseline |
+| First normalized equity is NaN | Explicit baseline of 1, excluded from Sharpe observations |
+| Hard-coded annualization | Configurable `periods_per_year`; undefined Sharpe is `None` |
+| Metrics formatted before calculation | Full-precision results; presentation separate from calculation |
+| Overwritten `equity.csv` | Unique run directories, ledgers, snapshots, source-data hashes |
+| Optimization mixed into strategies | `optimisation.py` creates fresh state for every parameter combination |
+
+## Extension contracts
+
+### Strategies
+
+Subclass `Strategy`, accept `(bars, events, **params)`, and call the parent
+initializer. Implement `calculate_signals(event)` and use `emit_signal()` for
+`LONG`/`EXIT`. Consult `self.positions` and `self.pending_symbols` before
+submitting another signal.
+
+Fill and order callbacks update state only; they must not emit events. Call
+`super()` when overriding them to preserve position and pending-order tracking.
+
+### Data adapters
+
+Implement the six abstract `DataHandler` methods and provide context used by
+`Backtest` and `Portfolio`: `symbol_list`, `current_datetime`, `trading_enabled`,
+`first_trading_datetime`, and `metadata`.
+
+Each successful `update_bars()` emits exactly one `MarketEvent` and returns
+`True`; exhaustion returns `False`. Timestamps must increase strictly, and every
+symbol must represent the same timestamp in a replay step.
+
+### Execution handlers
+
+Implement `ExecutionHandler`, including `estimate_price`, `calculate_commission`,
+`execute_order`, `on_market`, and `cancel_pending`.
+`on_market` yields one `FillEvent` or `OrderUpdate` at a time. `Backtest` applies
+accounting before requesting the next result. Do not batch-generate all fills
+against stale cash balances.
+
+`OrderUpdate` is a synchronous lifecycle notification, not a fifth queued event.
+Statuses are `SUBMITTED`, `FILLED`, `REJECTED`, and `CANCELLED`. Final order
+state and notification history are both retained.
+
+A live asynchronous order state machine requires these contracts to be
+re-evaluated; the historical CSV loop is not a ready-made broker integration.
+
+## Why some examples have not been migrated
+
+The pairs strategy in `intraday_mr.py` requires short accounting, margin,
+linked legs, negative hedge ratios, one-leg rejections, and sign-change rules.
+Copying it into a long-only cash model would misrepresent its intent.
+
+QDA and forecasting tools require consistent training/inference feature order,
+sample boundaries, and model persistence. The original `create_lagged_series`
+hard-coded paths and unused end-date boundary must not enter the production flow.
+These belong to a future research layer; placeholder implementations are not included.
+
+`ib_execution.py` has not been migrated into `src`. This package does not connect
+to a broker or submit real orders. The reference integration's legacy API,
+variable errors, order IDs, partial fills, and account reconciliation require
+separate work.

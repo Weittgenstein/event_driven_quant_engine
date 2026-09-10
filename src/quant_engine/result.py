@@ -1,0 +1,42 @@
+"""Serializable results; each save creates a unique, non-overwriting run folder."""
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+from uuid import uuid4
+
+import pandas as pd
+
+
+def json_default(value):
+    if isinstance(value, (pd.Timestamp, datetime)):
+        return value.isoformat()
+    if isinstance(value, Path):
+        return str(value)
+    raise TypeError(f"unsupported metadata value: {type(value).__name__}")
+
+
+@dataclass
+class BacktestResult:
+    equity: pd.DataFrame
+    positions: pd.DataFrame
+    orders: pd.DataFrame
+    fills: pd.DataFrame
+    signals: pd.DataFrame
+    order_updates: pd.DataFrame
+    metrics: dict
+    metadata: dict
+
+    def save(self, output_dir) -> Path:
+        # Validate metadata before creating any output files.
+        payload = json.dumps({"metrics": self.metrics, "metadata": self.metadata},
+                             ensure_ascii=False, indent=2, default=json_default, allow_nan=False)
+        run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid4().hex[:12]
+        destination = Path(output_dir).resolve() / run_name
+        destination.mkdir(parents=True, exist_ok=False)
+        for name in ("equity", "positions", "orders", "fills", "signals", "order_updates"):
+            getattr(self, name).to_csv(destination / f"{name}.csv", index=name in {"equity", "positions"})
+        (destination / "summary.json").write_text(payload + "\n", encoding="utf-8")
+        return destination
+

@@ -1,0 +1,18 @@
+.venv/
+.venv.before-rename/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+outputs/
+
+# Local credentials and notebook checkpoints
+.env
+.env.*
+!.env.example
+.ipynb_checkpoints/
+
+# Book reference material: redistribution review pending
+/code_reference/
