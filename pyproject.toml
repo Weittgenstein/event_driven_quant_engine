@@ -11,6 +11,10 @@ dependencies = ["numpy>=1.26", "pandas>=2.2"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+database = ["psycopg[binary]>=3.2,<4", "tzdata>=2024.1"]
+
+[tool.setuptools.package-data]
+"quant_engine.datasets" = ["migrations/*.sql"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -19,4 +23,4 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra"
-
+markers = ["postgres: opt-in tests requiring an isolated PostgreSQL database"]

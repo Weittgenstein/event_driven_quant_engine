@@ -16,3 +16,6 @@ outputs/
 
 # Book reference material: redistribution review pending
 /code_reference/
+
+# Local database inputs and immutable research snapshots
+/market_data/

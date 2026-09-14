@@ -13,8 +13,13 @@
 
 - Include `src/quant_engine/`, `tests/`, `examples/`, `docs/`, `README.md`,
   `pyproject.toml`, and `.gitignore`.
+  Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
   metadata, caches, credentials, and ordinary run outputs.
+  Exclude all local `market_data/` content, including original provider responses
+  and snapshots. Keep database dumps/backups out of Git too; custom backup/export
+  locations are not automatically covered by default ignore rules. PostgreSQL
+  server data is stored separately from the repository.
 - Review local `draftpaper.ipynb` before sharing. It is a separate research notebook,
   uses Matplotlib beyond the engine's dependencies, and contains saved output.
   It is not required by the engine.
@@ -30,6 +35,18 @@
 Use a newly created environment and the [README](../README.md) installation steps.
 Run the test suite, CLI demo, and example scripts. The buy-and-hold DEMO run should
 finish at 100,798.70 with a 1.30 commission.
+
+For data-module validation, install `.[database,test]`. Ordinary tests use
+synthetic provider responses and need no live credentials. PostgreSQL integration
+tests are opt-in: use only a separate disposable database named with the
+`quant_test_` prefix, following [the data guide](datasets.md). Never use the
+research database for integration tests.
+
+A live download is an explicit account check that consumes provider requests,
+not a default test requirement. Do not publish downloaded data as test fixtures.
+Review shared results for licensed data and personal paths. Keep release claims
+consistent across documents; documentation updates alone do not change the
+package version or create a new tagged release.
 
 Review staged files with `git diff --cached --stat` and `git diff --cached` before
 committing. Ignore rules do not remove files already in Git history.

@@ -16,6 +16,21 @@
 - Non-overwriting exports and sequential parameter sweeps with isolated state.
 - Synthetic, hand-checkable data and automated acceptance tests.
 
+## Implemented additions (Unreleased)
+
+The package version remains 0.1.0; these additions are not a separately tagged release.
+
+- Optional PostgreSQL 16 storage with versioned schema migrations.
+- Validated raw daily OHLCV, exact-decimal ingestion, transactional writes,
+  identical-repeat detection, and rejection of conflicting historical prices.
+- Scoped queries and new CSV snapshots with provenance manifests and file hashes.
+- Tiingo downloads for one US-listed ticker per command, original-response
+  archives, bounded retries, and rejection of reported dividends or splits.
+- Offline data preparation without changing the event-driven replay loop.
+
+The initial data target is **US equities, USD, daily bars**. See the
+[database guide](datasets.md) and [Tiingo guide](tiingo.md).
+
 ## Acceptance tests
 
 Run `python -m pytest -q` from the project root after installation. Coverage includes:
@@ -30,9 +45,20 @@ Run `python -m pytest -q` from the project root after installation. Coverage inc
 - Past results unchanged by changes to future market data.
 - Isolated experiments, non-overwriting exports, and metric calculations.
 
-Passing these tests does not establish live-trading readiness.
+Data tests also cover validation and provider handling with synthetic fixtures.
+The default suite needs no database or live token. PostgreSQL tests are opt-in
+and require a separate disposable database; follow the
+[test setup](datasets.md#tests-and-current-limitations).
+
+Windows Python with PostgreSQL 16 in WSL and a small live Tiingo download/export/
+replay have been exercised locally. These checks do not establish general data
+completeness, permissions for other requests, or live-trading readiness.
 
 ## Planned extensions (not implemented)
+
+Pending data work includes corporate-action accounting/storage, trading-calendar
+completeness, historical ticker/index membership, controlled data revisions,
+other providers, and scheduled/incremental download orchestration.
 
 1. Short-account accounting: margin, borrowing costs and limits, liquidation rules,
    followed by pairs strategies.
@@ -48,8 +74,8 @@ Passing these tests does not establish live-trading readiness.
    required execution and account safeguards are in place.
 
 Packaging work still pending includes dependency locking and automated
-cross-platform verification. Before expanding the account model, choose a target
-market and frequency and define short-selling and corporate-action semantics.
+cross-platform verification. Before expanding beyond the initial US daily scope,
+define additional market, short-selling, and corporate-action semantics.
 Live trading requires more than replacing one execution class.
 
 See the [migration guide](migration.md) for extension contracts and the

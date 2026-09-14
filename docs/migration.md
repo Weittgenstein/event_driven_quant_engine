@@ -62,6 +62,28 @@ Each successful `update_bars()` emits exactly one `MarketEvent` and returns
 `True`; exhaustion returns `False`. Timestamps must increase strictly, and every
 symbol must represent the same timestamp in a replay step.
 
+### Offline data providers and storage (Unreleased)
+
+`datasets/` prepares historical inputs; it does not replace `DataHandler`.
+The Tiingo pipeline archives responses, normalizes them into `DailyBar` objects,
+and calls `MarketStore.ingest()`. `export_snapshot()` queries the store and writes
+the existing CSV contract. Replay does not contact a provider or database.
+
+For a new provider, implement fetching and normalization into `DailyBar`, then
+integrate an explicit ingestion workflow. There is no general provider base class
+or automatic plugin discovery. Preserve provenance and define corporate-action
+handling: `MarketStore` alone does not detect dividends or splits. Do not silently
+substitute adjusted prices or fill missing sessions.
+
+Reuse transactional ingestion instead of bypassing duplicate/conflict checks
+with direct writes. Keep credentials out of labels and archives. Database commits
+and filesystem archival are not one atomic transaction.
+
+Add new ordered SQL files under `datasets/migrations/` for schema changes. Never
+edit an applied migration, whose checksum is verified. The CLI creates the project
+schema and tables, not database users or the database itself. See
+[storage contracts](datasets.md) and [Tiingo behavior](tiingo.md).
+
 ### Execution handlers
 
 Implement `ExecutionHandler`, including `estimate_price`, `calculate_commission`,
