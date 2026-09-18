@@ -8,18 +8,20 @@ addition; the package version remains 0.1.0. CSV-only backtests do not require i
 
 ## Install
 
-From the project root in Windows PowerShell:
+From WSL Bash, use the project root and its virtual environment:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[database,test]"
+```bash
+cd /home/linwei/projects/event_driven_quant_engine
+.venv/bin/python -m pip install -e ".[database,test]"
 ```
 
-On WSL/Linux, substitute `.venv/bin/python`. The commands below use `python`
-to mean the project's interpreter, not an unrelated system/Conda interpreter.
+All commands below run inside WSL from this directory and explicitly use the
+project's `.venv/bin/python`. See the [README](../README.md) to create the
+environment if needed.
 
 ## Connection settings
 
-The existing PostgreSQL service may run in WSL while Python runs on Windows.
+Python and the existing local PostgreSQL service both run inside WSL.
 Default settings are:
 
 | Environment variable | Default |
@@ -35,10 +37,10 @@ See [.env.example](../.env.example) for the nonsecret template. **The module doe
 not automatically load .env files.** Set environment variables explicitly if
 changing defaults; otherwise use the password prompt. For example:
 
-```powershell
-$env:QUANT_DB_HOST = "127.0.0.1"
-$env:QUANT_DB_NAME = "quant_data"
-python -m quant_engine.datasets check
+```bash
+export QUANT_DB_HOST="127.0.0.1"
+export QUANT_DB_NAME="quant_data"
+.venv/bin/python -m quant_engine.datasets check
 ```
 
 Do not put passwords in command arguments, committed files, screenshots, or source
@@ -58,18 +60,18 @@ The database `quant_data` contains the `market_data` schema, which groups this
 module's tables. This schema is not the local `market_data/` directory: that
 directory contains JSON archives and CSV snapshots, not PostgreSQL table files.
 
-For an existing Ubuntu WSL installation, these optional checks run in Windows
-PowerShell (replace `Ubuntu` if your distribution has another name):
+For the existing Ubuntu WSL installation, run these optional checks directly
+in WSL Bash:
 
-```powershell
-wsl -d Ubuntu -- pg_isready
+```bash
+pg_isready -h 127.0.0.1 -p 5432
 # Only if the existing PostgreSQL service is stopped:
-wsl -d Ubuntu -- sudo service postgresql start
+sudo service postgresql start
 ```
 
 Service readiness does not verify application credentials. Use the `check`
-command to verify login. Do not install another server just to use the module
-from Windows if the existing WSL server is reachable.
+command to verify login using the project's Python environment. The service
+runs separately from the repository and its virtual environment.
 
 ## Initialize and run a synthetic round trip
 
@@ -79,8 +81,8 @@ The tools do not create roles, databases, or change server authentication.
 
 First apply migrations:
 
-```powershell
-python -m quant_engine.datasets migrate
+```bash
+.venv/bin/python -m quant_engine.datasets migrate
 ```
 
 This creates the `market_data` schema inside the configured database, not a new
@@ -93,9 +95,9 @@ appear to change an applied migration.
 
 Insert the built-in synthetic example, then deliberately repeat it:
 
-```powershell
-python -m quant_engine.datasets seed-demo
-python -m quant_engine.datasets seed-demo
+```bash
+.venv/bin/python -m quant_engine.datasets seed-demo
+.venv/bin/python -m quant_engine.datasets seed-demo
 ```
 
 The first run inserts 10 bars. The second inserts zero and reports 10 unchanged
@@ -107,21 +109,20 @@ not validated against a real trading calendar.
 
 Export a snapshot:
 
-```powershell
-python -m quant_engine.datasets export --vendor SYNTHETIC --exchange SYNTH --symbols DEMO --start 2024-01-02 --end 2024-01-15 --output-dir market_data/snapshots
+```bash
+.venv/bin/python -m quant_engine.datasets export --vendor SYNTHETIC --exchange SYNTH --symbols DEMO --start 2024-01-02 --end 2024-01-15 --output-dir market_data/snapshots
 ```
 
-After export succeeds, copy the printed snapshot directory. In PowerShell:
+After export succeeds, copy the printed snapshot directory and run in WSL Bash:
 
-```powershell
-$snapshotPath = Read-Host "Paste the exported snapshot directory (without surrounding quotes)"
-python -m quant_engine --csv-dir "$snapshotPath" --symbols DEMO --strategy buyhold --output-dir outputs
+```bash
+read -r -p "Paste the exported snapshot directory (without surrounding quotes): " snapshot_path
+.venv/bin/python -m quant_engine --csv-dir "$snapshot_path" --symbols DEMO --strategy buyhold --output-dir outputs
 ```
 
 Expected final equity is **100,798.70**, with one fill and commission of **1.30**.
 No PostgreSQL connection is needed during replay after the CSV has been exported.
-The prompt needs the actual directory, not a placeholder. For Bash, use the
-[shell-specific example](tiingo.md#export-and-replay) with `--symbols DEMO` instead.
+The prompt needs the actual directory, not a placeholder.
 
 ## Tables and contracts
 
@@ -201,17 +202,20 @@ Other provider adapters and account-wide quota scheduling remain future work.
 
 ## Tests and current limitations
 
-```powershell
-python -m pytest -q
+```bash
+.venv/bin/python -m pytest -q
 ```
 
+The WSL check on 2026-09-18 passed 96 tests and skipped 10 PostgreSQL integration
+tests because `QUANT_TEST_DB_NAME` was unset. This did not verify database login
+or the database round trip in the migrated Python environment.
 The default suite runs without a database and skips PostgreSQL integration tests.
 To run integration tests, provision a **separate disposable database** whose name
 starts with `quant_test_`. Set `QUANT_TEST_DB_NAME` to that name and set the normal
 connection variables for its server and role, then run:
 
-```powershell
-python -m pytest -q -m postgres
+```bash
+.venv/bin/python -m pytest -q -m postgres
 ```
 
 Tests create schema and synthetic rows in the test database. They do not prompt for

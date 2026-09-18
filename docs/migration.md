@@ -1,6 +1,10 @@
 # Migration from the reference code to v0.1.0
 
-The local `code_reference/` files remain unchanged and are not runtime dependencies.
+This guide describes the code migration from the book reference implementation.
+For the current WSL environment and working directory, see the
+[README](../README.md#development-environment-and-installation).
+The reference `code_reference/` material is not included in this WSL checkout
+and is not a runtime dependency.
 This release is not a drop-in replacement for the book scripts: constructor
 arguments and fill fields have changed where necessary. Core component roles,
 the synchronous queue, four event types, and major method names are retained.

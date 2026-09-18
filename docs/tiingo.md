@@ -12,12 +12,13 @@ no Tiingo SDK or additional HTTP dependency is required.
 
 Create the project environment first using the [README](../README.md). Provision
 the database and login role before running these one-time setup commands in
-Windows PowerShell, from the project root:
+WSL Bash, from the project root:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[database,test]"
-.\.venv\Scripts\python.exe -m quant_engine.datasets check
-.\.venv\Scripts\python.exe -m quant_engine.datasets migrate
+```bash
+cd /home/linwei/projects/event_driven_quant_engine
+.venv/bin/python -m pip install -e ".[database,test]"
+.venv/bin/python -m quant_engine.datasets check
+.venv/bin/python -m quant_engine.datasets migrate
 ```
 
 Proceed only after each command succeeds. `migrate` creates the schema and tables,
@@ -26,10 +27,10 @@ is optional and not required before downloading real data.
 
 ## Download and import
 
-From the project root, run in Windows PowerShell:
+From the project root, run in WSL Bash:
 
-```powershell
-.\.venv\Scripts\python.exe -m quant_engine.datasets fetch-tiingo --symbol AAPL --start 2024-01-02 --end 2024-01-31
+```bash
+.venv/bin/python -m quant_engine.datasets fetch-tiingo --symbol AAPL --start 2024-01-02 --end 2024-01-31
 ```
 
 This is an example request, not a guaranteed result or investment recommendation.
@@ -38,7 +39,6 @@ them. Do not paste either into chat. Alternatively, securely supply
 `QUANT_DB_PASSWORD` and `TIINGO_API_TOKEN` through the process environment.
 The project does not automatically read `.env` files.
 
-On WSL/Linux, replace the interpreter path with `.venv/bin/python`.
 The database connection is checked before API requests are made.
 No new schema migration is required beyond `001_initial.sql`.
 
@@ -48,25 +48,18 @@ A successful result includes the ticker, canonical exchange code, batch ID,
 inserted/unchanged counts, and the local archive directory. Use the **returned**
 exchange code when exporting, for example if the command returned `XNAS`:
 
-```powershell
-.\.venv\Scripts\python.exe -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --output-dir market_data/snapshots
+```bash
+.venv/bin/python -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --output-dir market_data/snapshots
 ```
 
 After export succeeds, copy its printed directory and paste it at this prompt:
-
-```powershell
-$snapshotPath = Read-Host "Paste the exported snapshot directory (without surrounding quotes)"
-.\.venv\Scripts\python.exe -m quant_engine --csv-dir "$snapshotPath" --symbols AAPL --strategy buyhold --output-dir outputs
-```
-
-Use the actual path, not the literal text `SNAPSHOT_DIRECTORY`. In WSL/Linux Bash,
-run earlier Python commands using `.venv/bin/python`; replace the PowerShell
-prompt and replay commands with:
 
 ```bash
 read -r -p "Paste the exported snapshot directory (without surrounding quotes): " snapshot_path
 .venv/bin/python -m quant_engine --csv-dir "$snapshot_path" --symbols AAPL --strategy buyhold --output-dir outputs
 ```
+
+Use the actual path, not the literal text `SNAPSHOT_DIRECTORY`.
 
 Replay needs neither the database nor the API. Reuse the snapshot for other
 strategies or parameters. Export another range if it is already stored; download
@@ -171,4 +164,5 @@ Tests use entirely synthetic response bodies, not downloaded licensed data.
 Automated tests exercise fake HTTP responses and a separate PostgreSQL integration
 database. Successful tests do **not** verify a particular account's token, subscription
 permissions, or live response availability. The first real request is an explicit
-local verification step performed with your own token.
+local verification step performed with your own token. The WSL verification on
+2026-09-18 ran synthetic provider tests; it did not make a live Tiingo request.

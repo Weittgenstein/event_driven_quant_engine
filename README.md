@@ -12,45 +12,52 @@ The current working tree includes an **unreleased optional data module** for US
 equities in USD at daily frequency: Tiingo downloads, raw-response archives,
 PostgreSQL storage, and CSV snapshot export. The package version remains 0.1.0.
 
-## Installation
+## Development environment and installation
 
-Use Python **3.11 or newer** with `pip` and `venv`. Download or clone the repository
-and open a terminal in the root directory containing `pyproject.toml`.
-Virtual environments are local; they are not included in the repository.
+Development, execution, and maintenance now take place entirely in WSL at:
 
-### Windows PowerShell
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
-.\.venv\Scripts\python.exe -m quant_engine --csv-dir examples/data --symbols DEMO --strategy buyhold --output-dir outputs
-.\.venv\Scripts\python.exe -m pytest -q
+```text
+/home/linwei/projects/event_driven_quant_engine
 ```
 
-These commands do not require activation or a PowerShell execution-policy change.
+Use this checkout and its Linux virtual environment for ongoing work. The former
+Windows-drive checkout is no longer the development location. All shell commands
+in these guides use Bash inside WSL, from the project root:
 
-### Linux, WSL, and macOS
+```bash
+cd /home/linwei/projects/event_driven_quant_engine
+```
+
+Python **3.11 or newer** is required. The migrated workspace already has a `.venv`;
+use `.venv/bin/python` directly, without activation. For a fresh checkout or when
+rebuilding the environment:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[test]"
+```
+
+Some Linux distributions require a separate OS package for `venv` support.
+Virtual environments are local and excluded from Git. Recreate them after moving
+to another OS, machine, or project path; do not copy an existing `.venv`.
+
+Run the demo and tests:
+
+```bash
 .venv/bin/python -m quant_engine --csv-dir examples/data --symbols DEMO --strategy buyhold --output-dir outputs
 .venv/bin/python -m pytest -q
 ```
 
-Some Linux distributions require a separate OS package for `venv` support.
-Recreate the environment after moving to another OS, machine, or project path;
-do not copy an existing `.venv`.
+Local WSL verification on **2026-09-18** used Python **3.12.3**, NumPy **2.5.3**,
+and pandas **3.0.6**: **96 tests passed and 10 PostgreSQL integration tests were
+skipped** because no isolated test database was configured. The CLI DEMO finished
+with equity **100,798.70** and commission **1.30**. Package imports were confirmed
+to resolve to this WSL checkout. PostgreSQL integration tests and a live Tiingo
+request were not rerun during this verification.
 
-Below, `python` means this environment's interpreter. Activate it first or use
-the explicit path above. Windows has been tested locally; Linux/WSL/macOS
-verification is pending for the complete engine. Windows Python connecting to
-PostgreSQL 16 in WSL has been exercised locally; this is not full Linux validation.
-
-Dependencies are declared in [pyproject.toml](pyproject.toml). The root
-`requirements.txt` is a legacy development-environment snapshot, **not** the
-engine's installation specification. Versions are not yet locked; fresh installs
-may resolve to newer compatible versions.
+Dependencies are declared in [pyproject.toml](pyproject.toml). Versions are not yet
+locked; the versions above record this local check, not installation constraints.
+Fresh installs may resolve to newer compatible versions.
 
 ### Naming
 
@@ -65,9 +72,9 @@ Renaming the outer directory does not require renaming the Python package.
 ## Examples
 
 ```bash
-python examples/run_backtest.py
-python examples/run_grid_search.py
-python -m quant_engine --help
+.venv/bin/python examples/run_backtest.py
+.venv/bin/python examples/run_grid_search.py
+.venv/bin/python -m quant_engine --help
 ```
 
 `examples/data/DEMO.csv` contains synthetic teaching data, not historical prices.
@@ -80,16 +87,16 @@ strategies, so their results differ.
 
 The synthetic examples need neither PostgreSQL nor a Tiingo account. For real
 data, first provision a database and login role as described in the
-[database guide](docs/datasets.md). Windows can use an existing WSL PostgreSQL
-service; a second server installation is unnecessary when that connection works.
+[database guide](docs/datasets.md). Python and the local PostgreSQL service run
+inside WSL; use the existing service.
 
-From the project root in **Windows PowerShell**, not in `psql`:
+From the project root in **WSL Bash**, not in `psql`:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[database,test]"
-.\.venv\Scripts\python.exe -m quant_engine.datasets check
-.\.venv\Scripts\python.exe -m quant_engine.datasets migrate
-.\.venv\Scripts\python.exe -m quant_engine.datasets fetch-tiingo --symbol AAPL --start 2024-01-02 --end 2024-01-31
+```bash
+.venv/bin/python -m pip install -e ".[database,test]"
+.venv/bin/python -m quant_engine.datasets check
+.venv/bin/python -m quant_engine.datasets migrate
+.venv/bin/python -m quant_engine.datasets fetch-tiingo --symbol AAPL --start 2024-01-02 --end 2024-01-31
 ```
 
 Supply the database password and Tiingo token at the hidden prompts or through
@@ -99,15 +106,15 @@ is optional synthetic testing, not a real-data prerequisite.
 
 After a successful download, use its returned exchange code. For AAPL on `XNAS`:
 
-```powershell
-.\.venv\Scripts\python.exe -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --output-dir market_data/snapshots
-$snapshotPath = Read-Host "Paste the snapshot directory printed by export (without surrounding quotes)"
-.\.venv\Scripts\python.exe -m quant_engine --csv-dir "$snapshotPath" --symbols AAPL --strategy buyhold --output-dir outputs
+```bash
+.venv/bin/python -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --output-dir market_data/snapshots
+read -r -p "Paste the snapshot directory printed by export (without surrounding quotes): " snapshot_path
+.venv/bin/python -m quant_engine --csv-dir "$snapshot_path" --symbols AAPL --strategy buyhold --output-dir outputs
 ```
 
 Continue only after each command succeeds. Paste the actual exported directory,
-not a placeholder such as `SNAPSHOT_DIRECTORY`. On WSL/Linux, use `.venv/bin/python`
-and the shell-specific replay example in the [Tiingo guide](docs/tiingo.md).
+not a placeholder such as `SNAPSHOT_DIRECTORY`. See the
+[Tiingo guide](docs/tiingo.md) for the full download and replay workflow.
 
 Downloads archive original JSON and import validated raw OHLCV into PostgreSQL.
 Exports create new CSV snapshots with provenance manifests. Replay needs no API
@@ -310,8 +317,9 @@ of trading performance. Review model assumptions before interpreting results.
 - [Implemented scope and roadmap](docs/roadmap.md)
 - [Pre-publication checklist](docs/publishing.md)
 
-The book reference files are preserved locally in `code_reference/`; they are not
-needed to install or run the engine. Their redistribution permission has not been
-established from the local files. No project-wide open-source license has been
+The book reference material is not included in this WSL checkout and is not
+needed to install or run the engine. If retained separately in `code_reference/`,
+keep it outside version control. Its redistribution permission has not been
+established. No project-wide open-source license has been
 selected. Before public distribution, review permissions for both the reference
 material and adapted code. Attribution alone does not resolve that review.

@@ -33,7 +33,7 @@ The initial data target is **US equities, USD, daily bars**. See the
 
 ## Acceptance tests
 
-Run `python -m pytest -q` from the project root after installation. Coverage includes:
+Run `.venv/bin/python -m pytest -q` from the project root after installation. Coverage includes:
 
 - Unchanged equity without trades; hand-checked buys, sells, fees, and slippage.
 - No fills on the signal bar; current-bar fills in the current snapshot.
@@ -50,9 +50,18 @@ The default suite needs no database or live token. PostgreSQL tests are opt-in
 and require a separate disposable database; follow the
 [test setup](datasets.md#tests-and-current-limitations).
 
-Windows Python with PostgreSQL 16 in WSL and a small live Tiingo download/export/
-replay have been exercised locally. These checks do not establish general data
-completeness, permissions for other requests, or live-trading readiness.
+Development and execution have moved entirely to the WSL checkout at
+`/home/linwei/projects/event_driven_quant_engine`.
+On 2026-09-18, the project's virtual environment (Python 3.12.3, NumPy 2.5.3,
+pandas 3.0.6) passed 96 tests; 10 PostgreSQL integration tests were skipped because
+no isolated test database was configured. The CLI buy-and-hold DEMO returned
+100,798.70 final equity and 1.30 commission.
+
+Before migration, Windows Python with PostgreSQL 16 in WSL and a small live Tiingo
+download/export/replay had been exercised locally. The database integration tests
+and live download have not been rerun in the migrated Python environment. These
+checks do not establish general data completeness, permissions for other requests,
+or live-trading readiness.
 
 ## Planned extensions (not implemented)
 

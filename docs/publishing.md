@@ -20,11 +20,10 @@
   and snapshots. Keep database dumps/backups out of Git too; custom backup/export
   locations are not automatically covered by default ignore rules. PostgreSQL
   server data is stored separately from the repository.
-- Review local `draftpaper.ipynb` before sharing. It is a separate research notebook,
-  uses Matplotlib beyond the engine's dependencies, and contains saved output.
-  It is not required by the engine.
-- Decide separately whether to include the legacy `requirements.txt` environment
-  snapshot. Do not present it as the engine's dependency lock.
+- The legacy `draftpaper.ipynb`, `requirements.txt`, and `code_reference/` are not
+  included in the current WSL checkout. Review them separately if reintroduced;
+  notebooks may contain saved outputs and extra dependencies, and the legacy
+  requirements snapshot must not be presented as the engine's dependency lock.
 - Do not ignore all CSV files: synthetic examples and test fixtures belong with
   the code. Real market datasets need separate size and permission reviews.
 - Inspect notebooks, configuration, and metadata for secrets and personal or
@@ -32,7 +31,9 @@
 
 ## Validation
 
-Use a newly created environment and the [README](../README.md) installation steps.
+Run validation inside WSL from `/home/linwei/projects/event_driven_quant_engine`.
+For a clean-install check, use a newly created Linux virtual environment and the
+[README](../README.md) installation steps. Do not reuse a Windows virtual environment.
 Run the test suite, CLI demo, and example scripts. The buy-and-hold DEMO run should
 finish at 100,798.70 with a 1.30 commission.
 
@@ -58,6 +59,9 @@ relying only on deleting the current file.
 - Recreate virtual environments on each machine and after project-path changes.
 - Use relative repository links in documentation and configurable data paths.
 - Keep the import name `quant_engine` even when the outer directory changes.
-- Cross-platform validation and a dependency lock remain pending.
+- Local WSL tests and the CLI DEMO passed on 2026-09-18; see the
+  [validation record](../README.md#development-environment-and-installation).
+  PostgreSQL integration and live Tiingo checks in the migrated environment,
+  automated cross-platform verification, and a dependency lock remain pending.
 - Back up private data and important experimental results separately; ignored
   files are not synchronized by Git.
