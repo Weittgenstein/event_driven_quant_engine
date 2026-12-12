@@ -58,3 +58,21 @@ print(result.panel.cross_section(panel.sessions[-1], eligible_only=True))
 
 平均余额取本季末与去年同季末的均值，要求两者均为正。分母非正或输入不全时留空。
 无财报不会移除股票的行情资格。使用前请检查缺失覆盖率，尤其是负利润基数和新股。
+
+## PostgreSQL
+
+沿用[数据库配置](datasets.md)。迁移 003 添加 quarterly_statement 表。
+需要先在对应交易所导入行情以建立股票标识，财报来源可以与行情来源不同。
+
+```bash
+.venv/bin/python -m quant_engine.datasets migrate
+.venv/bin/python -m quant_engine.datasets import-statements --vendor REPORTS --exchange XNAS \
+    --csv market_data/quarterly.csv
+.venv/bin/python -m quant_engine.datasets export-statements --vendor REPORTS --exchange XNAS \
+    --symbols AAPL MSFT --as-of 2024-05-01T00:00:00Z --csv market_data/known.csv
+```
+
+同一来源同一股票整行相同可重复导入，同版本冲突拒绝整批。查询按交易所、来源、股票隔离，
+可选 as-of 含指定时刻，保留当时已知的所有版本，映射会话仍执行严格的下一日规则。
+ingested_at 是本地入库时间。导出保留足够早的历史以便计算同比和滚动指标。
+`quant_engine.fundamentals.store.StatementStore` 提供相应 ingest 和 query 接口。

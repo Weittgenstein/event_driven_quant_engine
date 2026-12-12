@@ -396,3 +396,26 @@ def test_update_cli_dry_run_budget_and_resume(database, tmp_path, monkeypatch, c
                                     start=bars[0].price_date, end=bars[-1].price_date,
                                     include_actions=True).items():
         assert len(rows) == 4 and rows[1][-2] == 0.5
+
+
+def test_statement_history_idempotency_conflicts_and_cutoff(database):
+    from quant_engine.fundamentals import Statement
+    from quant_engine.fundamentals.store import StatementStore
+
+    symbol = "F" + uuid4().hex[:8].upper()
+    ingest(MarketStore(database), symbol)
+    store = StatementStore(database)
+    opts = dict(exchange="SYNTH", vendor="REPORTS")
+    row = Statement(symbol, "first", 2023, 4, date(2023, 12, 31), "2024-01-01T14:00Z",
+                    "2024-01-02T03:00Z", net_income=4)
+    revision = replace(row, filing_id="second", published_at="2024-01-08T13:00Z", net_income=6)
+    assert store.ingest([row], **opts)["inserted"] == 1
+    assert store.ingest([row], **opts)["unchanged"] == 1
+    with pytest.raises(ValueError, match="Duplicate"):
+        store.ingest([revision, replace(row, assets=9)], **opts)
+    assert store.query(symbols=[symbol], **opts) == [row]
+    assert store.ingest([row, revision], **opts)["inserted"] == 1
+    assert store.query(symbols=[symbol], as_of="2024-01-02T02:59Z", **opts) == []
+    assert store.query(symbols=[symbol], as_of=row.available_at, **opts) == [row]
+    assert store.query(symbols=[symbol], **opts) == [row, revision]
+    assert store.query(symbols=[symbol], exchange="SYNTH", vendor="OTHER") == []

@@ -67,6 +67,14 @@ def main():
                         help="Export daily dividends and splits in snapshot format 2")
     export.add_argument("--validate", action="store_true", help="Include session report in manifest")
     export.add_argument("--output-dir", default="market_data/snapshots")
+    load = commands.add_parser("import-statements", help="Append normalized USD quarters")
+    dump = commands.add_parser("export-statements", help="Export historical statement versions")
+    for command in (load, dump):
+        command.add_argument("--vendor", required=True)
+        command.add_argument("--exchange", required=True)
+        command.add_argument("--csv", required=True)
+    dump.add_argument("--symbols", nargs="+", required=True)
+    dump.add_argument("--as-of", help="Inclusive timezone-aware availability timestamp")
     args = parser.parse_args()
     try:
         config = DatabaseConfig.from_env()
@@ -79,6 +87,18 @@ def main():
                 ).fetchone())
         elif args.command == "migrate":
             print(json.dumps({"applied": migrate(config)}))
+        elif args.command in ("import-statements", "export-statements"):
+            from ..fundamentals import read_statements, write_statements
+            from ..fundamentals.store import StatementStore
+            store = StatementStore(config)
+            if args.command == "import-statements":
+                print(json.dumps(store.ingest(read_statements(args.csv), vendor=args.vendor,
+                                              exchange=args.exchange)))
+            else:
+                rows = store.query(vendor=args.vendor, exchange=args.exchange,
+                                   symbols=args.symbols, as_of=args.as_of)
+                write_statements(rows, args.csv)
+                print(json.dumps({"rows": len(rows)}))
         elif args.command == "seed-demo":
             print(json.dumps(MarketStore(config).ingest(
                 vendor="SYNTHETIC", exchange="SYNTH", ticker="DEMO",
