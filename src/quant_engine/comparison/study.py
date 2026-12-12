@@ -27,7 +27,7 @@ class Comparison:
     settings: dict
 
 
-def _replay(config, targets, frequency):
+def replay_targets(config, targets, frequency):
     schedule = {day.isoformat(): row.to_dict() for day, row in targets.unstack().iterrows()}
     return Backtest(config, strategy=PeriodicTargetStrategy,
                     strat_params_dict=dict(schedule=schedule, frequency=frequency)).simulate_trading()
@@ -55,8 +55,8 @@ def run_comparison(config, *, weights, k, frequency="weekly", min_factors=1,
     counts = eligible.groupby(level="datetime").transform("sum")
     equal = ((1 - cash_reserve) / counts.clip(lower=1)).clip(upper=cap).where(eligible, 0.)
     inputs = raw.join(scores).assign(eligible=eligible, target=targets, benchmark=equal)
-    strategy = _replay(config, targets, frequency)
-    benchmark = _replay(config, equal, frequency)
+    strategy = replay_targets(config, targets, frequency)
+    benchmark = replay_targets(config, equal, frequency)
     if (not strategy.equity.index.equals(benchmark.equity.index)
             or not strategy.rebalances.datetime.equals(benchmark.rebalances.datetime)):
         raise ValueError("Replay calendars or decision dates differ")

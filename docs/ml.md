@@ -116,3 +116,18 @@ audit_forecast(restored, engine)
 joblib 反序列化可执行代码，校验和只能检查损坏。仅对自己生成且可信的文件使用
 `trusted=True`。审计检查各轮成熟日、隔离期和预测日历，逐日重建候选并复算预测，
 不重新训练模型。保留原始行情、成分变更记录与对应源码以便复现。
+
+## 8F 样本外回测
+
+```python
+from quant_engine import BacktestConfig
+from quant_engine.ml.replay import replay_forecast
+config = BacktestConfig(directory, panel.symbols, alignment="union",
+                        slippage_bps=5, max_turnover=.25)
+replay = replay_forecast(config, run, engine, k=5, frequency="weekly", cash_reserve=.1)
+```
+
+保留原 CSV 目录，显式成分变更须同样传给配置。自动使用面板会话及完整预测区间。
+复核输入和预测后按分数从高到低选 Top-K，即使全部为负也按排名选股。
+没有预测或未入选时目标为零，空池请求清仓。沿用原有定期调仓、资金检查、
+换手限制、后续开盘撮合和逐日对账。预测期限与调仓频率各自独立。

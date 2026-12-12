@@ -121,3 +121,24 @@ def test_forecast_archive_and_audit(sample, tmp_path):
     (folder / "manifest.json").write_text('{"format_version": 0}')
     with pytest.raises(ValueError, match="version"):
         load_forecast(folder, trusted=True)
+
+
+def test_replay_audited_forecast_only(sample, tmp_path):
+    from dataclasses import replace
+    from quant_engine import BacktestConfig
+    from quant_engine.ml.replay import replay_forecast
+    from quant_engine.universe import UniverseChange
+
+    engine = sample[0]
+    run = forecast(sample)
+    config = BacktestConfig(tmp_path, engine.panel.symbols, alignment="union", max_turnover=.25)
+    replay = replay_forecast(config, run, engine, k=1, frequency="daily")
+    assert replay.result.fills.timeindex.min() == run.sessions[1]
+    assert replay.result.rebalances.datetime.tolist() == list(run.sessions)
+    assert replay.targets.unstack().B.eq(0).all()
+    assert replay.audit.equity_error.abs().max() < 1e-8
+    with pytest.raises(ValueError, match="out-of-sample"):
+        replay_forecast(replace(config, start_date=engine.panel.sessions[0]), run, engine, k=1)
+    changes = [UniverseChange("A", run.sessions[0], run.sessions[0], member=True)]
+    with pytest.raises(ValueError, match="universe"):
+        replay_forecast(replace(config, universe_changes=changes), run, engine, k=1)
