@@ -63,3 +63,26 @@ def test_prefix_detects_forward_shift_and_rejects_last_date(make_config):
         engine.check_prefix(["LEAK"], as_of="2024-01-02")
     with pytest.raises(ValueError, match="later session"):
         engine.check_prefix(["REV_5"], as_of="2024-01-03")
+
+
+def test_momentum_rank_excludes_ineligible_before_ranking(make_config):
+    from examples.run_factors import momentum_rank
+    from quant_engine.universe import UniverseChange
+
+    symbols = ("AAA", "BBB", "CCC")
+    config = make_config(symbols=symbols, opens=list(range(100, 125)))
+    for name, slope in zip(symbols, [1, 3, 2]):
+        path = config.csv_dir / f"{name}.csv"
+        bars = pd.read_csv(path)
+        for field in ("open", "close", "high", "low"):
+            bars[field] = 100 + slope * bars.index
+        bars.to_csv(path, index=False)
+    changes = [UniverseChange(name, "2024-01-01", "2024-01-01", member=True) for name in symbols]
+    changes.append(UniverseChange("BBB", "2024-01-22", "2024-01-22", suspended=True))
+    panel = MarketPanel.from_csv(config.csv_dir, symbols, changes=changes)
+    engine = FactorEngine(panel)
+    engine.registry.register(Factor("MOM_RANK_20", ("returns", "eligible"), 21, momentum_rank))
+    ranked = engine.compute(["MOM_RANK_20"], eligible_only=False).MOM_RANK_20.unstack()
+    assert ranked.iloc[20].tolist() == pytest.approx([1/3, 1, 2/3])
+    assert ranked.iloc[21].dropna().to_dict() == {"AAA": 0.5, "CCC": 1}
+    engine.check_prefix(["MOM_RANK_20"], as_of="2024-01-21")

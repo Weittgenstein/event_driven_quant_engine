@@ -86,3 +86,50 @@ cutoff, but a vectorized formula can still look ahead within the input.
 `check_prefix` recomputes with and without later sessions and raises on the
 first disagreement. Use multiple cutoffs after warm-up, including event
 dates. Passing a single prefix check cannot prove causality or profitability.
+
+## Factor operators
+
+Import `from quant_engine.factors import operators as op`. Each operator returns
+a DataFrame with the original axes. Inputs must be real numeric matrices with
+unique dates in increasing order and unique symbol columns. Pairwise statistics
+and masks require identical date and symbol order. Missing values are allowed.
+Infinite inputs and negative lags raise errors.
+
+Run `.venv/bin/python examples/run_factors.py --rank` to add a custom momentum
+percentile to the starter factors. The following definition first compounds
+daily returns, then ranks only the eligible population at each close.
+
+```python
+from quant_engine.factors import Factor, operators as op
+
+def momentum_rank(data):
+    momentum = op.compound_returns(data["returns"], 20)
+    return op.rank(momentum, eligible=data["eligible"])
+
+engine.registry.register(Factor("MOM_RANK_20", ("returns", "eligible"), 21, momentum_rank))
+```
+
+A window of n includes today and the preceding n − 1 rows. Rolling statistics
+require all n observations. Use the full panel calendar before filtering.
+Lags and changes compare endpoints only. A raw price change across a split
+can be misleading. Use panel returns for corporate-action-aware compounding.
+
+| Operator | Semantics |
+| --- | --- |
+| `delay(x, n)`, `delta(x, n)` | Value n rows ago, or current minus lagged value |
+| `returns(x, n)` | Current divided by lagged value minus one. Zero denominator yields NaN |
+| `compound_returns(x, n)` | Product of n daily gross returns minus one. Gross returns must be positive |
+| `ts_sum`, `ts_mean`, `ts_min`, `ts_max` | Per-symbol trailing statistics |
+| `ts_std(x, n)`, `ts_zscore(x, n)` | Sample standard deviation and current standardized value |
+| `ts_argmax(x, n)` | Sessions since most recent window maximum, zero if today |
+| `ts_rank(x, n)` | Percentile of today's value within the window |
+| `rank(x, eligible=mask)`, `zscore(x, eligible=mask)` | Per-date percentile or sample z-score. Optional boolean mask excludes nonmembers before computing |
+| `correlation(x, y, n)`, `covariance(x, y, n)` | Trailing Pearson correlation or sample covariance of matching symbols |
+| `decay_linear(x, n)` | Weighted mean with weights 1 through n, newest highest |
+| `ema(x, n)` | Recursive exponential mean with alpha 2/(n+1), seeded from the first valid value. Restarts after gaps and hides the first n − 1 observations |
+| `log(x)`, `sign(x)`, `signed_power(x, p)` | Natural log on positive values, sign, and sign times absolute value raised to p |
+
+Percentiles use ascending average ranks divided by the valid count, so the
+largest unique value receives 1. Standard deviations and covariances use
+n − 1. Correlation and z-scores are undefined for constant samples. For
+time-series sample statistics and correlation, n must be at least two.
