@@ -101,7 +101,7 @@ def test_only_matured_labels_available_at_rolling_cutoff(make_config):
 def test_reject_reordered_labels(make_config, monkeypatch):
     engine = make_engine(make_config)
     monkeypatch.setattr("quant_engine.ml.dataset.forward_returns",
-                        lambda panel, h: forward_returns(panel, h).iloc[::-1])
+                        lambda panel, h, **kwargs: forward_returns(panel, h, **kwargs).iloc[::-1])
     with pytest.raises(ValueError, match="exact feature grid"):
         build(engine)
 
@@ -120,3 +120,25 @@ def test_market_wide_gap_does_not_compress_horizons(make_config):
     assert data.audit.at[(days[11], "AAPL"), "reason"] == "missing_label"
     assert data.audit.at[(days[14], "AAPL"), "reason"] == "ineligible"
     assert data.audit.at[(days[15], "AAPL"), "reason"] == "missing_feature"
+
+
+def test_as_of_build_uses_only_prefix_but_keeps_calendar(make_config, monkeypatch):
+    engine = make_engine(make_config)
+    days = engine.panel.sessions
+    complete = build(engine)
+    history = engine.panel.history
+
+    def bounded(field, *, as_of):
+        assert as_of <= days[15]
+        return history(field, as_of=as_of)
+
+    monkeypatch.setattr(engine.panel, "history", bounded)
+    data = build_dataset(engine, FeatureSpec(["PRICE"]), train_end=days[9], validation_end=days[19],
+                         horizons=(3, 1), embargo=1, as_of=days[15])
+    pd.testing.assert_series_equal(data.split, complete.split)
+    pd.testing.assert_frame_equal(data.maturity, complete.maturity)
+    for a, b in zip(data.samples("validation"), complete.samples("validation", as_of=days[15])):
+        pd.testing.assert_frame_equal(a, b)
+    assert data.counts.at["test", "kept"] == 0
+    assert data.audit.index.get_level_values("datetime").max() == days[15]
+    assert data.audit.at[(days[12], "B"), "reason"] == "immature"

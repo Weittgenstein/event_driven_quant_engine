@@ -22,7 +22,8 @@ class Dataset:
     @property
     def counts(self):
         """Count each panel row once in its original calendar block."""
-        return self.audit.groupby(["block", "reason"]).size().unstack(fill_value=0).loc[list(PARTITIONS)]
+        counts = self.audit.groupby(["block", "reason"]).size().unstack(fill_value=0)
+        return counts.reindex(PARTITIONS, fill_value=0)
 
     def samples(self, partition, *, as_of=None, min_samples=1):
         """Return aligned copies with every requested target known by the cutoff close."""
@@ -40,15 +41,18 @@ class Dataset:
         return x, self.y.loc[x.index].copy()
 
 
-def build_dataset(engine, spec, *, train_end, validation_end, horizons=(1,), embargo=0):
-    """Build a historical dataset. Use spec.predict_input for predictions."""
+def build_dataset(engine, spec, *, train_end, validation_end, horizons=(1,), embargo=0, as_of=None):
+    """Freeze the calendar split, optionally computing only a historical prefix."""
     panel = engine.panel
     sessions = panel.sessions
     horizons = tuple(horizons)
-    labels = forward_returns(panel, horizons)
+    cutoff = sessions[-1] if as_of is None else session_label(as_of)
+    if cutoff not in sessions:
+        raise ValueError("Dataset cutoff must be a panel session")
+    labels = forward_returns(panel, horizons, as_of=cutoff)
     split = chronological_split(sessions, train_end=train_end, validation_end=validation_end,
                                 horizon=max(horizons), embargo=embargo)
-    values, eligible = spec._grid(engine, sessions[-1])
+    values, eligible = spec._grid(engine, cutoff)
     if (not labels.index.equals(values.index) or labels.index.names != values.index.names
             or tuple(labels.columns) != horizons):
         raise ValueError("Expected labels on the exact feature grid and requested horizons")
@@ -66,10 +70,11 @@ def build_dataset(engine, spec, *, train_end, validation_end, horizons=(1,), emb
     audit = pd.DataFrame(index=values.index)
     audit["block"] = days.map(block)
     audit["split"] = days.map(split)
+    immature = days.map(maturity[max(horizons)]) > cutoff
     audit["reason"] = np.select(
-        [days.isin(sessions[early]), audit.split.eq("purged"), ~eligible,
+        [days.isin(sessions[early]), audit.split.eq("purged"), immature, ~eligible,
          values.isna().any(axis=1), labels.isna().any(axis=1)],
-        ["embargo", "purged", "ineligible", "missing_feature", "missing_label"],
+        ["embargo", "purged", "immature", "ineligible", "missing_feature", "missing_label"],
         default="kept",
     )
     keep = audit.reason.eq("kept")

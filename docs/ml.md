@@ -49,9 +49,10 @@ X_early, y_early = data.samples("train", as_of=days[299])
   期限加一个会话，验证和测试开头另跳过 embargo 个会话。上述示例每段末尾剔除
   21 日，最终分别保留 9570、2910、2910 行。日历太短会在构建时失败。
 - `audit` 逐日逐股记录原始 block、清除后的 split 和首个命中的 reason。
-  优先级依次为 embargo、purged、ineligible、missing_feature、missing_label，
+  优先级依次为 embargo、purged、immature、ineligible、missing_feature、missing_label，
   其余为 kept。`counts` 按原分区汇总出现过的原因。即使没有可用样本也可检查审计表，
   提取时若不足 min_samples（默认 1）则报错。缺失标签可能导致选择偏差。
+- `build_dataset(..., as_of=...)` 保留完整日历下预定的 split 与 maturity，只在指定会话及之前计算特征、标签和 audit。尚未到最长标签成熟日的候选标为 immature。未进入的分区计数为零。
 - `samples(..., as_of=...)` 在指定分区内按最长标签的成熟日截断。
   滚动拟合只能用当时已成熟的训练样本。跨日缩放、填充或筛选须在该训练子集拟合，
   冻结后再应用于验证、测试和预测。当前只提供截面变换，不拟合跨日参数。
