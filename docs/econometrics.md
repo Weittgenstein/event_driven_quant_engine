@@ -164,3 +164,18 @@ irf = local_projections(series_y, shock, max_horizon=10, lags=2, as_of=cutoff)
   截止后结果不可进入任何期限。默认 HAC 带宽为 h。统一指定时需不小于最大期限。
   报告逐点区间及各期可用样本数。因果解释要求冲击识别及控制集成立，切勿控制处理后的变量。
   不同于未来收益标签，这里的 h=0 表示同期响应。
+
+## 线性 GMM
+
+`linear_gmm(offset, loadings, lags=5, as_of=cutoff)` 估计 E[aₜ − Bₜ θ] = 0。
+offset 为日期 × 矩条件的 a，loadings 是参数名到 B 各列的映射，值均与 offset 同形同序。
+按实际可得的连续观测点提供数据。该接口只处理线性矩。带样本估计量的输入需另外计入
+其估计误差，见 [中心化 SDF](asset_pricing.md#线性-sdf)。
+
+第一步等权，第二步以第一步中心化矩的 Bartlett 长期协方差逆矩阵加权。
+分母为期数 T，不作小样本修正。对加权设计做 QR 分解，令 D 为 B 的样本均值，
+W 为第二步权重，A = (D′WD)⁻¹D′W。参数协方差为 A S₂ A′ / T，S₂ 在第二步参数处重算。
+过度识别时 j_test 报告 T ḡ′Wḡ，原假设为全部总体矩条件成立，渐近卡方自由度为矩数减参数数。
+恰好识别时为 None。参见 [Hansen (1982)](https://larspeterhansen.org/lph_research/large-sample-properties-of-generalized-method-of-moments-estimators/)。
+要求矩数小于期数，拒绝秩不足和奇异权重。查看 diagnostics 中的条件数，
+满秩不能排除弱识别。常规推断要求正确设定、足够强的识别和适用的时间序列极限定理。

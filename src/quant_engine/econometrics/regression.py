@@ -63,6 +63,14 @@ def _bandwidth(lags, horizon, n):
     return lags
 
 
+def _wald(delta, covariance):
+    if (np.linalg.matrix_rank(covariance) != len(delta)
+            or np.linalg.eigvalsh(covariance).min() <= 0):
+        raise ValueError("Restriction covariance is singular or indefinite")
+    statistic = float(delta @ np.linalg.solve(covariance, delta))
+    return dict(statistic=statistic, df=len(delta), p_value=float(stats.chi2.sf(statistic, len(delta))))
+
+
 @dataclass
 class Regression:
     params: pd.Series
@@ -96,10 +104,7 @@ class Regression:
                 raise ValueError("Expected restriction values aligned with rows")
             delta -= _series(values).to_numpy()
         v = r @ self.covariance.to_numpy() @ r.T
-        if np.linalg.matrix_rank(v) != len(delta) or np.linalg.eigvalsh(v).min() <= 0:
-            raise ValueError("Restriction covariance is singular or indefinite")
-        statistic = float(delta @ np.linalg.solve(v, delta))
-        return dict(statistic=statistic, df=len(delta), p_value=float(stats.chi2.sf(statistic, len(delta))))
+        return _wald(delta, v)
 
 
 def _result(params, covariance, residuals, y, df, diagnostics, inference_df=None):

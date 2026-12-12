@@ -1,10 +1,20 @@
-"""Compare paired, already observable out-of-sample losses."""
+"""Dependence-robust moments and paired out-of-sample loss comparisons."""
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
 from .panel import _axes
 from .regression import _bandwidth, _ordered, _series
+
+
+def _bartlett(values, lags):
+    """Centered long-run covariance per observation. Columns share a full calendar."""
+    scores = values - values.mean(axis=0)
+    meat = scores.T @ scores
+    for h in range(1, lags + 1):
+        cross = scores[h:].T @ scores[:-h]
+        meat += (1 - h / (lags + 1)) * (cross + cross.T)
+    return meat / len(scores)
 
 
 def diebold_mariano(actual, first, second, *, horizon, lags=None, loss="squared", sessions=None):
@@ -28,13 +38,10 @@ def diebold_mariano(actual, first, second, *, horizon, lags=None, loss="squared"
     n = len(losses)
     lag = _bandwidth(lags, horizon, n)
     d = (losses["first"] - losses["second"]).to_numpy()
-    centered = d - d.mean()
-    long_run = centered @ centered
-    for h in range(1, lag + 1):
-        long_run += 2 * (1 - h / (lag + 1)) * (centered[:-h] @ centered[h:])
+    long_run = _bartlett(d[:, None], lag)[0, 0]
     if not np.isfinite(long_run) or long_run <= 0 or np.ptp(d) == 0:
         raise ValueError("Nonpositive or invalid long-run loss variance")
-    se = np.sqrt(long_run) / n
+    se = np.sqrt(long_run / n)
     z = d.mean() / se
     return dict(sessions=n, observations=len(actual), loss=loss, horizon=horizon, lags=lag,
                 first_loss=float(losses["first"].mean()), second_loss=float(losses["second"].mean()),

@@ -56,3 +56,37 @@ prices 和 forecasts 的索引日期为目标收益实现日。预测值等于�
 summary 按模型和 held_out 分组。False 只留出日期，True 同时留出资产和日期。
 rms_pricing_error 对各资产的平均误差取均方根，return_rmse 则对全部逐期误差取均方根。
 后者包含不可预测的冲击。区间以已冻结的训练模型为条件，不涵盖模型筛选不确定性。
+
+## 因子张成
+
+`factor_spanning(candidates, benchmarks, as_of=cutoff, lags=5)` 要求两组列名不重叠的
+可交易超额收益。在允许无约束借贷、卖空且有共同无风险资产的设定下，将每个候选收益
+回归于基准收益和常数。alphas 给出单方程的 HAC 推断，joint_test 对全部截距为零做
+渐近 Wald 检验。covariance 按期联合计算各截距影响函数的 Bartlett 协方差，
+保留跨方程相关性，使用与单方程相同的自由度修正。完全复制和奇异协方差拒绝推断。
+这项[联合截距检验](https://www.sciencedirect.com/science/article/abs/pii/S0927539810000162)
+针对上述融资设定下的均值方差机会集。无风险资产缺失、存在交易约束或因子不可交易时
+不能照搬。未拒绝零截距也不能证明候选收益可由基准逐期复制。
+
+## 线性 SDF
+
+```python
+from quant_engine.asset_pricing import linear_sdf
+
+model = linear_sdf(train_returns, train_factors, lags=5)
+print(model.fit.params, model.risk_prices, model.fit.j_test)
+products = model.evaluate(later_returns, later_factors)
+print(products.mean())
+```
+
+以超额收益 R 的 Euler 条件 E[m R] = 0 估计
+[中心化线性定价核](https://repository.essex.ac.uk/17025/1/GDP_News.pdf)。
+超额收益不能识别核的尺度，约束训练均值为 1，令 m = 1 − (f − μ)′b。
+fit.params 给出 b，risk_prices 给出因子协方差（分母 T）乘 b。pricing_errors 是训练期
+各资产的平均 m R。报告负值频率，线性形式不保证正性或无套利，不能直接当成 Q 概率。
+
+估计 μ 会改变影响函数。用 R − (R − R̄)(f − f̄)′b 作为
+[线性 GMM](econometrics.md#线性-gmm) 的逐期矩。它与原始 m R 的样本均值相同，
+多出的 R̄(f − f̄)′b 进入长期协方差和最优权重。fit.moments 为调整后的序列。
+evaluate 只接受训练后日期，冻结 f̄ 和 b，返回逐期原始 m R，可换用留出资产。
+这些乘积需要同期实现值，适于事后评价。不能把训练期的整段估计当作历史可交易信号。
