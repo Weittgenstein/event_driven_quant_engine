@@ -155,6 +155,11 @@ including daily preprocessing, Parquet storage and historical leakage checks, ru
 
 The full example uses synthetic data by default and makes no network requests.
 
+Run `.venv/bin/python examples/evaluate_factors.py` for the [factor evaluation
+workflow](docs/research.md). It generates an offline HTML report with
+training, validation and test results, horizon comparisons and turnover.
+The default stock pool is synthetic.
+
 ## Code map
 
 ```text
@@ -163,6 +168,7 @@ src/quant_engine/
   config.py         Validated configuration and UTC timestamps
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
+  research/         Forward labels, sample splits, diagnostics and offline reports
   factors/          Daily factors, operators, preprocessing, storage and audits
   strategy.py       Strategy interface and fill/order callbacks
   strategies/       BuyAndHoldStrategy and MovingAverageCrossStrategy
