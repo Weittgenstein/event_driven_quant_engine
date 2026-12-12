@@ -11,14 +11,14 @@ from quant_engine.factors import Factor, FactorEngine, operators as op
 from quant_engine.universe import MarketPanel
 
 
-def synthetic_panel(directory):
-    dates = pd.bdate_range("2024-01-02", periods=80)
+def synthetic_panel(directory, periods=80):
+    dates = pd.bdate_range("2024-01-02", periods=periods)
     t = np.arange(len(dates))
     for symbol, slope in (("AAA", 0.15), ("BBB", -0.05), ("CCC", 0.02)):
         price = 100 + slope * t + np.sin(t / 3)
         pd.DataFrame({
-            "datetime": dates, "open": price, "high": price + 1, "low": price - 1,
-            "close": price, "volume": 100_000 + 50 * t,
+            "datetime": dates, "open": price + slope, "high": price + 1, "low": price - 1,
+            "close": price, "volume": 100_000 + (50 + 100 * slope) * t,
         }).to_csv(directory / f"{symbol}.csv", index=False)
     return MarketPanel.from_csv(directory, ["AAA", "BBB", "CCC"])
 

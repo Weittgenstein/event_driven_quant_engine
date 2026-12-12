@@ -58,18 +58,21 @@ def preprocess(values, *, eligible=None, missing="keep", clip="mad", limit=3.0,
     if market_cap is not None:
         market_cap = market_cap.astype(float)
         allowed = allowed & np.isfinite(market_cap) & (market_cap > 0)
-    out = pd.DataFrame(np.nan, index=data.index, columns=data.columns)
-    for _, group in data.loc[allowed].groupby(level="datetime", sort=False):
-        if clip == "mad":
-            center = group.median()
-            width = (group - center).abs().median() * 1.4826 * limit
-            width = width.where(width > 0)
-            group = group.clip(center - width, center + width, axis=1)
-        elif clip == "quantile":
-            group = group.clip(group.quantile(limit), group.quantile(1 - limit), axis=1)
-        if missing == "median":
-            group = group.fillna(group.median())
-        if industry is not None or market_cap is not None or orthogonalize:
+    selected = data.loc[allowed]
+    grouped = selected.groupby(level="datetime", sort=False)
+    if clip == "mad":
+        center = grouped.transform("median")
+        width = (selected - center).abs().groupby(level="datetime").transform("median")
+        width = width.where(width > 0) * (1.4826 * limit)
+        selected = selected.clip(center - width, center + width)
+    elif clip == "quantile":
+        selected = selected.clip(grouped.transform("quantile", q=limit),
+                                 grouped.transform("quantile", q=1 - limit))
+    if missing == "median":
+        selected = selected.fillna(selected.groupby(level="datetime").transform("median"))
+    if industry is not None or market_cap is not None or orthogonalize:
+        residuals = selected.copy()
+        for _, group in selected.groupby(level="datetime", sort=False):
             controls = pd.DataFrame(index=group.index)
             if industry is not None:
                 controls = pd.get_dummies(industry.loc[group.index], prefix="sector", drop_first=True,
@@ -81,12 +84,15 @@ def preprocess(values, *, eligible=None, missing="keep", clip="mad", limit=3.0,
                 group[name] = _residual(group[name], controls)
                 if orthogonalize and group[name].notna().any():
                     controls[f"previous_{i}"] = group[name]
-        if scale == "zscore":
-            std = group.std(ddof=1)
-            group = (group - group.mean()) / std.where(std > 0)
-        elif scale == "rank":
-            group = group.rank(pct=True)
-        out.loc[group.index] = group.to_numpy()
+            residuals.loc[group.index] = group.to_numpy()
+        selected = residuals
+    grouped = selected.groupby(level="datetime", sort=False)
+    if scale == "zscore":
+        std = grouped.transform("std")
+        selected = (selected - grouped.transform("mean")) / std.where(std > 0)
+    elif scale == "rank":
+        selected = grouped.rank(pct=True)
+    out = selected.reindex(data.index)
     out.attrs.update(values.attrs)
     out.attrs["preprocessing"] = dict(missing=missing, clip=clip, limit=limit, scale=scale,
                                       industry=industry is not None, market_cap=market_cap is not None,
