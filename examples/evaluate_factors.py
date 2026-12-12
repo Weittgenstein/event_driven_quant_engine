@@ -6,28 +6,10 @@ from tempfile import TemporaryDirectory
 
 import quarterly
 
-import numpy as np
-import pandas as pd
-
 from quant_engine.factors import FactorEngine, FactorStore, preprocess
 from quant_engine.research import run_study, save_study
+from quant_engine.research.demo import demo
 from quant_engine.universe import MarketPanel
-
-
-def demo(directory):
-    rng = np.random.default_rng(42)
-    dates = pd.bdate_range("2021-01-04", periods=600)
-    symbols = [f"DEMO{i:02d}" for i in range(30)]
-    market = rng.normal(0, .006, len(dates))
-    for symbol in symbols:
-        close = 100 * np.exp(np.cumsum(market + rng.normal(.0001, .015, len(dates))))
-        opening = np.r_[100, close[:-1]] * np.exp(rng.normal(0, .004, len(dates)))
-        pd.DataFrame(dict(datetime=dates, open=opening, close=close,
-                          high=np.maximum(opening, close) * 1.005,
-                          low=np.minimum(opening, close) * .995,
-                          volume=rng.integers(100_000, 1_000_000, len(dates)))).to_csv(
-                              directory / f"{symbol}.csv", index=False)
-    return MarketPanel.from_csv(directory, symbols)
 
 
 def main():
