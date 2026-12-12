@@ -52,7 +52,7 @@ def _chart(series, title):
     for i in sorted({round(last * j / 4) for j in range(5)}):
         anchor = "start" if i == 0 else "end" if i == last else "middle"
         parts.append(f'<text x="{x(i)}" y="226" text-anchor="{anchor}">{series.index[i].date()}</text>')
-    for color, name in zip(("#08796c", "#bd5a18"), series.columns):
+    for color, name in zip(("#08796c", "#bd5a18", "#5255ad"), series.columns):
         points = " ".join(f"{x(i):.2f},{y(v):.2f}" for i, v in enumerate(series[name]))
         parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{points}"/>'
                      f'<circle cx="{x(last)}" cy="{y(series[name].iloc[-1])}" r="3" fill="{color}"/>')

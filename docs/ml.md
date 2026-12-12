@@ -131,3 +131,35 @@ replay = replay_forecast(config, run, engine, k=5, frequency="weekly", cash_rese
 复核输入和预测后按分数从高到低选 Top-K，即使全部为负也按排名选股。
 没有预测或未入选时目标为零，空池请求清仓。沿用原有定期调仓、资金检查、
 换手限制、后续开盘撮合和逐日对账。预测期限与调仓频率各自独立。
+
+## 8G 三账户比较
+
+```bash
+.venv/bin/python examples/compare_models.py
+.venv/bin/python examples/compare_models.py --window 252 --refit-every 20 --embargo 2
+```
+
+默认使用 600 日、30 只股票的合成数据，60% 训练、20% 验证，剩余 20% 扣除
+两日隔离期后回放 118 日。预测五期收益，七组候选配置按验证集 MSE 选出一组。
+固定组合按 MOM_20、VOL_20、REV_5 的截面标准分以 2、-1、1 合成。
+模型和固定组合都选前五名。参考基准覆盖所有合格股票，包括没有预测的股票。
+三个账户共同使用每周调仓、10% 现金留存、单股 30% 上限、计划换手上限 25%、
+5 基点滑点及默认佣金。按相同日期比较，两条超额曲线均为模型累计净收益减参考累计净收益，
+信息比率按每日收益差计算。
+
+```python
+from quant_engine.ml.comparison import compare_models, save_model_comparison
+
+study = compare_models(config, run, engine, weights={"MOM_20": 2, "VOL_20": -1, "REV_5": 1},
+                       k=5, cash_reserve=.1, max_weight=.3)
+folder = save_model_comparison(study, "outputs/ml", source="合成行情")
+```
+
+打开输出目录的 report.html。forecast/ 保存可复核的预测归档，model/ 和 references/
+含模型及参考账户的对账和成交明细。metrics.csv 为预测指标，summary.csv 为账户指标，
+daily.csv 为每日表现，targets.csv 记录含零权重的模型目标。输出目录不提交到 Git。
+
+可通过 `--snapshot` 使用已导出的日线快照，配合 `--train-end`、`--validation-end`、
+`--horizon`、`--frequency`、`--k` 和 `--output-dir`。含公司行为需导出含事件的快照。
+示例按首次观测确定入池，有历史成分时请通过 Python 接口传入变更。
+请勿依据测试期表现反复修改候选清单或交易规则。该示例只用于验证流程。

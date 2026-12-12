@@ -142,3 +142,46 @@ def test_replay_audited_forecast_only(sample, tmp_path):
     changes = [UniverseChange("A", run.sessions[0], run.sessions[0], member=True)]
     with pytest.raises(ValueError, match="universe"):
         replay_forecast(replace(config, universe_changes=changes), run, engine, k=1)
+
+
+def test_three_accounts_and_offline_export(sample, tmp_path):
+    import re
+    from quant_engine import BacktestConfig
+    from quant_engine.ml.archive import load_forecast
+    from quant_engine.ml.comparison import compare_models, save_model_comparison
+
+    engine = sample[0]
+    run = forecast(sample)
+    config = BacktestConfig(tmp_path, engine.panel.symbols, alignment="union",
+                            slippage_bps=5, max_turnover=.25)
+    study = compare_models(config, run, engine, weights={"REV_5": 1}, k=2, frequency="daily")
+    assert study.summary.index.tolist() == ["model", "fixed", "benchmark"]
+    assert study.daily.index.equals(run.sessions)
+    assert study.summary.loc["model", "excess_vs_benchmark"] == 0
+    # Identical factor values cannot produce a cross-sectional z-score.
+    assert study.summary.at["fixed", "fills"] == 0
+    assert study.model.result.metadata["config"] == study.references.strategy.metadata["config"]
+    pd.testing.assert_frame_equal(study.model.result.equity, study.references.benchmark.equity)
+    folder = save_model_comparison(study, tmp_path, source="<demo>")
+    html = (folder / "report.html").read_text()
+    assert "&lt;demo&gt;" in html and "样本外" in html
+    for link in re.findall(r'href="([^"]+)"', html):
+        assert (folder / link).is_file()
+    restored = load_forecast(folder / "forecast", trusted=True)
+    pd.testing.assert_frame_equal(restored.predictions, run.predictions)
+
+
+def test_no_oos_candidates_still_replays_cash(make_config):
+    from quant_engine.ml.replay import replay_forecast
+    from quant_engine.universe import UniverseChange
+    days = pd.date_range("2024-01-01", periods=60, tz="UTC")
+    changes = [UniverseChange("A", days[0], days[0], member=True),
+               UniverseChange("A", days[45], days[45], suspended=True)]
+    config = make_config(opens=range(100, 160), symbols=("A",), alignment="union",
+                         universe_changes=changes)
+    panel = MarketPanel.from_csv(config.csv_dir, config.symbol_list, changes=changes)
+    engine = FactorEngine(panel)
+    run = forecast((engine, FeatureSpec(["REV_5"]), None))
+    assert run.predictions.empty and run.evaluate(panel)["paired"] == 0
+    model = replay_forecast(config, run, engine, k=1)
+    assert model.targets.eq(0).all() and model.result.fills.empty

@@ -175,6 +175,10 @@ matched costs, offline charts and both account ledgers.
 Run `.venv/bin/python examples/build_ml_dataset.py` for [supervised samples and
 unlabeled prediction inputs](docs/ml.md) with multi-horizon label maturity checks.
 
+Install `.[ml]` and run `.venv/bin/python examples/compare_models.py` for the
+[walk-forward prediction and portfolio study](docs/ml.md). It includes validation
+selection, saved models, prediction audits and three reconciled accounts.
+
 ## Code map
 
 ```text
@@ -184,7 +188,7 @@ src/quant_engine/
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
   research/         Forward labels, sample splits, diagnostics and offline reports
-  ml/               Close-time features and aligned supervised datasets
+  ml/               Features, model selection, walk-forward forecasts and audited replays
   factors/          Daily factors, operators, preprocessing, storage and audits
   allocation/       Close-time multi-factor scoring and long-only targets
   comparison/       Matched benchmark, account reconciliation and HTML reports

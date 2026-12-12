@@ -67,6 +67,9 @@ def evaluate(prediction, target, *, minimum=5):
     """Pool errors by observation and average cross-sectional correlations by day."""
     if not prediction.index.equals(target.index) or prediction.isna().any():
         raise ValueError("Expected aligned predictions and targets")
+    if prediction.empty:
+        return dict(predictions=0, paired=0, mse=np.nan, r2=np.nan, ic=np.nan, rank_ic=np.nan,
+                    ic_days=0)
     daily = daily_metrics(prediction.to_frame("prediction"), target, minimum=minimum)
     error = (prediction - target).pow(2)
     total = (target - target.mean()).pow(2).sum()

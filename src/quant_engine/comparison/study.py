@@ -70,11 +70,7 @@ def run_comparison(config, *, weights, k, frequency="weekly", min_factors=1,
         daily[name] = book.equity_curve - 1
         daily[f"{name}_return"] = book.returns
         daily[f"{name}_drawdown"] = book.drawdown
-        log = result.rebalances
-        summary[name] = dict(**result.metrics, annual_volatility=_volatility(book.returns, periods),
-                             decisions=len(log), fills=len(result.fills),
-                             turnover=log.filled_turnover.sum(), slippage=log.slippage.sum(),
-                             stale_days=int(audits[name].stale_value.gt(0).sum()))
+        summary[name] = account_summary(result, audits[name], periods)
     daily["active_return"] = daily.strategy_return - daily.benchmark_return
     daily["excess"] = daily.strategy - daily.benchmark
     relative = dict(excess_return=float(daily.excess.iloc[-1]),
@@ -85,3 +81,12 @@ def run_comparison(config, *, weights, k, frequency="weekly", min_factors=1,
                     panel=panel.metadata, config=config.to_dict())
     return Comparison(strategy, benchmark, inputs, daily, pd.DataFrame(summary).T,
                       relative, audits, settings)
+
+
+def account_summary(result, audit, periods):
+    log = result.rebalances
+    returns = result.equity.returns.iloc[1:]
+    return dict(**result.metrics, annual_volatility=_volatility(returns, periods),
+                decisions=len(log), fills=len(result.fills),
+                turnover=log.filled_turnover.sum(), slippage=log.slippage.sum(),
+                stale_days=int(audit.stale_value.gt(0).sum()))
