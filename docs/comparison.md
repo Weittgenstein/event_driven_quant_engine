@@ -49,3 +49,38 @@ times the square root of periods per year. Information ratio is the annualized
 mean-to-standard-deviation ratio of daily active returns. The baseline row
 is excluded from return samples. Ratios with insufficient history or zero
 denominator are undefined. Both accounts must pass reconciliation.
+
+## Offline report
+
+Run the deterministic example from the checkout root.
+
+```bash
+.venv/bin/python examples/compare_portfolios.py
+.venv/bin/python examples/compare_portfolios.py --snapshot "$snapshot_path" --frequency monthly
+```
+
+The default uses 30 simulated stocks and 600 weekdays from the Phase 6
+generator with seed 42. After 20 warm-up sessions it replays weekly Top 5
+targets against an eligible equal-weight account. Both start with $100,000,
+reserve 10% in cash, cap each position at 30% and limit one-way turnover
+to 25% per decision. Slippage is 5 basis points and the default per-share
+and minimum fees apply. These synthetic observations provide no evidence of
+predictability. The snapshot option verifies a US daily manifest and uses
+its session calendar. Membership defaults to first observation. Supply
+historical changes to BacktestConfig in Python for point-in-time membership.
+
+Use `save_comparison(study, "outputs/comparisons", source="My sample")` from
+`quant_engine.comparison` to export a Python run. Each successful export
+publishes a new directory. Open `report.html` offline. Keep its companion
+files together for the detail links.
+
+- `inputs.csv` contains raw factors, coverage, scores, eligibility and daily
+  candidate weights. Compare scheduled rows with each account's signals.
+- `daily.csv` includes both cumulative and daily net returns, drawdowns,
+  active returns and cumulative excess. `summary.csv` compares risk and cost.
+- `settings.json` captures source hashes, factor versions, parameters,
+  account configuration and relative metrics. Raw files are not copied.
+  Regenerate demo inputs with the example or retain original snapshot files.
+- `strategy/` and `benchmark/` each include the standard replay export plus
+  `audit.csv`. Follow order IDs across order history and fills. Use
+  `rebalances.csv` for decision-level turnover and execution costs.

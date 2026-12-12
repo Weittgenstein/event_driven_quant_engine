@@ -1,9 +1,11 @@
+import json
+import re
 from dataclasses import replace
 
 import pandas as pd
 import pytest
 
-from quant_engine.comparison import run_comparison
+from quant_engine.comparison import run_comparison, save_comparison
 from quant_engine.universe import UniverseChange
 
 
@@ -66,3 +68,37 @@ def test_one_session_is_flat_and_risk_is_undefined(config):
     assert study.relative == dict(excess_return=0, tracking_error=None, information_ratio=None)
     assert study.summary.annual_volatility.isna().all()
     assert study.strategy.orders.status.tolist() == ["CANCELLED"]
+
+
+def test_offline_report_ledgers_and_repeat_export(config, tmp_path):
+    study = run_comparison(config, weights={"REV_1": 1}, k=1, frequency="daily")
+    folder = save_comparison(study, tmp_path, source="<demo>")
+    again = save_comparison(study, tmp_path, source="<demo>")
+    assert folder != again
+    page = (folder / "report.html").read_text(encoding="utf-8")
+    assert "&lt;demo&gt;" in page and "<demo>" not in page
+    assert page.count("<svg ") == 3 and "15.00" in page
+    assert "https://" not in page
+    links = re.findall('href="([^"]+)"', page)
+    assert len(links) >= 18 and all((folder / link).is_file() for link in links)
+    settings = json.loads((folder / "settings.json").read_text())
+    assert settings["relative"]["excess_return"] == pytest.approx(.15)
+    assert settings["scoring"]["weights"] == {"REV_1": 1}
+    assert settings["panel"]["sources"]["A"]["sha256"]
+    for name in ("strategy", "benchmark"):
+        audit = pd.read_csv(folder / name / "audit.csv")
+        equity = pd.read_csv(folder / name / "equity.csv")
+        assert audit.total.tolist() == pytest.approx(equity.total.tolist()[1:])
+        assert (folder / name / "order_updates.csv").is_file()
+    inputs = pd.read_csv(folder / "inputs.csv")
+    assert {"REV_1", "score", "target", "eligible", "benchmark"} <= set(inputs.columns)
+    assert (folder / "daily.csv").read_bytes() == (again / "daily.csv").read_bytes()
+
+
+def test_flat_single_day_report(config, tmp_path):
+    cfg = replace(config, end_date=config.start_date, max_turnover=0)
+    study = run_comparison(cfg, weights={"REV_1": 1}, k=1)
+    folder = save_comparison(study, tmp_path, source="synthetic")
+    page = (folder / "report.html").read_text(encoding="utf-8")
+    assert "信息比率 —" in page and "nan" not in page.lower()
+    assert json.loads((folder / "settings.json").read_text())["relative"]["tracking_error"] is None

@@ -168,6 +168,10 @@ Add `--dynamic` to replay a [suspension and constituent exit](docs/universe.md#m
 Compare daily, weekly and monthly [turnover and trading costs](docs/allocation.md#turnover-limits-and-execution-costs)
 with `.venv/bin/python examples/replay_targets.py --dynamic --compare --max-turnover 0.25`.
 
+Run `.venv/bin/python examples/compare_portfolios.py` for an [audited portfolio
+comparison](docs/comparison.md) with an eligible equal-weight benchmark,
+matched costs, offline charts and both account ledgers.
+
 ## Code map
 
 ```text
@@ -179,6 +183,7 @@ src/quant_engine/
   research/         Forward labels, sample splits, diagnostics and offline reports
   factors/          Daily factors, operators, preprocessing, storage and audits
   allocation/       Close-time multi-factor scoring and long-only targets
+  comparison/       Matched benchmark, account reconciliation and HTML reports
   strategy.py       Strategy interface and fill/order callbacks
   strategies/       Buy-and-hold, moving-average and periodic target strategies
   portfolio.py      Sizing, cash reservations, accounting, snapshots
