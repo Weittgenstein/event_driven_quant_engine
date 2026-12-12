@@ -7,7 +7,7 @@ import pandas as pd
 from ..econometrics.evaluation import _bartlett
 from ..econometrics.gmm import LinearGMM, linear_gmm
 from ..econometrics.regression import Regression, _bandwidth, _wald, ols
-from .two_pass import _sample
+from .sample import _sample
 
 
 @dataclass
@@ -57,6 +57,8 @@ class LinearSDF:
 def linear_sdf(excess_returns, factor_returns, *, as_of=None, lags=0):
     """Estimate m = 1 - (f - E[f])'b using two-step GMM on excess-return moments."""
     r, f = _sample(excess_returns, factor_returns, as_of)
+    if np.linalg.matrix_rank(np.column_stack([np.ones(len(f)), f])) <= f.shape[1]:
+        raise ValueError("Underidentified SDF: constant or collinear factors")
     means = f.mean()
     innovations = f - means
     # Plug-in E[f] changes the influence series by E[r] * (f - E[f])'b.

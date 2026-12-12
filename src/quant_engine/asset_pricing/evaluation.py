@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 
 from ..econometrics.regression import Regression, ols
-from ..universe.membership import session_label
-from .two_pass import Exposures, FamaMacBeth, _mean_table, _sample, fama_macbeth, rolling_exposures
+from .sample import _partition, _sample
+from .two_pass import Exposures, FamaMacBeth, _mean_table, fama_macbeth, rolling_exposures
 
 
 @dataclass
@@ -45,16 +45,8 @@ def evaluate_pricing(excess_returns, factor_returns, *, train_end, holdout, wind
                      states=None, as_of=None, intercept=True, lags=0):
     """One-step evaluation on later dates, separately for training and unseen assets."""
     r, f = _sample(excess_returns, factor_returns, as_of)
-    cutoff = session_label(train_end)
-    if cutoff not in r.index:
-        raise ValueError("Training cutoff must be an observed session")
-    split = r.index.get_loc(cutoff) + 1
-    if isinstance(holdout, str):
-        raise ValueError("Pass a collection of held-out symbols")
-    held = tuple(holdout)
-    if not held or len(set(held)) != len(held) or not set(held).issubset(r.columns):
-        raise ValueError("Expected distinct held-out symbols present in the panel")
-    fit = fama_macbeth(r.drop(columns=list(held)), f, window=window, as_of=cutoff,
+    split, held = _partition(r, f, train_end, holdout)
+    fit = fama_macbeth(r.drop(columns=list(held)), f, window=window, as_of=train_end,
                         intercept=intercept, lags=lags)
     if len(r) - split <= max(1, fit.lags):
         raise ValueError("Need at least two evaluation dates and more dates than HAC lags")

@@ -3,6 +3,45 @@
 接口位于 `quant_engine.asset_pricing`，复用 [Phase 11](econometrics.md) 的推断工具。
 在项目根目录执行 `.venv/bin/python -m pip install -e ".[econometrics]"`。
 
+## 运行离线研究
+
+```bash
+.venv/bin/python examples/asset_pricing.py
+.venv/bin/python examples/asset_pricing.py --window 126 --lags 5 --as-of 2022-06-30
+.venv/bin/python examples/asset_pricing.py --snapshot "$SNAPSHOT" \
+    --benchmark AAPL --holdout AMZN --cash-return 0 --moments-only
+```
+
+默认合成 1,200 个工作日、16 只资产和两个可交易因子，种子为 1201。因子实现值等于
+长期风险价格、上期状态乘以给定斜率、独立冲击之和。个股收益由固定 β 和独立噪声生成。
+默认用前 70% 的收益日期训练，最后四只资产全程不参与风险价格、张成或 SDF 估计。
+--train-end 指定训练末日，--as-of 限制评估末日，均须为实际会话。默认训练边界按
+原始完整日历计算，缩短评估期不会重新切分。--window 默认 126 期，--lags 默认 5。
+
+命令在 --output-dir（默认 outputs/asset_pricing）下新建目录并打印 summary.json 路径。
+用 training_betas.csv、cross_sections.csv、coefficients.csv 和 risk_price_inference.csv
+复核两步估计。conditional.csv 报告状态回归，forecasts.csv 同时记录形成日、实现日、
+留出标记和预测。pricing_summary.csv 汇总两种误差。spanning.csv、sdf_parameters.csv、
+sdf_weight.csv、euler_products.csv 和 euler_errors.csv 用于核对矩条件。
+Python 入口为 `quant_engine.asset_pricing.study.run_study` 和 `save_study`。
+组合研究要求可交易因子，单独调用两步回归或 SDF 时可传非交易因子。
+
+快照模式还需安装 `.[research]` 并传入[本地行情目录](real_data.md)。
+--benchmark 列出作为因子的股票，--holdout 列出留出股票，其余股票进入训练。
+通过 MarketPanel 读取含公司行为的收盘收益，所有股票都减去 --cash-return 指定的
+**每期固定现金收益**。研究实际融资成本时请在 Python 中预先扣除对齐的同期收益。
+--moments-only（API 中 window=None）只做张成和 SDF 研究。
+
+2026-12-13 的默认合成研究中，两个长期价格真值为每期 10 和 −5 个基点，
+714 个截面估计的均值为 7.95 和 −5.71 个基点。在 360 个后续日期和四只留出资产上，
+无条件、条件模型的定价误差均方根分别为 6.63 和 4.64 个基点。无噪声的
+[独立验收样本](../tests/test_asset_pricing.py)可精确恢复预设价格。
+
+同日用三股 Tiingo 离线快照运行上面的第三条命令。526 个训练收益观测截至
+2024-02-07，其后 226 个观测截至 2024-12-31。以 AAPL 作基准、MSFT 训练、AMZN 留出，
+零现金收益仅为流程验证假设。SDF 恰好识别，J 检验留空。训练仅剩一只股票，
+无法估计含截距的截面回归。样本有幸存者选择，合成和离线结果都不能证明市场表现。
+
 ## 样本与时钟
 
 - excess_returns 与 factor_returns 分别为日期 × 资产的单期超额收益和日期 × 因子的已实现值。

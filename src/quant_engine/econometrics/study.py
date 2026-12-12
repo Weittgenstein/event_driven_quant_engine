@@ -1,12 +1,10 @@
 """Train-only panel inference and a separate, frozen OOS forecast comparison."""
 from dataclasses import dataclass
 from importlib.metadata import version
-import json
-from pathlib import Path
-from uuid import uuid4
 
 import pandas as pd
 
+from .._reports import save_tables
 from ..factors import audit_factors, builtin
 from ..ml import build_dataset
 from ..research import forward_returns
@@ -88,17 +86,13 @@ def run_study(engine, features, *, train_end, validation_end, horizon=5, embargo
 
 def save_study(study, root):
     """Publish a new report directory only after every file is complete."""
-    token = uuid4().hex
-    stage = Path(root) / (".incomplete-" + token)
-    stage.mkdir(parents=True)
+    tables = {}
     for name in ("fixed", "pooled"):
         fit = getattr(study, name)
-        fit.table().to_csv(stage / f"{name}.csv")
-        fit.covariance.to_csv(stage / f"{name}_covariance.csv")
+        tables[name] = fit.table()
+        tables[f"{name}_covariance"] = fit.covariance
     for name in ("predictions", "audit", "series_tests", "variance_paths"):
         frame = getattr(study, name)
         if frame is not None:
-            frame.to_csv(stage / f"{name}.csv")
-    (stage / "summary.json").write_text(json.dumps(study.summary, indent=2, allow_nan=False),
-                                        encoding="utf-8")
-    return stage.rename(Path(root) / token)
+            tables[name] = frame
+    return save_tables(root, study.summary, tables)

@@ -5,22 +5,7 @@ import numpy as np
 import pandas as pd
 
 from ..econometrics.regression import _bandwidth, ols
-from ..econometrics.timeseries import _prefix
-from ..universe.membership import session_label
-
-
-def _sample(returns, factors, as_of):
-    for frame in (returns, factors):
-        if (not isinstance(frame, pd.DataFrame) or not isinstance(frame.index, pd.DatetimeIndex)
-                or str(frame.index.tz) != "UTC" or not frame.index.equals(frame.index.normalize())):
-            raise ValueError("Expected wide DataFrames on UTC-midnight sessions")
-    if "const" in factors:
-        raise ValueError("Factor name 'const' is reserved for the intercept")
-    end = None if as_of is None else session_label(as_of)
-    r, f = _prefix(returns, end), _prefix(factors, end)
-    if not r.index.equals(f.index):
-        raise ValueError("Expected aligned return and factor sessions")
-    return r, f
+from .sample import _sample
 
 
 def _solve(x, y, day):

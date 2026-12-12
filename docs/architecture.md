@@ -32,6 +32,15 @@ pooled fit produces frozen out-of-sample predictions. Evaluation uses a common
 loss calendar. Neither research fit automatically becomes an execution signal.
 Causal designs require separate identifying assumptions.
 
+[Empirical asset pricing](asset_pricing.md) takes one-period excess returns and
+realized factors on the same calendar. A characteristic is an input to constructing
+a portfolio. It has no implied factor return. The two-pass estimator keys exposures
+by formation close and risk prices by realization date. During evaluation, betas
+can update while the premium model stays frozen. The SDF uses the training factor
+means even on subsequent dates. Its Euler products require realized returns.
+This research path shares HAC and GMM estimators with econometrics and produces
+offline tables. It neither submits orders nor supplies a risk-neutral measure.
+
 ## Target design
 
 Everything below describes planned interfaces and research directions. Keep existing

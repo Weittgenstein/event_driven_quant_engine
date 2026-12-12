@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 11** · **Next work: Phase 12** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 12** · **Next work: Phase 13** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -14,14 +14,25 @@ by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5
 
 ## Next milestone
 
-### Phase 12 — Empirical asset pricing
+### Phase 13 — Experiments and factor discovery
 
-Start with Fama–MacBeth estimation on a synthetic panel with known prices of
-risk. Keep characteristics, realized factor returns, estimated betas and risk
-prices distinct. Estimate exposures using only then-available returns. Verify
-the two passes independently, use the Phase 11 time-series inference tools on
-dated coefficients and evaluate pricing errors on held-out assets and dates.
-Then extend to spanning, GMM, stochastic discount factors and conditional premia.
+Start with an offline experiment registry. Declare a small trial family before
+execution, record the hypothesis, source versions, code revision, universe,
+transforms, splits, seeds and costs, then reproduce successes and failures from
+the record. Keep the test period closed during selection. Next add typed factor
+expressions, candidate generation, redundancy checks, multiple testing on noise
+and ML integration. Freeze selection before evaluating the holdout.
+
+## Phase 12 — Empirical asset pricing (implemented)
+
+See [empirical asset pricing](asset_pricing.md) for assumptions and reproducible commands.
+
+| Step | Implemented | Verification |
+| --- | --- | --- |
+| 12A | Trailing exposures and Fama–MacBeth cross-sections | Known risk prices distinct from factor means, independent regressions and dated HAC |
+| 12B | Frozen unconditional and state-dependent premia | Lagged states, future perturbations, separate asset and date holdouts |
+| 12C | Traded factor spanning and two-step linear GMM | Joint HAC intercept covariance, direct kernel weights, sandwich and Hansen J |
+| 12D | Centered linear SDF and offline study CLI | Known kernel, estimated-mean adjustment, frozen Euler errors and a local snapshot |
 
 ## Phase 11 — Econometrics (implemented)
 
@@ -62,7 +73,6 @@ and brokerage work moves to Phase 22. The retired UI proposal stays out of scope
 
 | Phase | Planned scope | First verifiable result |
 | --- | --- | --- |
-| 12 · Empirical asset pricing | Fama–MacBeth, factor spanning, GMM, stochastic discount factors and conditional risk premia | Recover known premia in a synthetic panel and evaluate pricing errors on held-out assets and dates. |
 | 13 · Experiments and factor discovery | Experiment registry, typed factor expressions, candidate generation, redundancy, multiple testing and ML integration | Reproduce all trials, including failures. Control false discoveries on noise and freeze the selection before opening the holdout. |
 | 14 · Macro and microeconomics | Mixed-frequency nowcasts, policy shocks, regimes, firm pricing power and investor demand | Reproduce a vintage-by-vintage forecast and compare it with a simple baseline. Document identification assumptions separately from prediction metrics. |
 | 15 · Instruments, accounts and execution | Stable instrument IDs, venue calendars, currencies, multipliers, margin, borrowing, liquidation, pairs, linked orders and partial fills | Keep stock replay unchanged. Reconcile a futures roll, variation margin and an order with multiple fills and a cancellation. |
@@ -80,6 +90,11 @@ where measurements justify it. Existing Python workflows must remain runnable
 without compiling native extensions.
 
 ## Validation
+
+On 2026-12-13 the Phase 12 suite passed **442 tests** with disposable PostgreSQL
+16. The full pricing study used synthetic returns. A local three-stock Tiingo
+snapshot supported only the spanning and SDF study after reserving a benchmark
+and a held-out stock. See [study settings and limits](asset_pricing.md).
 
 On 2026-12-13 the Phase 11 suite passed **428 tests** with disposable PostgreSQL
 16. The default econometric study also ran on synthetic bars and a local
@@ -180,6 +195,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   dated security and macro facts, Treasury inputs, event surprises and a measured replay.
 - Phase 11 [econometrics](econometrics.md) with aligned regression, panel,
   forecasting and causal-design tools and a separate validation study.
+- Phase 12 [empirical asset pricing](asset_pricing.md) with two-pass premia,
+  spanning, two-step GMM, linear SDFs and held-out pricing tests.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
