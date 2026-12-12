@@ -1,62 +1,57 @@
-# 当前进度 · Phase 7 → Phase 8
+# 新对话交接提示词 · Phase 7 → Phase 8
 
-Phase 7A–7G 已完成。请先核对 Git 状态与最新提交，并阅读[组合构建](allocation.md)、
-[动态股票池](universe.md#daily-union-replay)和[组合对账与基准比较](comparison.md)。
-运行 `.venv/bin/python examples/compare_portfolios.py` 可复现合成数据示例。
-回测支持按日、周、月调仓和换手限制，动态回放需显式选择 `alignment="union"`。
-尚未接入真实历史成分和退市结算数据。下一阶段为线性模型、树模型与滚动样本外预测。
-继续遵守下文的测试、提交和时间边界约定。下文保留 Phase 6 交接时的历史状态。
+请在 WSL 项目 `/home/linwei/projects/event_driven_quant_engine` 中继续开发，全程用中文与我交流。我的目标是建设个人美股日频量化研究平台，连接因子研究、预测模型、组合构建和事件驱动回测。Phase 1–7 已完成，**请从 Phase 8A 机器学习数据集构建开始**。先核对现场，再直接实现、测试、补文档和本地提交。若我在新对话里另有具体要求，以新要求为准。
 
----
+## 接手与开发规范
 
-# 新对话交接提示词 · Phase 6 → Phase 7
+1. 运行 `git status -sb` 和 `git log -5 --oneline`。更新这份交接文档前，分支为 `main`，工作区干净，领先本地记录的 `origin/main` 28 个提交。Phase 7G 最后一次功能提交为 `249f12d`。以现场为准，保留已有修改。
+2. 阅读 [README](../README.md)、[路线图](roadmap.md)、[股票池](universe.md)、[因子](factors.md)、[研究评估](research.md)、[组合构建](allocation.md)、[基准比较与对账](comparison.md)。按需查阅[扩展接口](migration.md)、[数据库](datasets.md)和 [Tiingo](tiingo.md)。核对相应源码及测试。
+3. 使用项目的 `.venv/bin/python`。先跑相关测试，再分步实现。每次重要功能或修改完成后，补测试和文档，检查差异，执行 `git diff --check` 和 `git diff --cached --check`。**验证通过后及时创建本地 Git commit**，只暂存相关文件。汇报提交哈希、测试结果、设计选择和未验证项。没有明确要求时不推送远程。
+4. 保持买入持有、双均线、定期目标组合策略及原有 CLI 兼容。不要提交凭据、真实行情、数据库备份、缓存或生成报告。开发可使用合成数据，无需访问真实 API 或正式研究库。
+5. 上次完整回归为 **305 项通过**，含独立临时 PostgreSQL 16 实例。默认未配置隔离库时会跳过 15 项数据库测试。集成测试只能使用独立、可丢弃的 `quant_test_*` 数据库，见[测试指南](datasets.md#tests-and-current-limitations)。
 
-请在当前 WSL 项目中继续开发，用中文与我交流。我的目标是建设个人美股日频量化研究平台，把向量化多因子研究、预测模型、组合构建与事件驱动回测连接起来。下一项工作是 Phase 7，先从 7A 多因子评分开始，再推进到可复现的组合回测。若我在新对话里另有具体要求，以新要求为准。
+## 当前架构与关键约束
 
-## 接手先做什么
+源码位于 `src/quant_engine/`，测试位于 `tests/`。时间使用 UTC，美股日频会话按 UTC 零点标记。
 
-1. 在 `/home/linwei/projects/event_driven_quant_engine` 运行 `git status -sb` 和 `git log -5 --oneline`。交接时分支为 `main`，Phase 6 最后一次提交为 `15930fd`。后续状态以现场为准，保留已有修改。
-2. 阅读 [README](../README.md)、[路线图](roadmap.md)、[股票池](universe.md)、[因子](factors.md)、[研究评估](research.md)。查阅 [扩展接口](migration.md) 和对应源码，再确定实现细节。
-3. 使用项目的 `.venv/bin/python`。先跑相关测试，完成重要改动后补测试与文档，检查差异和 `git diff --check`。**每次重要更新验证通过后，及时执行本地 git commit**，只暂存相关文件。汇报提交哈希、测试结果和仍未验证的部分。没有额外指示时不推送远程。
-4. 以小步、可运行的实现推进。保留买入持有、双均线策略和现有 CLI 的兼容性。不要提交凭据、真实行情、数据库备份、缓存或生成的研究报告。
+- **Phase 1–4** 已实现事件驱动回测、PostgreSQL 行情存储、Tiingo 增量采集、交易日历质量检查、分红及拆股记账。含公司行为的快照需用 `export --include-actions`。信号在收盘生成，后续开盘撮合。先处理公司行为和拆股撤单，再逐笔成交记账。
+- **Phase 5** 的 `universe/MarketPanel` 与 `UniverseChange` 管理日期并集、历史成员、停复牌和退市状态。`factors/` 提供 30 个量价因子、21 个算子、预处理、Parquet 缓存和历史前缀审计。`FactorEngine.compute(..., eligible_only=False)` 返回以 `(datetime, symbol)` 为索引的完整因子表。截面预处理前应用当日收盘的 `eligible` 掩码。
+- **Phase 6** 的 `research/` 提供未来收益标签、按时间划分样本、IC、Rank IC、分组、换手、冗余筛选和离线报告。重点读 [labels.py](../src/quant_engine/research/labels.py) 与 [study.py](../src/quant_engine/research/study.py)。训练期相关性筛选仅降低冗余，不能证明因子具有预测能力。
+- **Phase 7A–7D** 的 `allocation/` 实现等权或有符号因子合成、Top-K 多头目标和差额订单。策略通过 `emit_targets` 提交批量目标。省略股票表示不下指令，显式零权重表示请求清仓。考虑手数、费用、资金冻结和待成交订单，先卖后买，开盘复核资金。支持部分减仓，订单仍按整单成交。
+- **Phase 7E–7F** 的动态回放需显式使用 `alignment="union"`，可传入 `sessions` 与 `universe_changes`。缺失价格只能沿用最近收盘价估值，不能制造成交。当天完整成交量及当天收盘才获知的状态不能影响同日开盘。`PeriodicTargetStrategy` 支持日、周、月调仓。`max_turnover` 约束每批计划订单，实际成交可能因跳空偏离。
+- **Phase 7G** 的 `comparison/` 提供 `run_comparison`、`reconcile`、`save_comparison`。多因子组合与全部合格股票等权基准共用区间、日历、频率、成本和约束。支持订单、成交、公司行为、持仓、现金及净值对账，导出中文离线 HTML 和明细。最近三次功能提交依次为 `89258d2`、`7c62c86`、`249f12d`。
 
-## 已完成的基础
+## Phase 8A 建议交付与验收
 
-- Phase 1–4 已实现事件驱动回测、PostgreSQL 存储、Tiingo 下载与增量补采、日历质量检查、分红拆股存储和记账。详见 [数据库指南](datasets.md) 与 [Tiingo 指南](tiingo.md)。含公司行为的快照使用 `export --include-actions`。当前不需要真实 API 或正式研究库即可开发和验证。
-- Phase 5 已实现 `MarketPanel`、`UniverseChange`、30 个量价因子、21 个算子、预处理、Parquet 缓存和历史前缀审计。入口为 `src/quant_engine/universe/` 与 `src/quant_engine/factors/`。因子结果是以 `(datetime, symbol)` 为索引的 DataFrame。原始矩阵按日期和股票排列。
-- Phase 6 已实现 `src/quant_engine/research/`。包括未来收益标签、IC、Rank IC、ICIR、分组价差、换手、相关性筛选、剔除跨界标签的训练/验证/测试划分及 HTML 报告。筛选仅使用训练期。保留的因子只通过了冗余检查，尚未证明预测能力。
-- 上一次完整回归为 **223 项通过**，包含独立临时 PostgreSQL 16 实例上的集成测试。没有隔离数据库配置时，默认测试会跳过 PostgreSQL 用例。只允许将集成测试指向独立的、可丢弃的 `quant_test_*` 数据库，详见 [测试指南](datasets.md#tests-and-current-limitations)。
-- 研究示例使用 30 只合成股票、600 个工作日。此前 AAPL 对账使用公开样本及重建数据，未验证当前 WSL 环境中的 Tiingo 在线下载。历史成分股、退市收益、时点化行业及市值数据尚未接入。不要据此推断真实收益或实盘能力。
+以下是建议设计，接口和目录按现场代码确定。目前尚未实现预测模型，`pyproject.toml` 也未声明机器学习框架。8A 可先用 pandas 和 NumPy。
 
-## Phase 7 最值得先解决的接口差异
+1. 构建可复用的数据集接口。以明确的特征列清单生成 `X`，独立保存标签 `y`、样本分区、日期与股票索引。校验重复键、错位、缺失、非有限值及股票池资格。保留完整交易日历，记录每个分区的样本数和剔除原因，支持按日期和股票追溯。
+2. 复用 `forward_returns` 和 `chronological_split`。信号日 t 的特征只使用 t 收盘前已知的信息。h 期理论毛收益从 t+1 开盘计算至 t+1+h 开盘。按交易会话计算成熟日，剔除跨分区标签并支持 embargo。多期限共用分区时按最长持有期处理。同一天所有股票归属同一分区，禁止随机拆分。
+3. 区分监督学习样本与推理输入。训练和评估需要已成熟的有效标签。最新交易日即使没有未来收益，也应能生成当日特征。不要按未来能否成交或标签是否缺失筛选历史预测候选。标签不得进入特征、行情、评分或交易输入。
+4. 逐日截面变换只使用当日合格股票。跨日期拟合的缺失值填充、缩放、特征筛选等参数只能从训练期学习，再冻结用于验证和测试。滚动训练时还要按当时已成熟的标签限制训练样本。
+5. 补充手算和防泄漏测试，覆盖日期与股票错位、空池、缺行情、停牌、预热、跨界标签、隔离期、样本不足和无标签推理。改变未来价格后，较早日期的特征及当时已成熟的标签必须保持一致。未来窗口仍未结束的标签允许变化。
+6. 提供可运行的合成数据示例、接口文档和测试。可复用 `examples/evaluate_factors.py` 的固定种子数据。先完成并提交 8A，再按后续指示推进模型。
 
-- [面板](../src/quant_engine/universe/panel.py)按日期并集或指定日历维护研究数据。筛选使用当日收盘可见的 `eligible`。缺省成员资格从首次观测开始，真实历史股票池需要显式传入变更。当前 [回测数据源](../src/quant_engine/data.py) 使用交集或严格对齐。仅让策略读取动态面板仍无法解决回放丢日问题。
-- [策略](../src/quant_engine/strategy.py)按成交和公司行为更新持仓。[组合](../src/quant_engine/portfolio.py)当前 LONG 不追加已有持仓，EXIT 全部卖出，SHORT 被拒绝。`strength` 调整固定下单数量。目标权重需要根据实际持仓计算差额，区分部分减仓和订单部分成交。
-- [事件循环](../src/quant_engine/backtest.py)收盘发信号，[执行器](../src/quant_engine/execution.py)在后续开盘撮合。保持开盘前分红、拆股和撤单、资金冻结与释放、开盘跳空复核、手续费和滑点、期末撤单等约束。研究用当日完整成交量不能用于同日开盘成交判断。
-- [未来标签](../src/quant_engine/research/labels.py)按 t+1 开盘到 t+1+h 开盘计算理论毛收益。严禁将其回流到因子或交易输入。调仓只能用当时可见的信息。若采用训练得到的因子方向或权重，必须在样本外评估前冻结。
+## 后续建议路线
 
-## Phase 7 建议拆分与验收
+| 阶段 | 方向 |
+| --- | --- |
+| 8B | 线性回归、Ridge 和 Lasso 基线 |
+| 8C | 树模型与非线性预测 |
+| 8D | 滚动训练和 Walk-Forward 样本外预测 |
+| 8E | 模型持久化、版本管理与预测审计 |
+| 8F | 将样本外预测接入目标组合与回测 |
+| 8G | 统一比较模型策略、固定多因子策略和基准 |
 
-以下是建议实现顺序。具体参数和接口仍可根据代码及我的新要求调整。
+## 可复现检查与限制
 
-| 阶段 | 交付与验证重点 |
-|---|---|
-| 7A | 在 `src/quant_engine/allocation/` 实现多因子合成。先支持等权和显式有符号权重，明确定义标准化、缺失因子、最少有效因子数及权重归一化。验证未来行情变化不会改写历史评分。 |
-| 7B | Top-K 多头组合与目标权重。处理并列、候选不足、空池、现金留存和单股权重上限。 |
-| 7C | 把目标权重转换为差额订单。区分未指定与明确清仓，处理手数、费用、持仓和未成交订单。 |
-| 7D | 支持加仓、部分减仓、先卖后买。验证卖单失败或跳空时不会超用现金，保留订单状态记录。 |
-| 7E | 支持动态股票池回放。区分退出候选池、缺行情、停牌和退市，明确既有持仓的估值与退出规则。缺失价格不得制造成交。 |
-| 7F | 按交易日历定期调仓，加入换手上限，区分目标与实际成交换手。 |
-| 7G | 将评分、权重、订单、成交、净值串起来，与同区间、同成本口径的基准比较。提供可运行示例和对账测试。 |
-
-## 可直接运行的检查
-
-从项目根目录运行。后两个示例默认使用合成数据，输出位于 Git 忽略的 `outputs/` 和 `market_data/` 中。
+从项目根目录运行。示例默认使用合成数据，生成结果位于 Git 忽略目录。
 
 ```bash
 .venv/bin/python -m pytest -q
-.venv/bin/python examples/run_factors.py --rank
 .venv/bin/python examples/evaluate_factors.py
+.venv/bin/python examples/replay_targets.py --dynamic --compare --max-turnover 0.25
+.venv/bin/python examples/compare_portfolios.py
 ```
 
-若环境需要重新安装依赖，使用 `.venv/bin/python -m pip install -e ".[research,database,test]"`。本次交接没有开始写 Phase 7 的业务代码。Phase 8 再接入线性模型、树模型和滚动训练。
+默认组合示例用随机种子 42 生成 30 只股票、600 个工作日，预热 20 日后回放 580 日。上次结果为策略累计收益约 -2.75%，等权基准约 +0.24%，仅供复现检查。未验证真实市场预测效果。历史成分股数据源、真实退市收益与清算、时点化行业及市值数据尚未接入。当前 WSL 环境下 Tiingo 在线下载仍未验证。
