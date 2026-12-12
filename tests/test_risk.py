@@ -37,3 +37,38 @@ def test_gaps_decay_and_minimum(make_config):
     assert result.covariance.iloc[0, 0] == pytest.approx(expected)
     with pytest.raises(ValueError, match="Insufficient"):
         estimate_risk(panel, minimum=5, **opts)
+
+
+def diagonal():
+    return pd.DataFrame(np.diag([.04, .01]), index=["X", "Y"], columns=["X", "Y"])
+
+
+def test_euler_and_active_risk():
+    from quant_engine.risk import attribute
+    cov = diagonal()
+    w = pd.Series([.3, .6], index=cov.index)
+    b = pd.Series([0., 1.], index=cov.index)
+    exp = pd.DataFrame({"tech": [1, 0], "size": [-1, 2]}, index=cov.index)
+    result = attribute(cov, w, benchmark=b, exposures=exp)
+    assert result.volatility == pytest.approx(np.sqrt(.0072))
+    assert result.cash == pytest.approx(.1)
+    assert result.assets.contribution.sum() == pytest.approx(result.volatility)
+    assert result.assets.risk_share.tolist() == pytest.approx([.5, .5])
+    assert result.exposures.tolist() == pytest.approx([.3, .9])
+    assert result.tracking_error == pytest.approx(np.sqrt(.0052))
+    assert result.beta == pytest.approx(.6)
+    assert attribute(cov, w * 0).assets.risk_share.isna().all()
+
+
+def test_reject_misalignment_and_indefinite_risk():
+    from quant_engine.risk import attribute
+    cov = diagonal()
+    w = pd.Series([.4, .6], index=cov.index)
+    with pytest.raises(ValueError, match="aligned"):
+        attribute(cov, w[::-1])
+    with pytest.raises(ValueError, match="semidefinite"):
+        attribute(cov - .1 * np.eye(2), w)
+    with pytest.raises(ValueError, match="axes"):
+        attribute(cov.iloc[::-1], w)
+    with pytest.raises(ValueError, match="exposures"):
+        attribute(cov, w, exposures=w[::-1].to_frame())
