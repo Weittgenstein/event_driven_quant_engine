@@ -419,3 +419,15 @@ def test_statement_history_idempotency_conflicts_and_cutoff(database):
     assert store.query(symbols=[symbol], as_of=row.available_at, **opts) == [row]
     assert store.query(symbols=[symbol], **opts) == [row, revision]
     assert store.query(symbols=[symbol], exchange="SYNTH", vendor="OTHER") == []
+
+
+def test_tiingo_verification_report(database, tmp_path):
+    from examples.verify_tiingo import verify, archive_client
+    report = verify(tmp_path, "synthetic")
+    assert report["coverage"]["missing"] == ["2020-08-12"]
+    assert report["event_count"] == 2 and report["max_equity_error"] < 1e-7
+    assert report["conflict_rejected"] and report["idempotent"]
+    path = tmp_path / report["archive"]
+    (path / "prices.json").write_bytes(b"[]")
+    with pytest.raises(ValueError, match="hash"):
+        archive_client(path, "SYN105")

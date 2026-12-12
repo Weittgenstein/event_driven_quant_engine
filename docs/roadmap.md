@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 10** · **Next work: Phase 10.5A** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 10** · **Next work: Phase 10.5B** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -10,11 +10,11 @@ first. Offline reports are outputs. There is no GUI, web dashboard or TUI milest
 Use this file for sequencing. Check the [implementation record](#implementation-record),
 recent Git history and tests before starting a task. Earlier numbering proposals
 conflicted, so the table below consolidates the work after 10.5. Refer to a phase
-by **number and name**. Everything after Phase 10 is planned.
+by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5 progress.
 
 ## Next milestone
 
-### Phase 10.5A — Verify the Tiingo data path
+### Phase 10.5A — Tiingo verification (completed, see [report guide](real_data.md))
 
 **Build a repeatable CLI verification report** that connects
 ingestion, PostgreSQL storage, snapshot export and daily replay. The existing
@@ -98,7 +98,7 @@ At the Phase 10 baseline (`b064002`, 2026-12-12), the WSL suite passed **370 tes
 with disposable PostgreSQL 16. The offline configuration with all Python extras
 passed **354** and skipped **16** database tests. These are dated local observations,
 not a CI badge or a claim about later commits. A [historical AAPL check](tiingo.md#august-2020-aapl-reconciliation)
-used offline data. Live Tiingo verification remains open.
+used offline data. Live Tiingo verification passed on 2026-12-13.
 
 ```bash
 .venv/bin/python -m pip install -e ".[test,ml,database]"
