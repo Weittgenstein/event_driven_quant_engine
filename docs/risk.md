@@ -22,3 +22,21 @@ symbols 可指定候选顺序。先剔除当日不合格或观测不足的股票
 风格等当时已知的暴露矩阵，组合暴露为各列的持仓加权和。可选参考组合用于计算事前年化跟踪
 误差和相对该组合的 beta。单股边际波动为 (Σw)ᵢ / σ，乘以权重得到波动贡献，允许为负，
 加总等于组合波动 σ。零波动时贡献为零，边际值与贡献占比未定义。
+
+## 10C–10D 权重优化
+
+使用项目可选依赖 `.[risk]` 或 `.[ml]`。优化器用 SciPy SLSQP。
+
+```python
+from quant_engine.risk.optimizer import Limits, optimize
+limits = Limits(budget=.9, max_weight=.3)
+weights = optimize(risk.covariance, method="min_variance", limits=limits)
+```
+
+- min_variance 最小化年化方差，允许半正定矩阵。
+- risk_parity 最小化组合波动的对数减个股权重的平均对数，需要正定协方差。
+  自由内点解等分风险贡献，约束绑定时贡献可能不同。
+- mean_variance 接收同序年化预期收益 Series 作为 expected，最大化预期收益减去
+  risk_aversion × 年化方差 / 2。风险厌恶系数须为正。
+
+仅做多，权重合计固定为 budget。预算和单股上限无法同时满足时拒绝出单。
