@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 10.5** · **Next work: Phase 11** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 11** · **Next work: Phase 12** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -14,12 +14,26 @@ by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5
 
 ## Next milestone
 
-### Phase 11 — Econometrics
+### Phase 12 — Empirical asset pricing
 
-Start with regression diagnostics on a known data-generating process. Compare
-coefficients and uncertainty against a reference, exercise rank deficiency and
-overlapping horizons, then extend robust covariance and panel estimation.
-Keep point-in-time alignment and out-of-sample partitions intact.
+Start with Fama–MacBeth estimation on a synthetic panel with known prices of
+risk. Keep characteristics, realized factor returns, estimated betas and risk
+prices distinct. Estimate exposures using only then-available returns. Verify
+the two passes independently, use the Phase 11 time-series inference tools on
+dated coefficients and evaluate pricing errors on held-out assets and dates.
+Then extend to spanning, GMM, stochastic discount factors and conditional premia.
+
+## Phase 11 — Econometrics (implemented)
+
+See [econometrics](econometrics.md) for assumptions, samples and reproducible commands.
+
+| Step | Implemented | Verification |
+| --- | --- | --- |
+| 11A | OLS, diagnostics, HC0–HC3, Bartlett HAC, one/two-way clusters, Wald | Known coefficients, independent sandwich matrices, rank and leverage guards |
+| 11B | Pooled, fixed and random effects, Driscoll–Kraay, training adapter | Unbalanced dummy-variable reference, session-level scores, mature labels |
+| 11C | AR/VAR, stationarity, cointegration, EWMA/GARCH, DM and block intervals | VAR reference, variance recursions, prefix invariance and paired losses |
+| 11D | IV/2SLS, common-date DiD and event studies, local projections | Structural residuals, group contrasts and known shock responses |
+| 11E | Cutoff-bounded datasets, factor study CLI, CSV and JSON reports | Untouched test period by default, independent prediction grid, offline snapshot run |
 
 ## Phase 10.5 — Real market and economic data (implemented)
 
@@ -48,7 +62,6 @@ and brokerage work moves to Phase 22. The retired UI proposal stays out of scope
 
 | Phase | Planned scope | First verifiable result |
 | --- | --- | --- |
-| 11 · Econometrics | Regression diagnostics, HAC and clustered errors, panel estimators, time series, volatility and causal inference | Compare coefficients and uncertainty on a known data-generating process. Test overlapping horizons and rank deficiency. |
 | 12 · Empirical asset pricing | Fama–MacBeth, factor spanning, GMM, stochastic discount factors and conditional risk premia | Recover known premia in a synthetic panel and evaluate pricing errors on held-out assets and dates. |
 | 13 · Experiments and factor discovery | Experiment registry, typed factor expressions, candidate generation, redundancy, multiple testing and ML integration | Reproduce all trials, including failures. Control false discoveries on noise and freeze the selection before opening the holdout. |
 | 14 · Macro and microeconomics | Mixed-frequency nowcasts, policy shocks, regimes, firm pricing power and investor demand | Reproduce a vintage-by-vintage forecast and compare it with a simple baseline. Document identification assumptions separately from prediction metrics. |
@@ -68,6 +81,11 @@ without compiling native extensions.
 
 ## Validation
 
+On 2026-12-13 the Phase 11 suite passed **428 tests** with disposable PostgreSQL
+16. The default econometric study also ran on synthetic bars and a local
+three-stock Tiingo snapshot. The latter was a validation-only exercise on
+selected survivors. Neither exercise establishes predictive or causal effects.
+
 On 2026-12-13 the Phase 10.5 suite passed **386 tests** on WSL with disposable
 PostgreSQL 16. Provider requests were separate from automated tests. See the
 [real-data guide](real_data.md) for online samples and remaining coverage limits.
@@ -79,7 +97,7 @@ not a CI badge or a claim about later commits. A [historical AAPL check](tiingo.
 used offline data. Live Tiingo verification passed on 2026-12-13.
 
 ```bash
-.venv/bin/python -m pip install -e ".[test,ml,database]"
+.venv/bin/python -m pip install -e ".[test,ml,database,econometrics]"
 .venv/bin/python -m pytest -q
 ```
 
@@ -160,6 +178,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   joint constraints, matched replays and realized risk attribution.
 - Phase 10.5 [market and economic data](real_data.md) with archived provider responses,
   dated security and macro facts, Treasury inputs, event surprises and a measured replay.
+- Phase 11 [econometrics](econometrics.md) with aligned regression, panel,
+  forecasting and causal-design tools and a separate validation study.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

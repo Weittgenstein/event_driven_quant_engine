@@ -38,6 +38,9 @@ with USD 100,000 in cash. The strategy buys 100 shares at the second open of 103
 pays 1.30 in commission and marks the position at the final close of 111.
 Expect **100,798.70** in the CLI’s `final_equity` field and one fill in `fills.csv`. Each run writes a fresh directory.
 
+For regression diagnostics and panel inference, install `.[econometrics]` and follow
+the [econometrics guide](docs/econometrics.md).
+
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.
 The distribution is `personal-quant-engine`. Python imports and both CLI entry
 points use `quant_engine`.
@@ -77,6 +80,7 @@ The forecast archive and reference accounts are under `references/`.
 | Did future data change a historical signal? | `examples/research_factors.py` | [Factors and audits](docs/factors.md) |
 | How do 30 market factors and 11 financial factors compare? | `examples/evaluate_factors.py --demo-statements` | [Evaluation](docs/research.md) · [Filings](docs/fundamentals.md) |
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
+| How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | What did rebalancing cost? | `examples/compare_portfolios.py` | [Allocation](docs/allocation.md) · [Comparison](docs/comparison.md) |
 | How did positions contribute to volatility? | `examples/compare_models.py --risk` | [Risk and optimization](docs/risk.md) |
 

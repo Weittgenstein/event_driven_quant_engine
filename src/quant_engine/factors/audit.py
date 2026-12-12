@@ -18,9 +18,14 @@ def _compare(stats, early, full, cutoff):
                                                    date=day.isoformat(), symbol=symbol))
 
 
-def audit_factors(engine, names=None, *, cutoffs=None, transform=None):
+def audit_factors(engine, names=None, *, cutoffs=None, transform=None, as_of=None):
     """Audit all earlier closes by default. The optional transform must preserve both axes."""
     sessions = engine.panel.sessions
+    if as_of is not None:
+        day = session_label(as_of)
+        if day not in sessions:
+            raise ValueError("Audit end must be a panel session")
+        sessions = sessions[:sessions.get_loc(day) + 1]
     if names is None:
         names = [f["name"] for f in engine.registry.catalog()]
     if isinstance(names, str):

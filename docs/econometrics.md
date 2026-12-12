@@ -4,6 +4,39 @@
 本模块只做研究，依赖 statsmodels、linearmodels、arch 和 SciPy。基础股票回放无需这些依赖。
 以下接口位于 `quant_engine.econometrics`。研究者负责样本选择、数据可得性与识别假设。
 
+## 运行一次完整的因子研究
+
+```bash
+.venv/bin/python examples/econometric_study.py --series-symbol DEMO00
+.venv/bin/python examples/econometric_study.py --demo-statements --factors MOM_20 VOL_20 ROE_TTM
+.venv/bin/python examples/econometric_study.py --snapshot "$SNAPSHOT" --series-symbol AAPL
+```
+
+默认复用固定种子 42 的 30 只股票、600 个工作日。SNAPSHOT 指向
+[日频快照目录](real_data.md)，AAPL 应为其中的股票。真实财报可通过 --statements
+传入正规化单季 CSV。训练与验证结束日默认取会话数的 60% 和 80% 处，
+可用 --train-end 和 --validation-end 指定实际交易日。--horizon 默认 5，
+--embargo 默认 2，--lags 可显式加宽稳健协方差带宽。
+
+1. 复用 FactorEngine、FeatureSpec 和 build_dataset。只在训练截止日前计算训练样本。
+   模型使用当日合格股票截面 z 分数。自定义因子须通过截至评估末日的逐日历史前缀审计。
+2. 训练段分别做双向固定效应与混合回归，均用日期聚合的稳健协方差。
+   前者估计控制个体与时间效应后的关系。后者冻结截距与斜率生成预测，不调用未来日期的固定效应。
+3. 默认只在验证集评估，计算范围截止验证末日。冻结研究设定后可显式传 --evaluate test
+   对同一训练模型评估测试集。评估期从隔离结束后开始，预测行由当日特征决定，
+   保留未来不可交易和尾部未成熟行。只对同一分区内可评分的配对样本做日均平方损失比较。
+   任何中间评估日没有有效配对时拒绝压缩时间。缺失标签仍可能导致选择偏差。
+4. 默认基准是每次预测零收益。DM 结果描述本次冻结预测的损失差，不能作为筛选模型后
+   证明策略有超额收益的依据。回归没有计入交易费用，也没有识别因果效应。
+
+命令输出指向独立运行目录的 summary.json，包含数据来源、软件版本、样本边界、
+回归诊断和损失比较。fixed.csv、pooled.csv 与对应的协方差文件供复算，
+audit.csv 只覆盖训练段，predictions.csv 保留样本外预测和可评估收益。
+可选 --series-symbol 从训练期第二个会话开始分析指定股票的连续日收益，生成
+series_tests.csv、variance_paths.csv 和下一期 AR 预测。中间缺失时须先核查数据来源。
+API 用户可导入 `quant_engine.econometrics.study.run_study` 和 `save_study`。
+所有结果只在本地生成，不提交真实输入或研究产物。
+
 ## 线性回归与统计推断
 
 ```python

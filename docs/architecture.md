@@ -25,6 +25,13 @@ and share counts to raw prices on compatible split bases. Macro observation date
 release instants, provider availability and local receipt have different meanings.
 Provider requests and archive reads stay outside the simulation loop.
 
+[Econometrics](econometrics.md) is a shared research library. Its estimators
+consume explicitly aligned, dated samples and return inference and diagnostics.
+In the factor study, fixed effects describe the training sample. A separate
+pooled fit produces frozen out-of-sample predictions. Evaluation uses a common
+loss calendar. Neither research fit automatically becomes an execution signal.
+Causal designs require separate identifying assumptions.
+
 ## Target design
 
 Everything below describes planned interfaces and research directions. Keep existing
