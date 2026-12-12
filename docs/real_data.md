@@ -61,3 +61,45 @@ history = SecurityHistory(shares(path, "AAPL"))
 shares 采用 DEI 披露的期末原始股数，从基准日之后累计拆股倍数，跨行情缺口或缺少基准历史时留空。
 enrich 增加 shares_outstanding、market_cap、industry；若已有财报，再计算 pe_ttm 和 price_to_book，
 非正分母留空。股本修订和行业调整按当时可得版本处理。
+
+## E–H · 宏观数据、利率与公告
+
+每条命令显式发出一次请求。用环境变量 FRED_API_KEY 或 SEC_USER_AGENT。
+[FRED 观测接口](https://fred.stlouisfed.org/docs/api/fred/series_observations.html)
+的四个日期依次限定观察期和历史版本窗口。若单次响应不完整，缩短请求区间，程序拒绝部分归档。
+
+```bash
+.venv/bin/python -m examples.economic_data sec 320193
+.venv/bin/python -m examples.economic_data fred GDP 2023-01-01 2023-03-31 2023-01-01 2023-12-31
+.venv/bin/python -m examples.economic_data fred DGS2 2023-05-01 2023-05-01 2023-05-01 2023-05-08
+.venv/bin/python -m examples.economic_data fred DGS10 2023-05-01 2023-05-01 2023-05-01 2023-05-08
+```
+
+传入命令打印的归档路径。最新值查询可将版本起止设为同一天，历史研究应覆盖原始发布和修订。
+realtime_start 可能被请求边界截断，不能当作精确公告时间。FRED 的 lin 是原序列，调用者需核对单位。
+
+```python
+from quant_engine.datasets.macro import fred, vintage, TreasuryCurve
+from datetime import date
+
+gdp = fred(gdp_path, "billion USD SAAR")
+early = vintage(gdp, "2023-05-01T20:00Z")
+revised = vintage(gdp, "2023-06-01T20:00Z")
+rates = fred(two_year_path, "percent") + fred(ten_year_path, "percent")
+cutoff = "2023-05-05T20:00Z"
+curve = TreasuryCurve(date(2023, 5, 1), cutoff, tuple(vintage(rates, cutoff).values()),
+                      "semiannual", "ACT/ACT")
+six_year = curve.yield_decimal(72)
+```
+
+- Observation 区分观察日期、精确公告时间（未知为 None）、供应商可得时间、采集时间、版本和来源。
+  日期精度的版本统一延迟到纽约次日零点切换，供应商版本截止日也按相同延迟失效。
+  `vintage(..., local=True)` 还要求当时已采集。缺失符号点号保留为未知。
+- TreasuryCurve 保留同一观察日的 DGS 常期限收益率、期限、单位及调用者指定的计息与日计数约定。
+  节点间按月数线性插值，输出小数，拒绝外推。此处尚未引导构建零息贴现曲线。
+- [event_calendar 示例](../tests/test_macro.py)以原始发布的 Observation、Consensus 快照和
+  真实交易日收盘时间为输入。必须传带时区的时间戳，日频 UTC 零点标签不能替代真实收盘。
+  按序列、观察期、单位配对，取公告严格之前最后一次预期，实际减预期得到 surprise。
+  只在数据可得后的首个收盘展示。没有精确公告时刻不能计 surprise，真实历史预期需要外部授权样本。
+- 2026-12-13 在线获取并回放 2023 年一季度 GDP 的四个版本，另核对 2023-05-01 的
+  DGS2 和 DGS10 归档节点。经济事件及预期仅用合成样本验证。
