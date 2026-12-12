@@ -101,3 +101,18 @@ print(run.folds, run.evaluate(panel))
 不会再用这些数据调参。样本不足立即报错。逐日仅传入截至该收盘的行情进行预测，
 包括末尾无标签的日期。评估时单独配对有效标签，查看 predictions 和 paired 的差异。
 自定义因子在训练前也必须通过前缀审计，禁止在全历史上预拟合。
+
+## 8E 本地归档和复核
+
+```python
+from quant_engine.ml.archive import save_forecast, load_forecast, audit_forecast
+folder = save_forecast(run, "outputs/models")
+restored = load_forecast(folder, trusted=True)
+audit_forecast(restored, engine)
+```
+
+每次生成独立目录，保存每轮模型与缩放器、特征及因子版本、输入文件摘要、运行环境、
+验证结果、训练时间边界和逐股预测。加载要求格式和运行库版本一致，校验 SHA-256。
+joblib 反序列化可执行代码，校验和只能检查损坏。仅对自己生成且可信的文件使用
+`trusted=True`。审计检查各轮成熟日、隔离期和预测日历，逐日重建候选并复算预测，
+不重新训练模型。保留原始行情、成分变更记录与对应源码以便复现。

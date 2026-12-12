@@ -98,3 +98,26 @@ def test_future_shock_does_not_change_earlier_predictions(sample, make_config):
     day = panel.sessions[54]
     pd.testing.assert_frame_equal(run.predictions.loc[:day], other.predictions.loc[:day])
     assert not run.predictions.equals(other.predictions)
+
+
+def test_forecast_archive_and_audit(sample, tmp_path):
+    from quant_engine.ml.archive import audit_forecast, load_forecast, save_forecast
+
+    run = forecast(sample)
+    folder = save_forecast(run, tmp_path)
+    with pytest.raises(ValueError, match="trusted"):
+        load_forecast(folder)
+    restored = load_forecast(folder, trusted=True)
+    audit_forecast(restored, sample[0])
+    restored.predictions.iloc[0, 0] += 1
+    with pytest.raises(ValueError, match="Prediction"):
+        audit_forecast(restored, sample[0])
+    restored.folds.loc[0, "cutoff"] = run.sessions[0]
+    with pytest.raises(ValueError, match="fold"):
+        audit_forecast(restored, sample[0])
+    (folder / "forecast.joblib").write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="Checksum"):
+        load_forecast(folder, trusted=True)
+    (folder / "manifest.json").write_text('{"format_version": 0}')
+    with pytest.raises(ValueError, match="version"):
+        load_forecast(folder, trusted=True)
