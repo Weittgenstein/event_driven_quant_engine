@@ -101,3 +101,33 @@ difference 为第一个模型减第二个模型的平均损失，负数表示第
 嵌套模型及反复调参后的显著性需要单独处理。
 `block_mean_interval(values, block=10, draws=2000, seed=42)` 对单序列均值做循环分块
 百分位 bootstrap，显式选块长并进行敏感性分析。
+
+## 识别与因果估计
+
+[合成设计与独立对照](../tests/test_econometrics_causal.py)包含内生性、共同处理时点、
+前置期和已知冲击路径。以下接口只估计给定设计，不自动认证识别条件。
+
+```python
+from quant_engine.econometrics import iv_2sls, difference_in_differences, local_projections
+
+iv = iv_2sls(y, endogenous, instruments, controls=controls)
+print(iv.regression.table(), iv.first_stage)
+did = difference_in_differences(panel_y, treated_symbols, event_day)
+event = difference_in_differences(panel_y, treated_symbols, event_day, dynamic=True)
+irf = local_projections(series_y, shock, max_horizon=10, lags=2, as_of=cutoff)
+```
+
+- **2SLS**。endogenous、instruments 和可选 controls 均为具名 DataFrame。
+  instruments 只给排除工具，程序自动加入截距和外生控制。协方差使用结构残差，
+  支持 classical、HC1（默认）和 cluster。投影后秩不足拒绝估计。第一阶段报告 partial R²、
+  Shea R²、联合检验和参考分布。稳健检验为 Wald 卡方，不能机械套用 F 阈值。
+  满秩不保证强识别，工具相关性、外生性、排除限制仍需独立论证。弱工具下常规区间不可靠。
+- **双重差分与动态事件研究**。输入完整平衡窗口内的面板结果和固定处理组 ID，其他单位
+  必须从未接受处理。只支持单一共同生效会话及持续处理。默认个体与日期固定效应、个体聚类。
+  dynamic=True 以事件前一会话为基期，逐期估计差异。需要平行趋势、无预期行为、
+  无溢出以及合适的对照组。前置项不显著[不能证明平行趋势](https://pubs.aeaweb.org/doi/10.1257/aeri.20210236)。
+- **[局部投影](https://www.aeaweb.org/articles?id=10.1257/0002828053828518)**。
+  每个 h 单独将 y[t+h] 水平回归于 shock[t]、两者的 1 到 lags 阶滞后和可选的当期外生控制。
+  截止后结果不可进入任何期限。默认 HAC 带宽为 h。统一指定时需不小于最大期限。
+  报告逐点区间及各期可用样本数。因果解释要求冲击识别及控制集成立，切勿控制处理后的变量。
+  不同于未来收益标签，这里的 h=0 表示同期响应。
