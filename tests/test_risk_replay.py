@@ -54,3 +54,59 @@ def test_reject_unverified_inputs(inputs):
     inputs[1].predictions.iloc[0, 0] += .001
     with pytest.raises(ValueError, match="Prediction"):
         replay_optimized(*inputs)
+
+
+def test_matched_study_and_report(inputs, tmp_path):
+    import re
+    from quant_engine.risk.study import compare_risk
+    from quant_engine.risk.report import save_risk_study
+    study = compare_risk(*inputs, k=2, weights={"REV_1": 1}, window=20, minimum=15,
+                         limits=Limits(budget=.8, max_weight=.5))
+    assert study.daily.shape == (15, 6)
+    assert study.summary.decisions.nunique() == 1
+    for method, row in study.summary.iterrows():
+        attribution = study.realized.loc[method]
+        assert attribution.net_pnl.sum() == pytest.approx(row.final_equity - 100000)
+        assert attribution.return_contribution.sum() == pytest.approx(row.total_return)
+        assert attribution.volatility_contribution.sum() == pytest.approx(row.annual_volatility)
+    folder = save_risk_study(study, tmp_path, source="<test>")
+    html = (folder / "report.html").read_text()
+    assert "风险平价" in html and "&lt;test&gt;" in html
+    for link in re.findall(r'href="([^"]+)"', html):
+        assert (folder / link).is_file()
+
+
+def test_realized_attribution_includes_dividends_and_costs(make_config):
+    from quant_engine.comparison import run_comparison
+    from quant_engine.risk.study import realized_attribution
+
+    cfg = make_config(opens=[100, 100, 50, 51], alignment="union", slippage_bps=5)
+    path = cfg.csv_dir / "AAPL.csv"
+    bars = pd.read_csv(path)
+    bars["split_factor"] = [1, 1, 2, 1]
+    bars["div_cash"] = [0, 0, 1, 0]
+    bars.to_csv(path, index=False)
+    account = run_comparison(cfg, weights={"REV_1": 1}, k=1, cash_reserve=.1).benchmark
+    table = realized_attribution(account)
+    assert account.corporate_actions.cash_credit.sum() > 0
+    assert table.net_pnl.iloc[0] == pytest.approx(account.equity.total.iloc[-1] - cfg.initial_capital)
+    account.fills.loc[0, "commission"] += 1
+    with pytest.raises(ValueError, match="attribution"):
+        realized_attribution(account)
+
+
+def test_ramp_reserves_room_for_exits_and_drift():
+    from quant_engine.risk.replay import _reachable_budget
+    from quant_engine.risk.optimizer import optimize
+    current = pd.Series({"A": .21, "B": .13, "C": .12, "D": .02, "exit": .05})
+    names = current.index[:-1]
+    sectors = pd.Series(list("TTFF"), index=names)
+    limits = Limits(budget=.9, max_weight=.2, max_sector=.3, max_turnover=.15)
+    budget = _reachable_budget(current, names, sectors, limits)
+    assert budget == pytest.approx(.59)
+    cov = pd.DataFrame(np.eye(4), index=names, columns=names)
+    from dataclasses import replace
+    w = optimize(cov, sectors=sectors, current=current, limits=replace(limits, budget=budget))
+    delta = w.reindex(current.index, fill_value=0) - current
+    assert delta.clip(lower=0).sum() == pytest.approx(.15)
+    assert -delta.clip(upper=0).sum() == pytest.approx(.09)

@@ -66,7 +66,44 @@ study = replay_optimized(config, run, engine, method="mean_variance",
 完全同序的历史行业表，仅读取决策日一行，不对未知行业自动填充。
 
 以开盘撮合及公司行为记账后的实际收盘市值为基准，取账户与优化器换手上限的较小值。
-从现金逐步建仓，每次投入目标为预算和当前投入比例加换手额度两者的较小值。
+从现金逐步建仓，每次投入目标为预算和剔除必须退出、单股及行业超限部分后的可保留仓位加换手额度两者的较小值。
 无预测时目标为全现金，若退出违反换手、共同样本不足或预算不可行则中止并报错。
 目标按原有手数和费用规则转换为订单，在后续开盘撮合。decisions 记录目标、计划与
 实际换手，assets 保存逐股初始权重、预测、目标和目标风险贡献。
+
+## 10G 六账户比较和事后归因
+
+从根目录使用已安装 ml 依赖的环境。以下配置用固定种子生成 30 只股票、600 个工作日，
+模拟五个行业。可添加 `--demo-statements` 联合验证财报因子。
+
+```bash
+.venv/bin/python examples/compare_models.py --risk --max-sector .35 \
+    --max-volatility .2 --output-dir outputs/risk
+```
+
+`--risk-window` 和 `--risk-minimum` 分别为风险估计窗口和最小样本数（默认 60、40），
+独立于模型重训的 `--window`。默认风险厌恶系数 5，半衰期 20 个会话，对角收缩 10%。
+真实行情使用 `--snapshot`。若指定行业上限，需提供 `--sector-history` CSV，首列
+datetime 为 UTC 会话标签，股票列与面板同序，每个会话一行。必须使用当时已知的行业分类。
+示例不会对真实股票自动编造行业或把最新分类回填到过去。
+
+```python
+from quant_engine.risk.study import compare_risk
+from quant_engine.risk.report import save_risk_study
+study = compare_risk(config, run, engine, weights={"REV_5": 1}, k=5,
+                     limits=Limits(budget=.9, max_weight=.2), half_life=20)
+folder = save_risk_study(study, "outputs/risk", source="合成验证")
+```
+
+六账户共用样本外区间、日历、频率、资金和执行成本。例子中预算为 90%，单股目标上限
+20%，单次计划换手上限 25%。预测 Top-K、固定因子 Top-K、全部合格股票等权沿用原有构建规则。
+三种优化方法共用可预测且风险历史足够的候选，只有均值方差使用预测值决定权重。
+行业和目标年化波动上限仅约束优化账户。参考策略的目标可能因换手上限而分多次执行。
+
+打开 report.html 对比表现。各优化子目录的 decisions.csv 记录决策和执行，assets.csv
+包含逐股风险贡献，summary.json 保存配置，references/ 含预测归档和参考账户。
+realized.csv 汇总六账户的逐股净损益、累计收益贡献和实现波动贡献。按每日市值变动加现金
+分红、减净买入成交额和佣金还原损益，成交价已含滑点。逐日核对账户净值变动后，
+除以前一日总净值得到日收益贡献。该序列与账户日收益的样本协方差乘年化期数、
+再除以账户年化波动，得到单股实现波动贡献。贡献加总等于账户年化波动，
+样本不足或总波动为零时留空。事前目标风险与事后账本归因分开报告。

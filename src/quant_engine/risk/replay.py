@@ -25,16 +25,32 @@ class RiskReplay:
     settings: dict
 
 
+def _reachable_budget(current, names, sectors, limits):
+    """Maximize invested weight after mandatory exits, trims and one buy allowance."""
+    if limits.max_turnover is None:
+        return limits.budget
+    retained = current.loc[names].clip(upper=limits.max_weight)
+    if limits.max_sector is not None:
+        if sectors.isna().any():
+            raise ValueError("Missing sector classification")
+        retained = retained.groupby(sectors).sum().clip(upper=limits.max_sector)
+    return min(limits.budget, float(retained.sum()) + limits.max_turnover)
+
+
 class _OptimizedStrategy(PeriodicTargetStrategy):
     def targets_for(self, day):
         return self.plan(day)
 
 
-def replay_optimized(config, run, engine, *, method="mean_variance", frequency="weekly",
+def replay_optimized(config, run, engine, **options):
+    """Validate model provenance before optimizing against the close-time account."""
+    return _replay_verified(forecast_config(config, run, engine), run, engine, **options)
+
+
+def _replay_verified(config, run, engine, *, method="mean_variance", frequency="weekly",
                      limits=Limits(), window=60, minimum=40, half_life=None, shrinkage=.1,
                      risk_aversion=5., sectors=None):
     """Optimize at the first close of each period. Fail closed on infeasible constraints."""
-    config = forecast_config(config, run, engine)
     panel = engine.panel
     if limits.max_weight > config.max_position_weight:
         raise ValueError("Weight cap exceeds account limit")
@@ -65,12 +81,11 @@ def replay_optimized(config, run, engine, *, method="mean_variance", frequency="
         current.index.name = "symbol"
         prediction = forecasts.loc[day].dropna()
         invested = current.sum()
-        budget = limits.budget if turn is None else min(limits.budget, invested + turn)
         table = pd.DataFrame({"current": current, "prediction": prediction.reindex(current.index)})
         table["weight"] = 0.
         if sectors is not None:
             table["sector"] = sectors.loc[day]
-        if prediction.empty or not budget:
+        if prediction.empty or (turn == 0 and invested == 0):
             if turn is not None and invested > turn + 1e-9:
                 raise ValueError(f"Infeasible exit turnover on {day}")
             record = dict(observations=0, effective_samples=0., volatility=0., candidates=0)
@@ -78,6 +93,7 @@ def replay_optimized(config, run, engine, *, method="mean_variance", frequency="
             risk = estimate_risk(panel, as_of=day, symbols=prediction.index, **estimates)
             names = risk.covariance.index
             labels = table.loc[names, "sector"] if sectors is not None else None
+            budget = _reachable_budget(current, names, labels, limits)
             expected = prediction.loc[names] * config.periods_per_year / horizon
             weights = optimize(risk.covariance, method=method, limits=replace(limits, budget=budget),
                                expected=expected if method == "mean_variance" else None,

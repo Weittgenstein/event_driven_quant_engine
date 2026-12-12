@@ -182,6 +182,9 @@ selection, saved models, prediction audits and three reconciled accounts.
 Add `--demo-statements` to either evaluation or model comparison to exercise
 [point-in-time quarterly financials](docs/fundamentals.md) and eleven additional factors.
 
+Run `.venv/bin/python examples/compare_models.py --risk --max-sector .35 --max-volatility .2`
+for [risk estimates, constrained optimization and six-account attribution](docs/risk.md).
+
 ## Code map
 
 ```text
@@ -195,6 +198,7 @@ src/quant_engine/
   factors/          Daily factors, operators, preprocessing, storage and audits
   fundamentals/     Versioned quarterly statements and point-in-time panel enrichment
   allocation/       Close-time multi-factor scoring and long-only targets
+  risk/             Covariance, exposures, constrained allocation and realized attribution
   comparison/       Matched benchmark, account reconciliation and HTML reports
   strategy.py       Strategy interface and fill/order callbacks
   strategies/       Buy-and-hold, moving-average and periodic target strategies
