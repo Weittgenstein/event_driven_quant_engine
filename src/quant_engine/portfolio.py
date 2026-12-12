@@ -7,6 +7,7 @@ from math import floor
 import pandas as pd
 
 from .allocation import plan_target_orders
+from .allocation.turnover import RebalanceRecord
 from .event import CorporateActionUpdate, OrderEvent, OrderUpdate, TargetWeightsEvent
 from .performance import summary_stats
 
@@ -27,6 +28,8 @@ class Portfolio:
         self._orders = {}
         self._reservations = {}
         self._fills_by_id = {}
+        self.rebalances = []
+        self._rebalance_by_order = {}
         self.fills = []
         self.order_updates = []
         self._next_order_id = 1
@@ -206,8 +209,11 @@ class Portfolio:
             equity=self.current_holdings["total"], available_cash=available, pending=pending,
             config=self.config, execution=self.execution_handler,
         )
+        batch = RebalanceRecord.from_plan(event, self.current_holdings, self._marks, trades)
+        self.rebalances.append(batch)
         for trade in trades:
             order = self._new_order(event, trade.symbol, trade.quantity, trade.direction)
+            self._rebalance_by_order[order.order_id] = batch
             # Reserve only cash already on hand. A purchase relying on sale
             # proceeds must pass the ordinary cash check at the actual open.
             reserve = min(max(0.0, available), max(0.0, -trade.cash_change))
@@ -250,6 +256,9 @@ class Portfolio:
         reason = self.check_order(order, event.fill_price, event.commission)
         if reason:
             raise ValueError(f"invalid fill: {reason}")
+        batch = self._rebalance_by_order.get(event.order_id)
+        if batch is not None:
+            batch.record_fill(event, self.bars.get_latest_bar_value(event.symbol, "open"))
         self.update_positions_from_fill(event)
         self.update_holdings_from_fill(event)
         self._fills_by_id[event.fill_id] = event

@@ -134,3 +134,48 @@ The replay calendar determines the dates. Use explicit union sessions for
 shared gaps. A missing target or blocked trade skips that opportunity.
 No carry-forward, off-cycle retry or synthetic end-of-period trade occurs.
 Signals at the close remain subject to next-open checks.
+
+## Turnover limits and execution costs
+
+Compare identical synthetic inputs, account settings and targets across
+three frequencies. The example prints cumulative turnover in multiples of
+equity, dollar costs and ending equity.
+
+```bash
+.venv/bin/python examples/replay_targets.py --dynamic --compare --max-turnover 0.25
+```
+
+Set `BacktestConfig(max_turnover=0.25, ...)` to limit each target batch.
+The default is unlimited. Zero disables target trades. The limit applies
+to each batch independently, including initial purchases and exits.
+Use one batch per decision. Fixed-size LONG and EXIT signals are unaffected.
+
+One-way turnover is the larger of total purchases and total sales divided
+by pre-trade closing equity. This includes net flows to or from cash. A
+full initial investment and a complete switch between stocks both count
+as 100%. For a funded portfolio this equals half the sum of absolute
+weight changes including cash before costs. Phase 6 group turnover uses
+a separate theoretical portfolio without market drift.
+
+`result.rebalances` and the saved `rebalances.csv` contain one row per
+target batch, including batches that produce no orders. The decision date
+and equity denominator are shared across all three measurements.
+
+- `target_turnover` compares requested weights with actual marked holdings
+  before constraints. Omitted symbols contribute zero.
+- `planned_turnover` values submitted quantities at closing marks. After
+  removing blocked and pending symbols and sizing lot differences, the
+  planner scales both sides proportionally if either exceeds the budget.
+  It rounds scaled quantities down to lots and recalculates funding with
+  fees and slippage. Remaining budget is unused. A capped exit may leave
+  shares for a later decision.
+- `filled_turnover` uses actual fill prices, including slippage, attributed
+  by order ID. Opening gaps can exceed the planned cap. Rejections and
+  cancellations add no traded value. Fees are excluded from notional.
+- `commission` and `slippage` report fees and signed execution costs
+  against each raw opening price. Both are already reflected in equity.
+  Opening gaps are distinct from slippage.
+
+Frequency comparisons include warm-up of factor windows within the replay,
+so some decisions have no usable scores. Repeat requests for unfilled or
+capped targets contribute again to cumulative requested turnover.

@@ -54,7 +54,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 7E [daily union replay](universe.md#daily-union-replay) with explicit calendars,
   dated membership, suspension and delisting controls, and a session audit.
 - Phase 7F [periodic targets](allocation.md#periodic-rebalancing) on daily,
-  weekly and monthly schedules.
+  weekly and monthly schedules with per-batch turnover limits, actual fill
+  attribution and execution cost comparisons.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -93,7 +94,7 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 
 | Phase | Focus |
 | --- | --- |
-| 7F–7G | Turnover limits and benchmark comparison |
+| 7G | Benchmark comparison and portfolio reconciliation report |
 | 8 | Linear and tree models, rolling training, walk-forward prediction and model persistence |
 | 9 | Point-in-time fundamentals and financial statement factors |
 | 10 | Risk exposures, covariance estimation, constraints and portfolio optimization |

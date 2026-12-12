@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass
 from math import isfinite
+from numbers import Real
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -39,6 +40,7 @@ class BacktestConfig:
     heartbeat: float = 0.0
     sessions: tuple[pd.Timestamp, ...] | None = None
     universe_changes: tuple["UniverseChange", ...] | None = None
+    max_turnover: float | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "csv_dir", Path(self.csv_dir).resolve())
@@ -64,6 +66,11 @@ class BacktestConfig:
             value = getattr(self, name)
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and positive")
+        if self.max_turnover is not None:
+            limit = self.max_turnover
+            if isinstance(limit, bool) or not isinstance(limit, Real) or not 0 <= limit <= 1:
+                raise ValueError("max_turnover must be a fraction between zero and one")
+            object.__setattr__(self, "max_turnover", float(limit))
         if self.max_position_weight > 1:
             raise ValueError("cash-only v1 requires max_position_weight <= 1")
         for name in ("commission_per_share", "minimum_commission", "slippage_bps", "heartbeat"):

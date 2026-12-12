@@ -59,6 +59,22 @@ def plan_target_orders(weights, *, positions, marks, equity, available_cash, pen
         if quantity:
             (sells if delta < 0 else buys).append((symbol, quantity))
 
+    if config.max_turnover is not None:
+        # Limit both sides against the same decision equity. Scaling the
+        # differences before funding lets us recompute sale proceeds and fees.
+        budget = equity * config.max_turnover
+        gross = max(fsum(marks[s] * q for s, q in side) for side in (sells, buys))
+        if gross > budget:
+            factor = budget / gross
+
+            def scaled(side):
+                for symbol, quantity in side:
+                    lots = floor(quantity * factor / lot + 1e-12)
+                    if lots:
+                        yield symbol, lots * lot
+
+            sells, buys = list(scaled(sells)), list(scaled(buys))
+
     trades = []
     cash = available_cash
     for symbol, quantity in sells:

@@ -165,6 +165,8 @@ and Top-K portfolio targets](docs/allocation.md) on synthetic prices.
 Run `.venv/bin/python examples/replay_targets.py` to execute daily targets
 on aligned synthetic bars with slippage and commission.
 Add `--dynamic` to replay a [suspension and constituent exit](docs/universe.md#membership-suspensions-and-delisting).
+Compare daily, weekly and monthly [turnover and trading costs](docs/allocation.md#turnover-limits-and-execution-costs)
+with `.venv/bin/python examples/replay_targets.py --dynamic --compare --max-turnover 0.25`.
 
 ## Code map
 
