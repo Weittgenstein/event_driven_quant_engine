@@ -10,7 +10,8 @@ from .builtin import default_registry
 class FactorEngine:
     def __init__(self, panel, registry=None):
         self.panel = panel
-        self.registry = default_registry() if registry is None else registry
+        self.registry = (default_registry(fundamentals="fundamentals" in panel.metadata)
+                         if registry is None else registry)
 
     def compute(self, names, *, as_of=None, eligible_only=True):
         """Return a (datetime, symbol) table with one numeric column per factor."""

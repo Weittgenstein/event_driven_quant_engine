@@ -75,11 +75,56 @@ def _reversal(n):
                   description=f"Negative compounded {n}-session return")
 
 
-def default_registry():
+def default_registry(*, fundamentals=False):
     """Return a new, independently extensible library."""
     return FactorRegistry([
+        *(statement_factors() if fundamentals else []),
         *_windows(20), *_windows(60), *(_reversal(n) for n in (1, 5, 10)),
         Factor("MOM_252_21", ("returns",), 253,
                lambda x: op.delay(op.compound_returns(x["returns"], 231), 21),
                description="252-session momentum excluding the latest 21 sessions"),
     ])
+
+
+def statement_factors():
+    """USD quarter and trailing-year ratios on an as-known financial panel."""
+    def ratio(name, numerator, denominator, description, *, subtract=None, average=False):
+        fields = [numerator, denominator]
+        if subtract and subtract not in fields:
+            fields.append(subtract)
+        if average:
+            fields.append(denominator + "_prior_year")
+
+        def calculate(data):
+            top = data["fin_" + numerator]
+            if subtract:
+                top = top - data["fin_" + subtract]
+            bottom = data["fin_" + denominator]
+            if average:
+                prior = data["fin_" + denominator + "_prior_year"]
+                bottom = (bottom.where(bottom > 0) + prior.where(prior > 0)) / 2
+            return top / bottom.where(bottom > 0)
+
+        return Factor(name, tuple("fin_" + n for n in fields), 1, calculate, description=description)
+
+    def growth(field):
+        prior = field + "_prior_year"
+        return ratio(field.upper() + "_YOY", field, prior,
+                     f"Quarterly {field} growth over positive year-ago base", subtract=prior)
+
+    return [
+        ratio("ROE_TTM", "net_income_ttm", "equity", "Trailing net income / average equity",
+              average=True),
+        ratio("ROA_TTM", "net_income_ttm", "assets", "Trailing net income / average assets",
+              average=True),
+        ratio("NET_MARGIN_TTM", "net_income_ttm", "revenue_ttm", "Trailing net income / sales"),
+        ratio("CFO_MARGIN_TTM", "operating_cash_flow_ttm", "revenue_ttm", "Trailing CFO / sales"),
+        ratio("FCF_MARGIN_TTM", "operating_cash_flow_ttm", "revenue_ttm",
+              "Trailing (CFO - capex) / sales", subtract="capex_ttm"),
+        ratio("ACCRUALS_TTM", "net_income_ttm", "assets", "Trailing (income - CFO) / average assets",
+              subtract="operating_cash_flow_ttm", average=True),
+        ratio("ASSET_TURNOVER_TTM", "revenue_ttm", "assets", "Trailing sales / average assets",
+              average=True),
+        ratio("LIABILITIES_TO_ASSETS", "liabilities", "assets", "Quarter-end liabilities / assets"),
+        growth("revenue"), growth("net_income"), growth("assets"),
+    ]

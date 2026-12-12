@@ -40,3 +40,21 @@ print(result.panel.cross_section(panel.sessions[-1], eligible_only=True))
 以及去年同季收入、净利润、资产、权益（_prior_year）。合计要求连续四个财季且对应字段完整。
 审计表按日期和股票记录可用状态、年龄、当前版本可得时间、相关窗口最后更新及
 从本季到去年同季的 filing_lag_0 至 filing_lag_4。只在原始输入中提供面板内的股票。
+
+## 财报因子
+
+`FactorEngine(result.panel)` 自动增加以下 11 个定义，普通面板仍为 30 个量价因子。
+不同因子可在同一个 compute 请求中混合使用，沿用截面预处理、因子缓存、研究和模型接口。
+
+| 名称 | 本项目计算口径 |
+| --- | --- |
+| ROE_TTM、ROA_TTM | 近四季净利润除以平均权益、平均资产 |
+| NET_MARGIN_TTM、CFO_MARGIN_TTM | 近四季净利润、经营现金流分别除以同期收入 |
+| FCF_MARGIN_TTM | 近四季经营现金流减资本开支后除以同期收入 |
+| ACCRUALS_TTM | 近四季净利润减经营现金流后除以平均资产 |
+| ASSET_TURNOVER_TTM | 近四季收入除以平均资产 |
+| LIABILITIES_TO_ASSETS | 当季末负债除以资产 |
+| REVENUE_YOY、NET_INCOME_YOY、ASSETS_YOY | 当季与去年同季之差除以去年同季值 |
+
+平均余额取本季末与去年同季末的均值，要求两者均为正。分母非正或输入不全时留空。
+无财报不会移除股票的行情资格。使用前请检查缺失覆盖率，尤其是负利润基数和新股。

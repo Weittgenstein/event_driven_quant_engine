@@ -101,3 +101,38 @@ def test_delayed_older_version_cannot_undo_newer_release(make_config):
     result = attach_statements(panel, rows)
     assert result.panel.history("fin_assets", as_of=panel.sessions[-1]).AAPL.iloc[5:].eq(300).all()
     assert attach_statements(panel, []).audit.status.eq("unavailable").all()
+
+
+def test_ratios_hand_calculated_and_factor_cache(make_config, tmp_path):
+    from quant_engine.fundamentals import attach_statements
+    from quant_engine.factors import FactorEngine, FactorStore
+    panel = market(make_config)
+    rows = [statement(i) for i in range(-4, 1)]
+    engine = FactorEngine(attach_statements(panel, rows).panel)
+    expected = dict(ROE_TTM=34/128, ROA_TTM=34/198, NET_MARGIN_TTM=34/394,
+                    CFO_MARGIN_TTM=42/394, FCF_MARGIN_TTM=30/394, ACCRUALS_TTM=-8/198,
+                    ASSET_TURNOVER_TTM=394/198, LIABILITIES_TO_ASSETS=70/200,
+                    REVENUE_YOY=4/96, NET_INCOME_YOY=4/6, ASSETS_YOY=4/196)
+    assert len(FactorEngine(panel).registry.catalog()) == 30
+    assert len(engine.registry.catalog()) == 41
+    store = FactorStore(tmp_path / "factors")
+    table = store.compute(engine, list(expected))
+    assert table.loc[(panel.sessions[-1], "AAPL")].to_dict() == pytest.approx(expected)
+    assert table.xs("B", level="symbol").isna().all().all()
+    change = statement(filing_id="r", published_at="2024-01-09T12:00Z", net_income=-50)
+    other = FactorEngine(attach_statements(panel, [*rows, change]).panel)
+    revised = store.compute(other, list(expected))
+    assert revised.attrs["cache_key"] != table.attrs["cache_key"]
+    pd.testing.assert_frame_equal(revised.loc[:panel.sessions[6]], table.loc[:panel.sessions[6]])
+    assert revised.iloc[-1].ROE_TTM < 0
+
+
+def test_invalid_denominators_and_original_eligibility(make_config):
+    from quant_engine.fundamentals import attach_statements
+    from quant_engine.factors import FactorEngine
+    panel = market(make_config)
+    rows = [statement(i) for i in range(-3, 1)] + [statement(-4, equity=-1, net_income=0)]
+    engine = FactorEngine(attach_statements(panel, rows).panel)
+    table = engine.compute(["ROE_TTM", "NET_INCOME_YOY", "REV_1"])
+    assert table.ROE_TTM.isna().all() and table.NET_INCOME_YOY.isna().all()
+    assert table.REV_1.count() == 22
