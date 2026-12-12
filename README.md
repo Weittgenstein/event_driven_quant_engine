@@ -160,8 +160,8 @@ workflow](docs/research.md). It generates an offline HTML report with
 training, validation and test results, horizon comparisons and turnover.
 The default stock pool is synthetic.
 
-See [multi-factor scoring](docs/allocation.md) for combining eligible factors
-with equal or signed weights.
+Run `.venv/bin/python examples/build_portfolio.py` for [multi-factor scoring
+and Top-K portfolio targets](docs/allocation.md) on synthetic prices.
 
 ## Code map
 
@@ -173,7 +173,7 @@ src/quant_engine/
   universe/         Daily research panels and membership changes
   research/         Forward labels, sample splits, diagnostics and offline reports
   factors/          Daily factors, operators, preprocessing, storage and audits
-  allocation/       Close-time multi-factor scoring
+  allocation/       Close-time multi-factor scoring and long-only targets
   strategy.py       Strategy interface and fill/order callbacks
   strategies/       BuyAndHoldStrategy and MovingAverageCrossStrategy
   portfolio.py      Sizing, cash reservations, accounting, snapshots

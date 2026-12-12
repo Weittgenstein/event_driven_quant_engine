@@ -31,3 +31,31 @@ factor selection on training data before scoring later dates.
   nonzero-weight observations. `score` stays missing below `min_factors`
   (default 1). Require all active factors for identical coverage across
   stocks. Configuration is recorded in `scores.attrs["scoring"]`.
+
+## Long-only targets
+
+Run `.venv/bin/python examples/build_portfolio.py` for a synthetic example.
+To retain empty sessions and explicit zero targets, use the full panel grid.
+
+```python
+from quant_engine.allocation import top_k_weights
+
+day = panel.sessions[-1]
+raw = FactorEngine(panel).compute(list(weights), as_of=day, eligible_only=False)
+eligible = panel.to_long(as_of=day)["eligible"]
+scores = score_factors(raw, eligible=eligible, weights=weights, min_factors=2)
+targets = top_k_weights(scores.score, 2, cash_reserve=.1, max_weight=.5)
+cash = 1 - targets.groupby(level="datetime").sum()
+```
+
+On each date, take the highest K available scores, including negative scores
+if needed. Ties favor ascending symbol order. With N selected stocks, each
+gets `min(max_weight, (1 - cash_reserve) / N)` of equity. Fewer than K
+candidates share the budget subject to the same cap. Excess stays in cash.
+Both fractions are in [0, 1], defaulting to a zero reserve and a cap of one.
+
+The returned Series preserves input rows. Unselected and missing scores get
+explicit zero targets. A date with no usable scores is entirely cash.
+Omitted rows give no instruction, so filtering inputs may lose intended exits.
+Targets describe desired holdings at the close. Actual trades, including
+whether a suspended position can exit, require later execution logic.
