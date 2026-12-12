@@ -108,3 +108,29 @@ Runs with targets include a `target_weight` column in `signals.csv` and use
 fills and actual positions. Existing fixed-size signal runs retain their schema.
 The example uses only the current date's targets. For gaps use
 [daily union replay](universe.md#daily-union-replay).
+
+## Periodic rebalancing
+
+Run `.venv/bin/python examples/replay_targets.py --dynamic --frequency weekly`.
+The strategy accepts a mapping of ISO session strings to symbol weights.
+For a long Series of targets, group only rows present on each date to
+preserve the distinction between zero and omitted symbols.
+
+```python
+from quant_engine import Backtest
+from quant_engine.strategies import PeriodicTargetStrategy
+
+schedule = {day.isoformat(): rows.droplevel("datetime").to_dict()
+            for day, rows in targets.groupby(level="datetime")}
+params = {"schedule": schedule, "frequency": "weekly"}
+result = Backtest(config, strategy=PeriodicTargetStrategy,
+                  strat_params_dict=params).simulate_trading()
+```
+
+The first trading session after warm-up is a decision date. Then use
+every session (`daily`, default), the first session of each ISO week
+(`weekly`) or the first session of each calendar month (`monthly`).
+The replay calendar determines the dates. Use explicit union sessions for
+shared gaps. A missing target or blocked trade skips that opportunity.
+No carry-forward, off-cycle retry or synthetic end-of-period trade occurs.
+Signals at the close remain subject to next-open checks.

@@ -11,21 +11,11 @@ from run_factors import synthetic_panel
 from quant_engine import Backtest, BacktestConfig
 from quant_engine.allocation import score_factors, top_k_weights
 from quant_engine.factors import FactorEngine
-from quant_engine.strategy import Strategy
+from quant_engine.strategies import PeriodicTargetStrategy
 from quant_engine.universe import MarketPanel, UniverseChange
 
 
-class DailyTargets(Strategy):
-    def __init__(self, bars, events, schedule):
-        super().__init__(bars, events)
-        self.schedule = schedule
-
-    def calculate_signals(self, event):
-        if self.bars.trading_enabled:
-            self.emit_targets(self.schedule[event.datetime.isoformat()])
-
-
-def run(directory, *, dynamic=False):
+def run(directory, *, dynamic=False, frequency="daily"):
     panel = synthetic_panel(directory)
     changes = None
     if dynamic:
@@ -48,15 +38,17 @@ def run(directory, *, dynamic=False):
     config = BacktestConfig(directory, panel.symbols, slippage_bps=5,
                             alignment="union" if dynamic else "strict",
                             sessions=panel.sessions if dynamic else None, universe_changes=changes)
-    return Backtest(config, strategy=DailyTargets, strat_params_dict={"schedule": schedule}).simulate_trading()
+    params = {"schedule": schedule, "frequency": frequency}
+    return Backtest(config, strategy=PeriodicTargetStrategy, strat_params_dict=params).simulate_trading()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dynamic", action="store_true", help="Include a suspension and removal")
+    parser.add_argument("--frequency", choices=("daily", "weekly", "monthly"), default="daily")
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        result = run(Path(directory), dynamic=args.dynamic)
+        result = run(Path(directory), dynamic=args.dynamic, frequency=args.frequency)
     if args.dynamic:
         print(result.session_status.groupby(["symbol", "close_buy_block"]).size().to_string())
     print(result.orders.status.value_counts().to_string())

@@ -178,7 +178,7 @@ src/quant_engine/
   factors/          Daily factors, operators, preprocessing, storage and audits
   allocation/       Close-time multi-factor scoring and long-only targets
   strategy.py       Strategy interface and fill/order callbacks
-  strategies/       BuyAndHoldStrategy and MovingAverageCrossStrategy
+  strategies/       Buy-and-hold, moving-average and periodic target strategies
   portfolio.py      Sizing, cash reservations, accounting, snapshots
   execution.py      Next-bar-open simulated execution
   backtest.py       Component assembly, queue dispatch, run lifecycle
