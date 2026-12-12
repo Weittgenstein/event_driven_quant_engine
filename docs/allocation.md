@@ -59,3 +59,25 @@ explicit zero targets. A date with no usable scores is entirely cash.
 Omitted rows give no instruction, so filtering inputs may lose intended exits.
 Targets describe desired holdings at the close. Actual trades, including
 whether a suspended position can exit, require later execution logic.
+
+## From targets to trades
+
+`plan_target_orders` takes one close's symbol-to-weight mapping, actual
+share positions, close marks, equity, available cash after reservations,
+pending symbols, backtest config and execution handler. It returns
+`TargetTrade` estimates without changing the account. Pass a single date
+from the previous example as `targets.loc[day].to_dict()`.
+
+Omitted symbols retain their holdings. Zero requests liquidation. Pending
+symbols are skipped until a later decision. Weights must be nonnegative,
+sum to at most one and respect the account position cap. The planner rounds
+target shares down to lots using pre-trade equity and close prices.
+Differences trade in whole lots, except a zero-share target sells all
+remaining odd shares. A reduction is a complete sell order for the difference.
+
+Sells precede buys, each in ascending symbol order. The budget includes
+estimated net sale proceeds. Buys shrink to fit cash and the account cap
+after estimated slippage and commission. This assumes nondecreasing fees
+and adverse or zero slippage. A sale whose fee exceeds proceeds and available
+cash is skipped. These estimates do not guarantee fills or exact weights
+after costs and opening gaps.

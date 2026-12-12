@@ -47,6 +47,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   turnover, training-only redundancy screening and offline reports.
 - Phases 7A–7B [multi-factor scoring and Top-K targets](allocation.md) with signed weights,
   daily scaling, minimum factor coverage, cash reserves and position caps.
+- Phase 7C [target order sizing](allocation.md#from-targets-to-trades) with
+  pending-order checks, lot rounding and estimated transaction costs.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -85,7 +87,7 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 
 | Phase | Focus |
 | --- | --- |
-| 7C–7G | Target-to-order conversion and rebalancing with changing tradability in replay |
+| 7D–7G | Sell-first execution and rebalancing with changing tradability in replay |
 | 8 | Linear and tree models, rolling training, walk-forward prediction and model persistence |
 | 9 | Point-in-time fundamentals and financial statement factors |
 | 10 | Risk exposures, covariance estimation, constraints and portfolio optimization |
