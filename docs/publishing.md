@@ -27,7 +27,8 @@
 - Do not ignore all CSV files: synthetic examples and test fixtures belong with
   the code. Real market datasets need separate size and permission reviews.
 - Inspect notebooks, configuration, and metadata for secrets and personal or
-  absolute local paths. Review historical handoff notes separately before publishing.
+  absolute local paths. Check earlier commits for sensitive content even if the
+  files have since been deleted.
   A text scan is not a complete security audit.
 
 ## Validation
