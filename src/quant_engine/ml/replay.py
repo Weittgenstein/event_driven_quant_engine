@@ -21,9 +21,8 @@ class ModelReplay:
     audit: pd.DataFrame
 
 
-def replay_forecast(config, run, engine, *, k, frequency="weekly", cash_reserve=0.,
-                    max_weight=None):
-    """Restrict the account to the forecast calendar and make every exit explicit."""
+def forecast_config(config, run, engine):
+    """Validate the exact forecast source, universe and replay window."""
     panel = engine.panel
     if (config.alignment != "union" or config.symbol_list != panel.symbols
             or (config.sessions is not None and not panel.sessions.equals(pd.DatetimeIndex(config.sessions)))):
@@ -38,6 +37,14 @@ def replay_forecast(config, run, engine, *, k, frequency="weekly", cash_reserve=
                                   min_history=panel.metadata["min_history"])
     check_research_panel(source, panel)
     audit_forecast(run, engine)
+    return config
+
+
+def replay_forecast(config, run, engine, *, k, frequency="weekly", cash_reserve=0.,
+                    max_weight=None):
+    """Restrict the account to the forecast calendar and make every exit explicit."""
+    config = forecast_config(config, run, engine)
+    panel = engine.panel
     cap = config.max_position_weight if max_weight is None else max_weight
     if cap > config.max_position_weight:
         raise ValueError("Target cap exceeds account max_position_weight")

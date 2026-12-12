@@ -39,6 +39,9 @@ class PeriodicTargetStrategy(Strategy):
         if period == self.previous_period:
             return
         self.previous_period = period
-        weights = self.schedule.get(day)
+        weights = self.targets_for(day)
         if weights:
             self.emit_targets(weights)
+
+    def targets_for(self, day):
+        return self.schedule.get(day)

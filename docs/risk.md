@@ -49,3 +49,24 @@ Limits 还可设 max_sector（任一行业占净值上限）、max_volatility（
 现金建仓也计换手，固定预算不可行时抛出异常。求解器用非负辅助变量逐股覆盖买入变化，
 求解后按真实权重变化复核。持仓、行业和风险限制作用于目标权重，整手、费用、停牌、
 开盘跳空和订单取消均可导致实际组合偏离目标。
+
+## 10F 样本外预测与事件驱动回放
+
+```python
+from quant_engine.risk.replay import replay_optimized
+study = replay_optimized(config, run, engine, method="mean_variance",
+                         limits=Limits(budget=.9, max_weight=.15, max_turnover=.25),
+                         window=60, minimum=40, half_life=20, risk_aversion=5)
+```
+
+使用 [Phase 8](ml.md) 的 union 配置、滚动预测和原始因子引擎。
+验证模型与预测后，仅在调仓收盘计算风险，按当时可预测且满足历史要求的股票优化。
+预测按 periods_per_year / horizon 线性折算成年化收益，这是一种近似。
+风险使用收盘到收盘收益，预测标签为开盘到开盘毛收益。可选 sectors 为与面板日期和股票
+完全同序的历史行业表，仅读取决策日一行，不对未知行业自动填充。
+
+以开盘撮合及公司行为记账后的实际收盘市值为基准，取账户与优化器换手上限的较小值。
+从现金逐步建仓，每次投入目标为预算和当前投入比例加换手额度两者的较小值。
+无预测时目标为全现金，若退出违反换手、共同样本不足或预算不可行则中止并报错。
+目标按原有手数和费用规则转换为订单，在后续开盘撮合。decisions 记录目标、计划与
+实际换手，assets 保存逐股初始权重、预测、目标和目标风险贡献。
