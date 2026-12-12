@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 pytest.importorskip("statsmodels")
+pytest.importorskip("linearmodels")
 
 from quant_engine.econometrics import ols
 

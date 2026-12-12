@@ -33,3 +33,28 @@ h−1 只覆盖机械重叠，其他自相关可要求更长带宽。协方差�
 组数少时推断尤其脆弱。双向聚类可能产生非半正定矩阵，检查 indefinite，
 非正方差的标准误留空。fit.wald(R, values) 检验线性约束，R 列与系数同序，
 values 默认零，返回渐近卡方统计量。奇异或非正定的约束协方差拒绝检验。
+
+## 面板与已成熟标签
+
+```python
+from quant_engine.econometrics import factor_regression, panel_regression
+
+# dataset 来自 quant_engine.ml.build_dataset，cutoff 为收盘会话标签
+fit = factor_regression(dataset, horizon=5, as_of=cutoff, lags=10)
+print(fit.diagnostics["last_maturity"])
+```
+
+- factor_regression 复用 [Dataset.samples](ml.md)，只取 train 分区。遵守原有清除跨界、
+  隔离期和多期限共同成熟规则。默认双向固定效应及 Driscoll–Kraay 标准误。
+  分区内有效样本首尾之间缺失整日时拒绝按压缩后的行序做时间推断。
+- 通用入口 panel_regression(y, x) 要求按 UTC 零点交易会话排序的 (datetime, symbol)
+  唯一索引。支持非平衡面板。effects 可取 pooled、entity、time、both、random。
+  输入无需截距。固定效应只报告斜率，拟合值包含吸收项。执行双向吸收前检查观测图连通性。
+  random 是随机截距模型，要求个体效应与解释变量不相关，返回以固定部分计算的边际拟合值。
+  各模型 R² 是 [linearmodels](https://bashtage.github.io/linearmodels/panel/panel/linearmodels.panel.model.PanelOLS.html)
+  拟合变换后的口径，不能直接横比。
+- cov 可取 classical、HC1、entity 或 time 单向聚类、two_way 双向聚类、kernel。
+  计入被吸收效应自由度并对聚类作组数修正。kernel 按日期汇总得分后做 Bartlett HAC，
+  带宽默认 h−1，适于长时间维度。h>1 时仅允许 kernel、entity 和 two_way。
+  双向聚类不能覆盖不同股票跨日期的所有相关性。不得把同一天的多只股票视作连续时间序列。
+- 回归是样本内估计。拟合值包含估计样本的信息，不能直接当作可交易信号。

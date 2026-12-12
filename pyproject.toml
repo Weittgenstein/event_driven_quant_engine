@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.2"]
 
 [project.optional-dependencies]
-econometrics = ["scipy>=1.10", "statsmodels>=0.14.6,<0.15", "linearmodels>=7,<8", "arch>=8,<9"]
+econometrics = ["scipy>=1.10", "statsmodels>=0.14.6,<0.15", "linearmodels>=7.1,<8", "arch>=8,<9"]
 ml = ["scikit-learn>=1.5,<2", "joblib>=1.4", "scipy>=1.10"]
 risk = ["scipy>=1.10"]
 research = ["pyarrow>=16", "exchange-calendars>=4.11,<5"]
