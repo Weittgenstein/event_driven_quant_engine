@@ -58,6 +58,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   attribution and execution cost comparisons.
 - Phase 7G [portfolio comparisons](comparison.md) with a matched equal-weight
   benchmark, independently checked daily ledgers and an offline report.
+- Phase 8A [ML datasets](ml.md) with separate prediction inputs, purged
+  time splits, sample audits and as-of label maturity checks.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -96,7 +98,7 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 
 | Phase | Focus |
 | --- | --- |
-| 8 | Linear and tree models, rolling training, walk-forward prediction and model persistence |
+| 8B–8G | Linear and tree models, rolling training, walk-forward prediction and model persistence |
 | 9 | Point-in-time fundamentals and financial statement factors |
 | 10 | Risk exposures, covariance estimation, constraints and portfolio optimization |
 | 11 | Factor discovery, experiment tracking and multiple-testing controls |

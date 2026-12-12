@@ -19,3 +19,41 @@ today = spec.predict_input(engine, as_of=panel.sessions[-1])
 可选 `rank` 或 `zscore` 复用逐日截面预处理，先排除当日不合格股票，
 每列按当日可用值变换，再剔除任一特征缺失的行。无穷值报错。
 自定义因子须使用当时可得的数据，并按[因子指南](factors.md)做历史前缀审计。
+
+## 监督学习与时间边界
+
+从项目根目录运行 `.venv/bin/python examples/build_ml_dataset.py`。示例复用固定种子 42 的
+30 只合成股票和 600 个工作日，仅在临时目录生成行情。接上面的代码：
+
+```python
+from quant_engine.ml import build_dataset
+
+days = panel.sessions
+data = build_dataset(engine, spec, train_end=days[359], validation_end=days[479],
+                     horizons=(1, 5, 20), embargo=2)
+print(data.counts)
+X_train, y_train = data.samples("train", min_samples=100)
+X_val, y_val = data.samples("validation")
+X_test, y_test = data.samples("test")
+target = y_train[5]
+X_early, y_early = data.samples("train", as_of=days[299])
+```
+
+- `X` 和 `y` 只含保留样本，双层索引严格一致。即使只有一个期限，`y` 也保留二维，
+  列名为整数期限。多期限要求所有标签有效。若要单独利用短期样本，单独构建该期限。
+- 复用[研究标签口径](research.md#label-timing-and-boundaries)。信号在 t 收盘产生，
+  从 t+1 开盘持有至 t+1+h 开盘，计入分红拆股。退出日成交量到收盘才可知，
+  因此按退出日收盘认定成熟。`maturity` 按信号日和期限记录计划成熟日，超出日历为 NaT。
+  有全市场缺行情的可能时，CSV 加载须显式提供完整交易日历。
+- `split` 覆盖所有会话，训练、验证结束日均包含在原分区内。每段末尾剔除最长
+  期限加一个会话，验证和测试开头另跳过 embargo 个会话。上述示例每段末尾剔除
+  21 日，最终分别保留 9570、2910、2910 行。日历太短会在构建时失败。
+- `audit` 逐日逐股记录原始 block、清除后的 split 和首个命中的 reason。
+  优先级依次为 embargo、purged、ineligible、missing_feature、missing_label，
+  其余为 kept。`counts` 按原分区汇总出现过的原因。即使没有可用样本也可检查审计表，
+  提取时若不足 min_samples（默认 1）则报错。缺失标签可能导致选择偏差。
+- `samples(..., as_of=...)` 在指定分区内按最长标签的成熟日截断。
+  滚动拟合只能用当时已成熟的训练样本。跨日缩放、填充或筛选须在该训练子集拟合，
+  冻结后再应用于验证、测试和预测。当前只提供截面变换，不拟合跨日参数。
+  不得用包含未来信息的审计表、标签或监督样本行清单生成交易信号。
+  后续模型应对独立的收盘输入预测，保留原索引供组合构建使用。

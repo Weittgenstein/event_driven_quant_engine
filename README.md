@@ -172,6 +172,9 @@ Run `.venv/bin/python examples/compare_portfolios.py` for an [audited portfolio
 comparison](docs/comparison.md) with an eligible equal-weight benchmark,
 matched costs, offline charts and both account ledgers.
 
+Run `.venv/bin/python examples/build_ml_dataset.py` for [supervised samples and
+unlabeled prediction inputs](docs/ml.md) with multi-horizon label maturity checks.
+
 ## Code map
 
 ```text
@@ -181,6 +184,7 @@ src/quant_engine/
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
   research/         Forward labels, sample splits, diagnostics and offline reports
+  ml/               Close-time features and aligned supervised datasets
   factors/          Daily factors, operators, preprocessing, storage and audits
   allocation/       Close-time multi-factor scoring and long-only targets
   comparison/       Matched benchmark, account reconciliation and HTML reports

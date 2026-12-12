@@ -1,14 +1,14 @@
-# 新对话交接提示词 · Phase 7 → Phase 8
+# 新对话交接提示词 · Phase 8A → Phase 8B
 
-请在 WSL 项目 `/home/linwei/projects/event_driven_quant_engine` 中继续开发，全程用中文与我交流。我的目标是建设个人美股日频量化研究平台，连接因子研究、预测模型、组合构建和事件驱动回测。Phase 1–7 已完成，**请从 Phase 8A 机器学习数据集构建开始**。先核对现场，再直接实现、测试、补文档和本地提交。若我在新对话里另有具体要求，以新要求为准。
+请在 WSL 项目 `/home/linwei/projects/event_driven_quant_engine` 中继续开发，全程用中文与我交流。我的目标是建设个人美股日频量化研究平台，连接因子研究、预测模型、组合构建和事件驱动回测。Phase 1–7 和 Phase 8A 已完成，下一阶段为 **8B 线性模型基线**。先核对现场，再直接实现、测试、补文档和本地提交。若我在新对话里另有具体要求，以新要求为准。
 
 ## 接手与开发规范
 
-1. 运行 `git status -sb` 和 `git log -5 --oneline`。更新这份交接文档前，分支为 `main`，工作区干净，领先本地记录的 `origin/main` 28 个提交。Phase 7G 最后一次功能提交为 `249f12d`。以现场为准，保留已有修改。
+1. 运行 `git status -sb` 和 `git log -5 --oneline`。Phase 7G 最后一次功能提交为 `249f12d`，8A 从 `e22ab49` 开始。以现场为准，保留已有修改。
 2. 阅读 [README](../README.md)、[路线图](roadmap.md)、[股票池](universe.md)、[因子](factors.md)、[研究评估](research.md)、[组合构建](allocation.md)、[基准比较与对账](comparison.md)。按需查阅[扩展接口](migration.md)、[数据库](datasets.md)和 [Tiingo](tiingo.md)。核对相应源码及测试。
 3. 使用项目的 `.venv/bin/python`。先跑相关测试，再分步实现。每次重要功能或修改完成后，补测试和文档，检查差异，执行 `git diff --check` 和 `git diff --cached --check`。**验证通过后及时创建本地 Git commit**，只暂存相关文件。汇报提交哈希、测试结果、设计选择和未验证项。没有明确要求时不推送远程。
 4. 保持买入持有、双均线、定期目标组合策略及原有 CLI 兼容。不要提交凭据、真实行情、数据库备份、缓存或生成报告。开发可使用合成数据，无需访问真实 API 或正式研究库。
-5. 上次完整回归为 **305 项通过**，含独立临时 PostgreSQL 16 实例。默认未配置隔离库时会跳过 15 项数据库测试。集成测试只能使用独立、可丢弃的 `quant_test_*` 数据库，见[测试指南](datasets.md#tests-and-current-limitations)。
+5. 上次完整回归为 **320 项通过**，含独立临时 PostgreSQL 16 实例。默认未配置隔离库时会跳过 15 项数据库测试。集成测试只能使用独立、可丢弃的 `quant_test_*` 数据库，见[测试指南](datasets.md#tests-and-current-limitations)。
 
 ## 当前架构与关键约束
 
@@ -21,16 +21,14 @@
 - **Phase 7E–7F** 的动态回放需显式使用 `alignment="union"`，可传入 `sessions` 与 `universe_changes`。缺失价格只能沿用最近收盘价估值，不能制造成交。当天完整成交量及当天收盘才获知的状态不能影响同日开盘。`PeriodicTargetStrategy` 支持日、周、月调仓。`max_turnover` 约束每批计划订单，实际成交可能因跳空偏离。
 - **Phase 7G** 的 `comparison/` 提供 `run_comparison`、`reconcile`、`save_comparison`。多因子组合与全部合格股票等权基准共用区间、日历、频率、成本和约束。支持订单、成交、公司行为、持仓、现金及净值对账，导出中文离线 HTML 和明细。最近三次功能提交依次为 `89258d2`、`7c62c86`、`249f12d`。
 
-## Phase 8A 建议交付与验收
+## Phase 8A 已完成
 
-以下是建议设计，接口和目录按现场代码确定。目前尚未实现预测模型，`pyproject.toml` 也未声明机器学习框架。8A 可先用 pandas 和 NumPy。
-
-1. 构建可复用的数据集接口。以明确的特征列清单生成 `X`，独立保存标签 `y`、样本分区、日期与股票索引。校验重复键、错位、缺失、非有限值及股票池资格。保留完整交易日历，记录每个分区的样本数和剔除原因，支持按日期和股票追溯。
-2. 复用 `forward_returns` 和 `chronological_split`。信号日 t 的特征只使用 t 收盘前已知的信息。h 期理论毛收益从 t+1 开盘计算至 t+1+h 开盘。按交易会话计算成熟日，剔除跨分区标签并支持 embargo。多期限共用分区时按最长持有期处理。同一天所有股票归属同一分区，禁止随机拆分。
-3. 区分监督学习样本与推理输入。训练和评估需要已成熟的有效标签。最新交易日即使没有未来收益，也应能生成当日特征。不要按未来能否成交或标签是否缺失筛选历史预测候选。标签不得进入特征、行情、评分或交易输入。
-4. 逐日截面变换只使用当日合格股票。跨日期拟合的缺失值填充、缩放、特征筛选等参数只能从训练期学习，再冻结用于验证和测试。滚动训练时还要按当时已成熟的标签限制训练样本。
-5. 补充手算和防泄漏测试，覆盖日期与股票错位、空池、缺行情、停牌、预热、跨界标签、隔离期、样本不足和无标签推理。改变未来价格后，较早日期的特征及当时已成熟的标签必须保持一致。未来窗口仍未结束的标签允许变化。
-6. 提供可运行的合成数据示例、接口文档和测试。可复用 `examples/evaluate_factors.py` 的固定种子数据。先完成并提交 8A，再按后续指示推进模型。
+见[机器学习数据集](ml.md)、`src/quant_engine/ml/` 和 `tests/test_ml_*.py`。
+`FeatureSpec.predict_input` 仅使用截至当日收盘的合格因子。
+`build_dataset` 复用研究标签和时间划分，提供完整会话分区、成熟日、逐股审计和剔除统计。
+多期限共享最长窗口，要求所有特征和标签有效。训练时用 `samples("train", as_of=...)`
+限制标签成熟日。验证和测试使用冻结的训练参数，历史预测候选必须独立调用预测接口。
+模型、跨日期拟合变换和预测回测尚未实现，项目尚未引入机器学习框架。
 
 ## 后续建议路线
 
@@ -49,6 +47,7 @@
 
 ```bash
 .venv/bin/python -m pytest -q
+.venv/bin/python examples/build_ml_dataset.py
 .venv/bin/python examples/evaluate_factors.py
 .venv/bin/python examples/replay_targets.py --dynamic --compare --max-turnover 0.25
 .venv/bin/python examples/compare_portfolios.py
