@@ -35,3 +35,45 @@ def test_mean_variance_tradeoff(cov):
         optimize(cov, method="mean_variance", expected=mu[::-1])
     with pytest.raises(ValueError, match="aversion"):
         optimize(cov, method="mean_variance", expected=mu, risk_aversion=0)
+
+
+def test_turnover_counts_exits_and_cash(cov):
+    current = pd.Series({"Z": .2, "X": .6, "Y": .2})
+    with pytest.raises(ValueError, match="turnover"):
+        optimize(cov, current=current, limits=Limits(max_turnover=.19))
+    w = optimize(cov, current=current, limits=Limits(max_turnover=.25))
+    assert w.tolist() == pytest.approx([.55, .45])
+    cash = current * 0
+    with pytest.raises(ValueError, match="turnover"):
+        optimize(cov, current=cash, limits=Limits(max_turnover=.5))
+    assert optimize(cov, current=cash, limits=Limits(budget=.4, max_turnover=.4)).sum() == pytest.approx(.4)
+
+
+def test_sector_and_risk_cap(cov):
+    sectors = pd.Series(["T", "F"], index=cov.index)
+    w = optimize(cov, sectors=sectors, limits=Limits(max_sector=.6))
+    assert w.tolist() == pytest.approx([.4, .6])
+    with pytest.raises(ValueError, match="sector"):
+        optimize(cov, sectors=sectors[::-1], limits=Limits(max_sector=.6))
+    with pytest.raises(ValueError, match="sector"):
+        optimize(cov, sectors=sectors.replace("F", "T"), limits=Limits(max_sector=.6))
+    w = optimize(cov, method="mean_variance", expected=pd.Series([.5, 0], index=cov.index),
+                 limits=Limits(max_volatility=.1))
+    assert w.tolist() == pytest.approx([.4, .6])
+    with pytest.raises(ValueError, match="infeasible"):
+        optimize(cov, limits=Limits(max_volatility=.03))
+
+
+@pytest.mark.parametrize("method", ["min_variance", "mean_variance", "risk_parity"])
+def test_combined_constraints(method):
+    ids = list("ABCD")
+    cov = pd.DataFrame(np.diag([.01, .01, .02, .04]), index=ids, columns=ids)
+    current = pd.Series(.2, index=ids)
+    sectors = pd.Series(["T", "T", "F", "F"], index=ids)
+    limits = Limits(budget=.8, max_weight=.27, max_sector=.45, max_volatility=.06, max_turnover=.045)
+    mu = pd.Series([.08, .02, .04, .07], index=ids) if method == "mean_variance" else None
+    w = optimize(cov, method=method, expected=mu, sectors=sectors, limits=limits, current=current)
+    assert w.max() <= .27 + 1e-10 and w.sum() == pytest.approx(.8)
+    assert w.groupby(sectors).sum().max() <= .45 + 1e-9
+    assert (w-current).abs().sum() <= .09 + 1e-9
+    assert attribute(cov, w).volatility <= .06 + 1e-9

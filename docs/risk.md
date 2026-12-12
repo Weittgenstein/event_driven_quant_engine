@@ -40,3 +40,12 @@ weights = optimize(risk.covariance, method="min_variance", limits=limits)
   risk_aversion × 年化方差 / 2。风险厌恶系数须为正。
 
 仅做多，权重合计固定为 budget。预算和单股上限无法同时满足时拒绝出单。
+
+## 10E 联合约束
+
+Limits 还可设 max_sector（任一行业占净值上限）、max_volatility（目标组合年化波动上限）
+及 max_turnover（买入和卖出两侧取大）。行业限制要求 sectors 为截至当时可知且与矩阵同序的
+行业 Series。换手约束需要 current 为收盘实际持仓权重，含所有候选，额外持仓按全部退出计。
+现金建仓也计换手，固定预算不可行时抛出异常。求解器用非负辅助变量逐股覆盖买入变化，
+求解后按真实权重变化复核。持仓、行业和风险限制作用于目标权重，整手、费用、停牌、
+开盘跳空和订单取消均可导致实际组合偏离目标。
