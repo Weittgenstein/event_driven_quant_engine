@@ -6,7 +6,8 @@ from math import floor
 
 import pandas as pd
 
-from .event import CorporateActionUpdate, OrderEvent, OrderUpdate
+from .allocation import plan_target_orders
+from .event import CorporateActionUpdate, OrderEvent, OrderUpdate, TargetWeightsEvent
 from .performance import summary_stats
 
 
@@ -116,13 +117,13 @@ class Portfolio:
             order.direction == "SELL" and order.quantity == quantity
         ):
             return "quantity violates lot_size"
+        other_reserved = self.reserved_cash - self._reservations.get(order.order_id, 0.0)
         if order.direction == "SELL":
             if order.quantity > quantity:
                 return "short selling is not supported in cash-only v1"
-            if self.current_holdings["cash"] + price * order.quantity - commission < self.reserved_cash - 1e-8:
+            if self.current_holdings["cash"] + price * order.quantity - commission < other_reserved - 1e-8:
                 return "insufficient cash to cover sell commission and reservations"
             return ""
-        other_reserved = self.reserved_cash - self._reservations.get(order.order_id, 0.0)
         if price * order.quantity + commission > self.current_holdings["cash"] - other_reserved + 1e-8:
             return "insufficient available cash at proposed execution price"
         # Account equity after trading at proposed price, with existing positions
@@ -153,8 +154,11 @@ class Portfolio:
             if quantity == 0:
                 raise ValueError("signal strength produces zero quantity after lot rounding")
             direction = "BUY" if signal.signal_type == "LONG" else "SELL"
+        return self._new_order(signal, signal.symbol, quantity, direction)
+
+    def _new_order(self, signal, symbol, quantity, direction):
         order = OrderEvent(
-            f"order-{self._next_order_id:06d}", signal.strategy_id, signal.symbol,
+            f"order-{self._next_order_id:06d}", signal.strategy_id, symbol,
             signal.datetime, "MKT", quantity, direction
         )
         self._next_order_id += 1
@@ -163,6 +167,9 @@ class Portfolio:
     def update_signal(self, event):
         if not self.bars.trading_enabled:
             raise ValueError("trading signals during warmup are not allowed")
+        if isinstance(event, TargetWeightsEvent):
+            self._submit_targets(event)
+            return
         order = self.generate_naive_order(event)
         if order is None:
             return
@@ -172,9 +179,30 @@ class Portfolio:
         if reason:
             self._record_update(OrderUpdate(order, "REJECTED", event.datetime, reason))
             return
-        if order.direction == "BUY":
-            self._reservations[order.order_id] = price * order.quantity + fee
-        self._record_update(OrderUpdate(order, "SUBMITTED", event.datetime))
+        self._submit(order, price * order.quantity + fee if order.direction == "BUY" else 0)
+
+    def _submit_targets(self, event):
+        if event.datetime != self.bars.current_datetime:
+            raise ValueError("target timestamp must equal current simulated bar")
+        pending = {r["symbol"] for r in self._orders.values() if r["status"] == "SUBMITTED"}
+        available = self.current_holdings["cash"] - self.reserved_cash
+        trades = plan_target_orders(
+            dict(event.targets), positions=self.current_positions, marks=self._marks,
+            equity=self.current_holdings["total"], available_cash=available, pending=pending,
+            config=self.config, execution=self.execution_handler,
+        )
+        for trade in trades:
+            order = self._new_order(event, trade.symbol, trade.quantity, trade.direction)
+            # Reserve only cash already on hand. A purchase relying on sale
+            # proceeds must pass the ordinary cash check at the actual open.
+            reserve = min(max(0.0, available), max(0.0, -trade.cash_change))
+            available -= reserve
+            self._submit(order, reserve)
+
+    def _submit(self, order, reserve):
+        if reserve:
+            self._reservations[order.order_id] = reserve
+        self._record_update(OrderUpdate(order, "SUBMITTED", order.datetime))
         self.events.put(order)
 
     def update_positions_from_fill(self, fill):

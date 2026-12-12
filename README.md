@@ -162,6 +162,8 @@ The default stock pool is synthetic.
 
 Run `.venv/bin/python examples/build_portfolio.py` for [multi-factor scoring
 and Top-K portfolio targets](docs/allocation.md) on synthetic prices.
+Run `.venv/bin/python examples/replay_targets.py` to execute daily targets
+on aligned synthetic bars with slippage and commission.
 
 ## Code map
 
@@ -345,10 +347,13 @@ event in the window. Raw bars and earlier account snapshots remain unchanged.
   available to custom research. Delistings and foreign exchange are unsupported.
 - Each run has one strategy ID and may trade multiple equities. The account is
   long-only, unleveraged, and single-currency. `SHORT` signals are rejected.
-- Entry size is `floor(base_quantity * strength / lot_size) * lot_size`.
+- For `LONG`, entry size is `floor(base_quantity * strength / lot_size) * lot_size`.
   A zero rounded quantity raises an error. Existing long positions are not added
   to; `EXIT` closes the actual full position.
-- A buy reserves cash using the current close, slippage, and commission. Only one
+- [Target batches](docs/allocation.md#executing-a-batch) support additions and
+  reductions. Buys may depend on earlier sales in the batch. Reservations
+  cover only existing cash.
+- Buy estimates use the current close, slippage, and commission. Only one
   pending order per symbol is allowed. Cash and `max_position_weight` are checked
   again at the next open. A gap can reject the entire order; it is not resized.
   Processing order can affect which trades succeed when cash is scarce.

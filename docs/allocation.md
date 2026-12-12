@@ -81,3 +81,30 @@ after estimated slippage and commission. This assumes nondecreasing fees
 and adverse or zero slippage. A sale whose fee exceeds proceeds and available
 cash is skipped. These estimates do not guarantee fills or exact weights
 after costs and opening gaps.
+
+## Executing a batch
+
+Run `.venv/bin/python examples/replay_targets.py` for a complete synthetic
+example with a strict common timeline. A strategy can submit one batch
+inside its trading close callback.
+
+```python
+def calculate_signals(self, event):
+    if self.bars.trading_enabled:
+        self.emit_targets({"AAA": 0.0, "BBB": 0.45, "CCC": 0.45})
+```
+
+The portfolio sizes the batch before submitting any orders. Existing
+positions can increase or decrease. The simulator processes the batch in
+submission order at the next common open, booking each sale before the buys.
+The account reserves only available cash at submission. Anticipated proceeds
+never increase the cash balance. A split cancellation, failed sale or opening
+gap may leave a purchase unfunded. The simulator rejects that order in full
+and releases its reservation. Each order has an independent outcome.
+
+Each requested symbol counts as one signal, including unchanged targets.
+Runs with targets include a `target_weight` column in `signals.csv` and use
+`TARGET` for the signal type. Compare these rows against orders, updates,
+fills and actual positions. Existing fixed-size signal runs retain their schema.
+The example uses only the current date's targets. The replay feed still
+requires aligned bars and cannot yet model suspension or delisting exits.

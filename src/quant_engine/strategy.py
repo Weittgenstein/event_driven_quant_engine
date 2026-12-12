@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 
-from .event import FillEvent, MarketEvent, OrderUpdate, SignalEvent
+from .event import FillEvent, MarketEvent, OrderUpdate, SignalEvent, TargetWeightsEvent
 
 
 class Strategy(ABC):
@@ -21,6 +21,12 @@ class Strategy(ABC):
     def emit_signal(self, symbol, signal_type, strength=1.0):
         self.events.put(SignalEvent(
             self.strategy_id, symbol, self.bars.current_datetime, signal_type, strength
+        ))
+
+    def emit_targets(self, weights):
+        """Submit a symbol-to-weight mapping for the current close."""
+        self.events.put(TargetWeightsEvent(
+            self.strategy_id, self.bars.current_datetime, tuple(weights.items())
         ))
 
     def on_order_update(self, update: OrderUpdate):

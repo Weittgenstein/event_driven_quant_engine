@@ -41,6 +41,23 @@ class SignalEvent(Event):
 
 
 @dataclass(frozen=True)
+class TargetWeightsEvent(Event):
+    """One immutable batch of close-time SIGNAL instructions."""
+
+    strategy_id: str
+    datetime: pd.Timestamp
+    targets: tuple[tuple[str, float], ...]
+    type: ClassVar[str] = "SIGNAL"
+
+    def __post_init__(self):
+        object.__setattr__(self, "datetime", utc_timestamp(self.datetime))
+        weights = dict(self.targets)
+        if len(weights) != len(self.targets):
+            raise ValueError("Duplicate target symbol")
+        object.__setattr__(self, "targets", tuple(weights.items()))
+
+
+@dataclass(frozen=True)
 class OrderEvent(Event):
     order_id: str
     strategy_id: str

@@ -10,7 +10,7 @@ import pandas as pd
 
 from .config import BacktestConfig
 from .data import HistoricCSVDataHandler, HistoricCSVDataHandlerHFT
-from .event import FillEvent, MarketEvent, OrderUpdate
+from .event import FillEvent, MarketEvent, OrderUpdate, TargetWeightsEvent
 from .execution import SimulatedExecutionHandler
 from .portfolio import Portfolio
 from .result import BacktestResult
@@ -120,8 +120,15 @@ class Backtest:
                     raise ValueError(f"signals only allowed at trading close, not {self._phase}")
                 if event.strategy_id != self.strategy.strategy_id:
                     raise ValueError("v1 supports one strategy_id per backtest")
-                self.signals += 1
-                self._signal_records.append(asdict(event))
+                if isinstance(event, TargetWeightsEvent):
+                    for symbol, weight in event.targets:
+                        self._signal_records.append(dict(
+                            strategy_id=event.strategy_id, datetime=event.datetime,
+                            symbol=symbol, signal_type="TARGET", target_weight=weight,
+                        ))
+                else:
+                    self._signal_records.append(asdict(event))
+                self.signals = len(self._signal_records)
                 self.portfolio.update_signal(event)
                 self._notify_order_updates()
             elif event.type == "ORDER":
@@ -173,12 +180,15 @@ class Backtest:
                 "account": "single-currency long-only cash; no borrow model",
             },
         }
+        signal_columns = ["strategy_id", "symbol", "datetime", "signal_type", "strength"]
+        if any("target_weight" in row for row in self._signal_records):
+            signal_columns.append("target_weight")
         return BacktestResult(
             equity.copy(), pd.DataFrame(self.portfolio.all_positions).set_index("datetime"),
             self.portfolio.orders_dataframe(),
             pd.DataFrame(self.portfolio.fills, columns=["fill_id", "order_id", "strategy_id", "timeindex",
                          "symbol", "exchange", "quantity", "direction", "fill_price", "commission"]),
-            pd.DataFrame(self._signal_records, columns=["strategy_id", "symbol", "datetime", "signal_type", "strength"]),
+            pd.DataFrame(self._signal_records, columns=signal_columns),
             pd.DataFrame(self._update_records, columns=["order_id", "symbol", "datetime", "status", "reason"]),
             metrics, metadata,
             pd.DataFrame(self._action_records, columns=["datetime", "symbol", "shares_before",

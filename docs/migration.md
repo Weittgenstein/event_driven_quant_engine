@@ -52,6 +52,9 @@ Subclass `Strategy`, accept `(bars, events, **params)`, and call the parent
 initializer. Implement `calculate_signals(event)` and use `emit_signal()` for
 `LONG`/`EXIT`. Consult `self.positions` and `self.pending_symbols` before
 submitting another signal.
+For a [batch of target weights](allocation.md#executing-a-batch), use
+`emit_targets(weights)` once at the trading close. Custom portfolios must
+handle `TargetWeightsEvent` in `update_signal` to support these strategies.
 
 Fill and order callbacks update state only; they must not emit events. Call
 `super()` when overriding them to preserve position and pending-order tracking.
