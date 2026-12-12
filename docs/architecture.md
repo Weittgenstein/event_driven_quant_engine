@@ -41,6 +41,14 @@ means even on subsequent dates. Its Euler products require realized returns.
 This research path shares HAC and GMM estimators with econometrics and produces
 offline tables. It neither submits orders nor supplies a risk-neutral measure.
 
+The [experiment registry](experiments.md) persists a declared family before
+evaluating any candidate. It uses SQLite for local transactions and Parquet
+for the reusable input prefix and daily statistics. This lets an offline study
+run without a PostgreSQL service. PostgreSQL remains the market data store.
+The archive contains the split calendar but no panel observations beyond the
+validation close. Trials use the existing factor and label engines. Retries
+and replays append attempts, with the first outcome as the permanent reference.
+
 ## Target design
 
 Everything below describes planned interfaces and research directions. Keep existing

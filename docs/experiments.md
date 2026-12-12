@@ -1,0 +1,111 @@
+# Phase 13A · 离线实验登记与复现
+
+用 `quant_engine.experiments` 预先登记一组单因子研究，逐一计算训练段与验证段的指标。
+登记库保存每次尝试，包括失败、中断和复现不一致。测试段只保留日历，不提供评分入口。
+
+## 在 WSL 中跑一个实验
+
+从项目根目录执行。依赖 `.[research]`，无需数据库服务和行情接口。
+
+```bash
+py=.venv/bin/python
+registry=("$py" -m quant_engine.experiments --root outputs/experiments)
+id=$("${registry[@]}" declare \
+    --hypothesis '短期反转与中长期动量对未来收益排序的解释力不同' \
+    --factors REV_5 MOM_20 MOM_252_21 --horizons 1 5 \
+    --embargo 2 --round-trip-bps 10)
+"${registry[@]}" run "$id" --limit 2
+"${registry[@]}" run "$id" || test "$?" -eq 1
+"${registry[@]}" replay "$id"
+"${registry[@]}" export "$id"
+```
+
+默认用种子 42 生成 12 只股票、300 个工作日的合成行情。三个因子和两个期限构成六项试验。
+前两项在第一次调用中完成，第二次调用继续执行剩余四项。MOM_252_21 要求至少 253 根
+连续行情，训练段只有 180 个会话，因此最后两项应当失败。示例只容许这一步返回状态码 1。
+复现时检查六项中每一项的结果或失败原因。核对导出目录中的 comparison.csv 和 summary.json。
+
+| 命令 | 行为 |
+| --- | --- |
+| `declare` | 按因子、期限、缩放方法的顺序展开笛卡尔积。先检查整个声明，再用一次事务登记。标准输出只有实验 ID。 |
+| `list` 与 `show "$id"` | 列出实验或输出一个实验的完整声明及运行历史，格式为 JSON。 |
+| `run "$id"` | 依次执行尚未完成的配置。--limit 限制新增尝试数。--retry-failed 还会重新尝试上次失败的配置。 |
+| `replay "$id"` | 仅在全部候选都有首次结果后可用。重新执行完整集合，始终与各自首次成功或失败的记录比较。 |
+| `export "$id"` | 每次输出新目录，打印 summary.json 的绝对路径。导出不执行试验。 |
+
+run 只要仍有失败候选就返回 1。使用 --limit 时返回 0 也可能还有待运行项。
+replay 在所有结果匹配时返回 0，有差异则返回 1。两者的 JSON 中 attempts 只列出
+本次新增尝试。参数错误、数据损坏、版本冲突或同一实验已有执行者时返回 2。
+意外终止后再次 run，会将遗留的 running 标为 interrupted 并追加新记录。
+
+## 使用本地数据
+
+沿用上面的 Bash 数组。将 SNAPSHOT 指向[本地行情快照](real_data.md)。
+
+```bash
+id=$("${registry[@]}" declare --snapshot "$SNAPSHOT" \
+    --hypothesis '比较三只股票的短期反转和动量' \
+    --factors REV_5 MOM_20 --horizons 1 5 --embargo 2)
+"${registry[@]}" run "$id"
+"${registry[@]}" replay "$id"
+"${registry[@]}" export "$id"
+```
+
+Python 中可直接传入有历史成分或时点财务字段的 MarketPanel。当前只执行
+[内置因子](factors.md)，未知名称、重复配置、无测试段等声明错误在执行前拒绝。
+
+```python
+from quant_engine.experiments import FactorTrial, Registry
+from quant_engine.universe import MarketPanel
+
+panel = MarketPanel.from_snapshot(snapshot_path)
+days = panel.sessions
+db = Registry("outputs/experiments")
+key = db.declare(
+    panel, [FactorTrial("REV_5", horizon=1), FactorTrial("MOM_20", horizon=5, scale="rank")],
+    hypothesis="比较反转与动量的验证期 Rank IC", source_kind="snapshot",
+    train_end=days[int(.6 * len(days)) - 1], validation_end=days[int(.8 * len(days)) - 1],
+    embargo=2, round_trip_bps=10,
+)
+db.run(key)
+print(db.comparison(key))
+for run in db.history(key):
+    if run["status"] == "succeeded":
+        print(db.daily(key, run["id"]).tail())
+```
+
+## 样本与指标
+
+- CLI 默认在完整日历的 60% 和 80% 处分段。--train-end 和 --validation-end 可改为实际
+  交易日，含当日。读取行情时 MarketPanel 仍校验原始文件，登记库只归档截至验证末日的
+  必需字段与当时的可交易、合格掩码。执行和复现都从归档重建面板，无需原始行情目录。
+- 每个期限独立调用 [chronological_split 与 forward_returns](research.md#label-timing-and-boundaries)。
+  收盘 t 形成得分，收益从 t+1 开盘计至 t+1+h 开盘。各段末尾清除 h+1 个信号，
+  验证段开头另排除 --embargo 个会话。daily 表中的 maturity 为实际标签到期会话。
+  不同期限可用日期可能不同。完整日历还用于检查测试段长度，测试期行情、因子和标签不参与评分。
+- 只对当日合格股票做截面变换，缺失保留。--clip 默认 mad，阈值为 3，可选 none。
+  --scales 可传 zscore、rank、none。--groups 和 --minimum 默认 3，分别控制分组数和
+  计算 IC 所需的配对数。任一分段的有效 Rank IC 天数少于 --min-days（默认 5）时记录失败。
+- 摘要记录 IC、Rank IC、覆盖率、分组价差和最高组平均收益。net_top 从最高组每期毛收益
+  中减去固定的 --round-trip-bps / 10000，默认零。该敏感性分析假设每个持有期完整往返，
+  不计算换手净额、冲击或实际成交。重叠期限的分组收益不能直接复利。
+- 对比表按声明顺序保留所有候选，展示最近一次常规执行或重试的结果和最近一次复现是否匹配。
+  历次尝试均可从 summary.json 追溯。指标用于研究记录，尚未做多重检验校正。
+
+## 复现边界
+
+- SQLite 的 experiments、trials、runs 分别保存实验声明、编号与配置、每次尝试。
+  输入和逐日结果以 SHA-256 命名为 Parquet 文件。相同声明重复登记返回同一 ID。
+  改变假设、配置顺序、成本、源版本或代码修订会产生新 ID。只有测试段发生修订时，
+  原始文件指纹可能改变，但验证末日前的输入及结果应保持一致。
+- 记录 Git 提交、包目录是否有改动、包内 Python 源码摘要以及 Python、NumPy、pandas、
+  PyArrow 版本。运行前检查源码摘要和版本，Git 不可用时仍可校验源码。环境变化时需先
+  恢复原执行环境。归档不备份未提交的代码，也不自动切换 Git 版本。
+- 成功结果按完整指标及逐日文件的字节摘要比较。已知研究失败比较原因，其他异常仅保存类型
+  和消息摘要。校验值用于发现意外损坏，不能证明数据来源或防止有写权限者改写全部记录。
+- 在支持文件锁和硬链接的本地 POSIX 文件系统上运行。默认根目录在 Git 忽略的 outputs 下。
+  备份时停止写入并保留整个目录。真实输入的副本受相同数据许可限制，勿提交归档或凭据。
+
+2026-12-13 在 WSL 使用提交 `af87f30` 验证。合成样本 4 项成功和 2 项历史不足的失败均复现。
+本地 Tiingo 三股快照另有 4 项成功并复现，训练截止 2023-10-18，验证截止 2024-05-24。
+样本由已选股票构成，结果仅用于核对流程。

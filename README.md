@@ -80,6 +80,7 @@ The forecast archive and reference accounts are under `references/`.
 | Which stocks were eligible at each close? | `examples/research_panel.py` | [Universe](docs/universe.md) |
 | Did future data change a historical signal? | `examples/research_factors.py` | [Factors and audits](docs/factors.md) |
 | How do 30 market factors and 11 financial factors compare? | `examples/evaluate_factors.py --demo-statements` | [Evaluation](docs/research.md) · [Filings](docs/fundamentals.md) |
+| Can I reproduce every factor trial, including failures? | `-m quant_engine.experiments --help` | [Experiment registry](docs/experiments.md) |
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |

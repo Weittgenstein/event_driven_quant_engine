@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 12** · **Next work: Phase 13** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 13A** · **Next work: Phase 13B** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -14,14 +14,25 @@ by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5
 
 ## Next milestone
 
-### Phase 13 — Experiments and factor discovery
+### Phase 13B — Factor expression engine
 
-Start with an offline experiment registry. Declare a small trial family before
-execution, record the hypothesis, source versions, code revision, universe,
-transforms, splits, seeds and costs, then reproduce successes and failures from
-the record. Keep the test period closed during selection. Next add typed factor
-expressions, candidate generation, redundancy checks, multiple testing on noise
-and ML integration. Freeze selection before evaluating the holdout.
+Start with typed expressions over existing point-in-time fields and operators.
+Match a hand-written factor on values, missingness and eligible rows. Infer the
+required history and reject invalid types or future references before evaluation.
+Verify historical prefixes and persist the expression definition in a declared
+experiment. Keep test observations closed during discovery.
+
+## Phase 13 — Experiments and factor discovery (in progress)
+
+| Step | Scope | Acceptance check |
+| --- | --- | --- |
+| 13A · implemented | [Offline experiment registry](experiments.md) | Declare an entire family, resume interrupted trials and reproduce both successful and failed outcomes from archived inputs. |
+| 13B | Typed factor expressions | Check types, timing, lookbacks and equivalence to existing formulas. |
+| 13C | Candidate generation | Reproduce a bounded search with fixed seeds and complexity limits. |
+| 13D | Screening and redundancy | Measure incremental information and document training-only exclusions. |
+| 13E | Multiple testing | Measure false discoveries on noise, accounting for dependence and the full search. |
+| 13F | ML integration | Compare incremental validation performance with rolling feature selection. |
+| 13G | End-to-end discovery study | Freeze selection before opening the holdout and reconcile the resulting replay. |
 
 ## Phase 12 — Empirical asset pricing (implemented)
 
@@ -73,7 +84,6 @@ and brokerage work moves to Phase 22. The retired UI proposal stays out of scope
 
 | Phase | Planned scope | First verifiable result |
 | --- | --- | --- |
-| 13 · Experiments and factor discovery | Experiment registry, typed factor expressions, candidate generation, redundancy, multiple testing and ML integration | Reproduce all trials, including failures. Control false discoveries on noise and freeze the selection before opening the holdout. |
 | 14 · Macro and microeconomics | Mixed-frequency nowcasts, policy shocks, regimes, firm pricing power and investor demand | Reproduce a vintage-by-vintage forecast and compare it with a simple baseline. Document identification assumptions separately from prediction metrics. |
 | 15 · Instruments, accounts and execution | Stable instrument IDs, venue calendars, currencies, multipliers, margin, borrowing, liquidation, pairs, linked orders and partial fills | Keep stock replay unchanged. Reconcile a futures roll, variation margin and an order with multiple fills and a cancellation. |
 | 16 · Q pricing and derivatives | Curves, futures, options, calibration, implied volatility surfaces, Greeks, exercise, assignment and settlement | Verify parity, bounds, analytic benchmarks, repricing errors and a complete option lifecycle. |
@@ -90,6 +100,11 @@ where measurements justify it. Existing Python workflows must remain runnable
 without compiling native extensions.
 
 ## Validation
+
+On 2026-12-13 the Phase 13A suite passed **457 tests** with disposable PostgreSQL
+16. In separate offline checks the registry reproduced four synthetic successes,
+two expected failures and four successful trials on a local Tiingo snapshot.
+See the [experiment guide](experiments.md) for the split and the limits of this check.
 
 On 2026-12-13 the Phase 12 suite passed **442 tests** with disposable PostgreSQL
 16. The full pricing study used synthetic returns. A local three-stock Tiingo
@@ -197,6 +212,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   forecasting and causal-design tools and a separate validation study.
 - Phase 12 [empirical asset pricing](asset_pricing.md) with two-pass premia,
   spanning, two-step GMM, linear SDFs and held-out pricing tests.
+- Phase 13A [experiment registry](experiments.md) with predeclared trials,
+  versioned inputs, resumable execution and replay checks.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
