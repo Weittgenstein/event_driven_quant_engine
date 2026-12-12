@@ -48,3 +48,17 @@ def test_error_and_ic(sample):
     assert metrics["ic"] == metrics["rank_ic"] == -1
     assert metrics["mse"] == pytest.approx((4 * target**2).mean())
     assert metrics["r2"] < 0
+
+
+@pytest.mark.parametrize("kind", ["forest", "boosting"])
+def test_nonlinear_reproducible_and_predicts_unlabeled(sample, kind):
+    engine, features, data = sample
+    spec = ModelSpec(kind, trees=8, depth=2, min_leaf=2, seed=7)
+    x, y = data.samples("train")
+    first = fit_model(spec, x, y[1], horizon=1)
+    again = select_model(data, [spec], horizon=1).model
+    assert len(first.pipeline[-1].estimators_) == 8
+    latest = features.predict_input(engine, as_of=engine.panel.sessions[-1])
+    assert latest.index.intersection(data.y.index).empty
+    pd.testing.assert_series_equal(first.predict(latest), again.predict(latest))
+    assert len(first.pipeline[-1].feature_importances_) == x.shape[1]

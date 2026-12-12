@@ -76,3 +76,11 @@ print(evaluate(selection.model.predict(X_test), y_test[5]))
 并列取先声明的模型。测试集留作最终评估。该静态评估仅覆盖有标签的样本。
 MSE 和 R² 按全部配对行计算，IC 和 Rank IC 按日等权，默认至少五只股票，
 无截面差异的日期不计。预测随输入保留日期和股票索引。
+
+## 8C 树模型
+
+在选择前可追加 `ModelSpec("forest", trees=100, depth=5, min_leaf=10, seed=42)`
+和 `ModelSpec("boosting", trees=80, depth=2)`。分别使用 sklearn 随机森林和
+梯度提升回归树。按候选清单比较树数、深度与最小叶样本数，保留固定种子。
+沿用训练期标准化与相同的验证样本。线性系数或树的不纯度重要性可从
+`selection.model.pipeline[-1]` 读取，顺序对应 `selection.model.columns`。

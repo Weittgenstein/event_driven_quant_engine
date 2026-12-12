@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import ElasticNet, Lasso, LinearRegression, Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -16,6 +17,10 @@ class ModelSpec:
     kind: str
     alpha: float = 1.
     l1_ratio: float = .5
+    trees: int = 100
+    depth: int = 3
+    min_leaf: int = 5
+    seed: int = 42
 
     def estimator(self):
         if self.kind == "linear":
@@ -26,6 +31,10 @@ class ModelSpec:
             return Lasso(alpha=self.alpha, max_iter=10000)
         if self.kind == "elastic":
             return ElasticNet(alpha=self.alpha, l1_ratio=self.l1_ratio, max_iter=10000)
+        if self.kind in ("forest", "boosting"):
+            estimator = RandomForestRegressor if self.kind == "forest" else GradientBoostingRegressor
+            return estimator(n_estimators=self.trees, max_depth=self.depth,
+                             min_samples_leaf=self.min_leaf, random_state=self.seed)
         raise ValueError(f"Unknown model: {self.kind}")
 
 
