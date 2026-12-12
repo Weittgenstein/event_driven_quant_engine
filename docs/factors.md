@@ -76,7 +76,7 @@ Each engine starts with a fresh registry. Pass `FactorRegistry()` as the
 second constructor argument for an empty registry. Names must be unique within
 one registry. Use separate registries when comparing versions of the same name.
 The catalog and `values.attrs["factors"]` expose version, input names, lookback
-and description. No persistent cache or version database is created.
+and description. Use the optional FactorStore below to persist versioned tables.
 
 A formula receives copies of its declared date-by-symbol matrices. It must
 return a real numeric DataFrame on the same axes. NaN is allowed, infinity
@@ -133,3 +133,119 @@ Percentiles use ascending average ranks divided by the valid count, so the
 largest unique value receives 1. Standard deviations and covariances use
 n − 1. Correlation and z-scores are undefined for constant samples. For
 time-series sample statistics and correlation, n must be at least two.
+
+## Full research workflow
+
+Install the research extra for Parquet storage and exchange calendars.
+The first command below runs all 30 factors on 270 synthetic weekdays for
+three symbols. The second checks only selected prefixes for faster iteration.
+
+```bash
+.venv/bin/python examples/research_factors.py
+.venv/bin/python examples/research_factors.py --cutoffs 2024-05-01 2024-12-30
+```
+
+Use `--snapshot PATH` for a project US daily export. The example uses the
+[panel's first-observation membership fallback](universe.md). For historical
+index research pass dated changes to MarketPanel in Python. Store at least
+254 sessions to compare the longest momentum factor with a later sample.
+A single symbol cannot support cross-sectional z-scores.
+
+Each run creates a directory in `outputs/factors/` containing
+`processed.parquet` and `report.json`. The report records panel sources,
+definitions, preprocessing settings, raw cache key, coverage and audit findings.
+Both locations can be changed using `--output-dir` and `--cache-dir`.
+
+### Catalog
+
+The following 13 families each have windows of 20 and 60 sessions. Replace
+N with the window, for example `DOWNSIDE_60`. Let r be the daily return
+including dividends and splits, and D be raw close times share volume.
+
+| Name | Bars | Definition |
+| --- | ---: | --- |
+| MOM_N | N+1 | Compounded return |
+| VOL_N | N+1 | Sample standard deviation of r |
+| ILLIQ_N | N+1 | Mean of abs(r) × 1,000,000 / D, requiring positive D |
+| DOWNSIDE_N | N+1 | Square root of mean squared min(r, 0) over all sessions |
+| RANGE_N | N | Mean of (high − low) / open |
+| DOLLAR_VOL_N | N | Mean of D in USD |
+| REL_VOLUME_N | N | Current split-adjusted volume divided by its trailing mean |
+| PV_CORR_N | N+1 | Correlation between r and daily change in log(D) |
+| TREND_N | N+1 | Mean of r with linear weights 1 through N, newest highest |
+| UP_FREQ_N | N+1 | Fraction of positive returns |
+| MAX_RET_N | N+1 | Highest daily return |
+| INTRADAY_N | N | Mean of close / open − 1 |
+| OVERNIGHT_N | N+1 | Mean of (open × split factor + dividend) / previous close − 1 |
+
+`REV_1`, `REV_5` and `REV_10` are negative compounded returns over 1, 5 and
+10 sessions. `MOM_252_21` compounds the first 231 returns of a 252-return
+window and skips the latest 21. The engine requires all 253 price bars.
+View each definition's version, inputs and lookback in `engine.registry.catalog()`.
+
+### Daily preprocessing
+
+```python
+from quant_engine.factors import FactorStore, preprocess, audit_factors
+
+names = [f["name"] for f in engine.registry.catalog()]
+store = FactorStore()
+raw = store.compute(engine, names)
+processed = preprocess(raw)
+restored = store.load(raw.attrs["cache_key"])
+audit = audit_factors(engine, names, transform=preprocess)
+```
+
+The default clips each date and column to median ± 3 × 1.4826 × median
+absolute deviation. Zero MAD leaves values unclipped. Missing values stay
+missing. Sample z-scores are undefined for constant or singleton populations.
+Alternative settings include `clip="quantile", limit=0.01` for symmetric tails,
+`missing="median"` to impute within each date and `scale="rank"` for percentile
+ranks. Set clip or scale to None to disable that step. Median imputation can
+fill incomplete history, so apply a suitable history mask before using it.
+
+Optional `eligible`, `industry` and `market_cap` inputs are Series indexed exactly
+like the raw table. Provide point-in-time controls. Excluded rows, missing
+industry labels and nonpositive or missing caps are masked before clipping.
+After optional imputation, each date uses least squares with an intercept,
+industry indicators and log market capitalization when supplied.
+`orthogonalize=True` adds earlier residual columns in request order as controls,
+skipping columns with no residual estimates. Missing controls reduce the sample.
+Saturated regressions yield missing values. Scaling follows regression.
+Rank scaling is incompatible with neutralization and orthogonalization.
+No historical industry or share-count data is bundled.
+
+### Cache and version policy
+
+`FactorStore` persists raw factor results under `market_data/factors/<key>/`.
+The key includes ordered definitions and versions, panel symbols, cutoff, input
+and eligibility hashes through that cutoff, filtering mode, calculation source
+hashes and pandas/NumPy versions. Each entry has a JSON manifest and checksummed
+Parquet file. The store publishes completed directories atomically and rejects
+checksum mismatches. `store.catalog()` lists all persisted manifests.
+
+For custom factors supply an explicit `revision` to `store.compute`, such as a
+Git commit plus configuration digest. Update it whenever code or external
+dependencies change. Increment the definition version for formula changes.
+Old tables remain loadable by key. These files preserve results and metadata.
+Use Git to recover the executable formula code.
+
+### Leakage audit
+
+The audit bypasses caches and compares the full run with independent shorter
+runs. By default every earlier session is a cutoff, which can be expensive
+on long histories. Specify `cutoffs` to sample dates. Raw checks include all
+symbols. The optional transform receives eligible rows only and must preserve
+both axes. When using dated controls, slice them to each input index inside
+the transform. A change in missingness also counts as a mismatch.
+
+- PASS (exit 0) means every requested factor and stage had comparable values
+  and no mismatches at the tested cutoffs.
+- FAIL (exit 1) records the first differing cutoff, session and symbol per factor.
+- INCONCLUSIVE (exit 3) means no mismatches but at least one factor or stage
+  had no nonmissing prefix values.
+
+Comparison counts include repeated observations across prefixes. These checks
+cannot detect every source of leakage, including revised data already present
+in each snapshot, or establish predictive power. Evaluate forward labels and
+sample splits separately.

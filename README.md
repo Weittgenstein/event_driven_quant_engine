@@ -145,8 +145,15 @@ covers date-by-symbol matrices, time cutoffs, snapshot verification and
 eligibility filters. The event-driven simulator keeps its existing alignment rules.
 
 Run `.venv/bin/python examples/run_factors.py` to compute the five starter
-factors on synthetic data. The [factor guide](docs/factors.md) explains how
-to register a new formula and test it for dependence on future data.
+factors on synthetic data. For the [full 30-factor workflow](docs/factors.md#full-research-workflow)
+including daily preprocessing, Parquet storage and historical leakage checks, run
+
+```bash
+.venv/bin/python -m pip install -e ".[research]"
+.venv/bin/python examples/research_factors.py
+```
+
+The full example uses synthetic data by default and makes no network requests.
 
 ## Code map
 
@@ -156,7 +163,7 @@ src/quant_engine/
   config.py         Validated configuration and UTC timestamps
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
-  factors/          Factor registry, vectorized computation and starter formulas
+  factors/          Daily factors, operators, preprocessing, storage and audits
   strategy.py       Strategy interface and fill/order callbacks
   strategies/       BuyAndHoldStrategy and MovingAverageCrossStrategy
   portfolio.py      Sizing, cash reservations, accounting, snapshots
