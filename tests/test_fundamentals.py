@@ -136,3 +136,36 @@ def test_invalid_denominators_and_original_eligibility(make_config):
     table = engine.compute(["ROE_TTM", "NET_INCOME_YOY", "REV_1"])
     assert table.ROE_TTM.isna().all() and table.NET_INCOME_YOY.isna().all()
     assert table.REV_1.count() == 22
+
+
+def test_financial_forecast_and_fixed_account_share_versions(make_config):
+    pytest.importorskip("sklearn")
+    from quant_engine.factors import FactorEngine
+    from quant_engine.fundamentals import attach_statements
+    from quant_engine.ml import FeatureSpec
+    from quant_engine.ml.archive import audit_forecast
+    from quant_engine.ml.comparison import compare_models
+    from quant_engine.ml.models import ModelSpec
+    from quant_engine.ml.rolling import walk_forward
+    from quant_engine.universe import MarketPanel
+
+    config = make_config(opens=range(100, 160), symbols=("B", "AAPL"), alignment="union")
+    panel = MarketPanel.from_csv(config.csv_dir, config.symbol_list)
+    rows = [statement(i, symbol=s, net_income=n) for i in range(-4, 1)
+            for s, n in (("AAPL", 10), ("B", 5))]
+    engine = FactorEngine(attach_statements(panel, rows).panel)
+    days = panel.sessions
+    run = walk_forward(engine, FeatureSpec(["ROA_TTM", "REV_1"]), [ModelSpec("ridge")],
+                       horizon=1, train_end=days[29], validation_end=days[44], refit_every=10)
+    study = compare_models(config, run, engine, weights={"ROA_TTM": 1}, k=1, cash_reserve=.1)
+    assert study.references.inputs.loc[(days[45], "AAPL"), "target"] == .9
+    assert study.references.strategy.fills.iloc[0].symbol == "AAPL"
+    assert study.references.benchmark.fills.symbol.nunique() == 2
+    assert study.daily.index.equals(days[45:])
+    revision = statement(filing_id="r", net_income=-80, published_at=days[48])
+    revised = FactorEngine(attach_statements(panel, [*rows, revision]).panel)
+    with pytest.raises(ValueError, match="Panel"):
+        audit_forecast(run, revised)
+    early = revised.compute(["ROA_TTM"], as_of=days[48])
+    pd.testing.assert_frame_equal(early, engine.compute(["ROA_TTM"], as_of=days[48]))
+    assert revised.compute(["ROA_TTM"]).at[(days[49], "AAPL"), "ROA_TTM"] < 0

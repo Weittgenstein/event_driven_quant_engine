@@ -4,6 +4,8 @@ import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import quarterly
+
 import numpy as np
 import pandas as pd
 
@@ -41,6 +43,7 @@ def main():
     parser.add_argument("--min-days", type=int, default=20)
     parser.add_argument("--threshold", type=float, default=.8)
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/research"))
+    quarterly.add_options(parser)
     args = parser.parse_args()
     if args.snapshot:
         panel = MarketPanel.from_snapshot(args.snapshot)
@@ -52,6 +55,10 @@ def main():
     if len(panel.symbols) < max(args.groups, args.minimum):
         parser.error("Too few symbols for requested groups or minimum IC sample")
     sessions = panel.sessions
+    financials = quarterly.enrich(panel, args, parser)
+    if financials:
+        panel = financials.panel
+        source += ' · 时点财报'
     engine = FactorEngine(panel)
     names = [item["name"] for item in engine.registry.catalog()]
     raw = FactorStore().compute(engine, names)
@@ -63,6 +70,8 @@ def main():
                       threshold=args.threshold, min_days=args.min_days)
     study.settings.update(panel=panel.metadata, definitions=engine.registry.catalog())
     dest = save_study(study, args.output_dir, source=source)
+    if financials:
+        financials.audit.to_csv(dest / "statements.csv")
     print((dest / "report.html").resolve())
     print(study.split.value_counts().to_string())
     print(study.selection.decision.value_counts().to_string())

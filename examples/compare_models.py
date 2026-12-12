@@ -4,6 +4,8 @@ import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import quarterly
+
 from evaluate_factors import demo
 from quant_engine import BacktestConfig
 from quant_engine.factors import FactorEngine
@@ -26,14 +28,21 @@ def main():
     parser.add_argument("--embargo", type=int, default=2)
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--frequency", choices=["daily", "weekly", "monthly"], default="weekly")
+    quarterly.add_options(parser)
     args = parser.parse_args()
     with TemporaryDirectory() as tmp:
         directory = args.snapshot or Path(tmp)
         panel = MarketPanel.from_snapshot(directory) if args.snapshot else demo(directory)
         source = directory.name if args.snapshot else "合成行情 · 随机种子 42"
+        financials = quarterly.enrich(panel, args, parser)
+        if financials:
+            panel = financials.panel
+            source += ' · 时点财报'
         engine = FactorEngine(panel)
         days = panel.sessions
         weights = {"MOM_20": 2, "VOL_20": -1, "REV_5": 1}
+        if financials:
+            weights.update(ROA_TTM=1, REVENUE_YOY=1, ACCRUALS_TTM=-1)
         features = FeatureSpec(tuple(weights), scale="rank")
         candidates = [ModelSpec("linear"), ModelSpec("ridge", alpha=10),
                       ModelSpec("ridge", alpha=1000), ModelSpec("lasso", alpha=1e-5),
@@ -48,6 +57,8 @@ def main():
         study = compare_models(config, run, engine, weights=weights, k=args.k,
                                frequency=args.frequency, cash_reserve=.1, max_weight=.3)
         folder = save_model_comparison(study, args.output_dir, source=source)
+        if financials:
+            financials.audit.to_csv(folder / "statements.csv")
         print(run.settings["selected"])
         print(study.summary.T.to_string())
         print(study.metrics)

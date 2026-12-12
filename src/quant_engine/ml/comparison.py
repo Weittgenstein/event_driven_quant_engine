@@ -32,7 +32,7 @@ def compare_models(config, run, engine, *, weights, k, frequency="weekly", min_f
     options = dict(k=k, frequency=frequency, cash_reserve=cash_reserve, max_weight=max_weight)
     model = replay_forecast(config, run, engine, **options)
     baseline = run_comparison(model.config, weights=weights, min_factors=min_factors,
-                              min_history=engine.panel.metadata["min_history"], **options)
+                              research_panel=engine.panel, min_history=engine.panel.metadata["min_history"], **options)
     if (not model.result.equity.index.equals(baseline.strategy.equity.index)
             or not model.result.rebalances.datetime.equals(baseline.strategy.rebalances.datetime)):
         raise ValueError("Mismatched model and reference account dates")

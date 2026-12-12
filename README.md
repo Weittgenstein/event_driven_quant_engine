@@ -179,6 +179,9 @@ Install `.[ml]` and run `.venv/bin/python examples/compare_models.py` for the
 [walk-forward prediction and portfolio study](docs/ml.md). It includes validation
 selection, saved models, prediction audits and three reconciled accounts.
 
+Add `--demo-statements` to either evaluation or model comparison to exercise
+[point-in-time quarterly financials](docs/fundamentals.md) and eleven additional factors.
+
 ## Code map
 
 ```text
@@ -190,6 +193,7 @@ src/quant_engine/
   research/         Forward labels, sample splits, diagnostics and offline reports
   ml/               Features, model selection, walk-forward forecasts and audited replays
   factors/          Daily factors, operators, preprocessing, storage and audits
+  fundamentals/     Versioned quarterly statements and point-in-time panel enrichment
   allocation/       Close-time multi-factor scoring and long-only targets
   comparison/       Matched benchmark, account reconciliation and HTML reports
   strategy.py       Strategy interface and fill/order callbacks

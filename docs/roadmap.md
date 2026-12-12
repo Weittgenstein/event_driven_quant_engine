@@ -63,6 +63,9 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 8B–8G [prediction studies](ml.md) with linear and tree models,
   training-only scaling, validation selection, rolling refits, versioned
   artifacts and matched out-of-sample account comparisons.
+- Phase 9 [point-in-time fundamentals](fundamentals.md) with versioned USD
+  statements, PostgreSQL and CSV round trips, historical filing lineage,
+  and eleven financial factors for research, prediction and portfolio replay.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -101,7 +104,6 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 
 | Phase | Focus |
 | --- | --- |
-| 9 | Point-in-time fundamentals and financial statement factors |
 | 10 | Risk exposures, covariance estimation, constraints and portfolio optimization |
 | 11 | Factor discovery, experiment tracking and multiple-testing controls |
 | 12 | Margin, borrowing, liquidation, market neutrality, pairs and linked orders |

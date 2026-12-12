@@ -38,12 +38,15 @@ def _volatility(returns, periods):
 
 
 def run_comparison(config, *, weights, k, frequency="weekly", min_factors=1,
-                   min_history=1, cash_reserve=0., max_weight=None):
+                   min_history=1, cash_reserve=0., max_weight=None, research_panel=None):
     """Calculate close-only signals on a full grid, then replay both accounts."""
     if config.data_format != "standard":
         raise ValueError("Portfolio comparisons require standard daily data")
     panel = MarketPanel.from_csv(config.csv_dir, config.symbol_list, sessions=config.sessions,
                                  changes=config.universe_changes, min_history=min_history)
+    if research_panel is not None:
+        check_research_panel(panel, research_panel)
+        panel = research_panel
     cutoff = config.end_date if config.end_date is not None else panel.sessions[-1]
     raw = FactorEngine(panel).compute(list(weights), as_of=cutoff, eligible_only=False)
     eligible = panel.to_long(as_of=cutoff).eligible
@@ -90,3 +93,14 @@ def account_summary(result, audit, periods):
                 decisions=len(log), fills=len(result.fills),
                 turnover=log.filled_turnover.sum(), slippage=log.slippage.sum(),
                 stale_days=int(audit.stale_value.gt(0).sum()))
+
+
+def check_research_panel(source, panel):
+    """Ensure enrichment has preserved prices, sessions and universe decisions."""
+    if (panel.symbols != source.symbols or not source.sessions.equals(panel.sessions)
+            or source.metadata["sources"] != panel.metadata["sources"]):
+        raise ValueError("Research panel differs from replay data")
+    last = source.sessions[-1]
+    for field in ("member", "suspended", "delisted", "eligible"):
+        if not source.history(field, as_of=last).equals(panel.history(field, as_of=last)):
+            raise ValueError("Research universe differs from replay data")

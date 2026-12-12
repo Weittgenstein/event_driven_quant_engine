@@ -6,7 +6,7 @@ import pandas as pd
 
 from ..allocation import top_k_weights
 from ..comparison import reconcile
-from ..comparison.study import replay_targets
+from ..comparison.study import check_research_panel, replay_targets
 from ..config import BacktestConfig
 from ..result import BacktestResult
 from ..universe import MarketPanel
@@ -36,9 +36,7 @@ def replay_forecast(config, run, engine, *, k, frequency="weekly", cash_reserve=
     source = MarketPanel.from_csv(config.csv_dir, config.symbol_list, sessions=config.sessions,
                                   changes=config.universe_changes,
                                   min_history=panel.metadata["min_history"])
-    for field in ("member", "suspended", "delisted", "eligible"):
-        if not source.history(field, as_of=last).equals(panel.history(field, as_of=last)):
-            raise ValueError("Replay universe differs from forecast panel")
+    check_research_panel(source, panel)
     audit_forecast(run, engine)
     cap = config.max_position_weight if max_weight is None else max_weight
     if cap > config.max_position_weight:

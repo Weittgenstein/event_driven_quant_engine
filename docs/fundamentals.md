@@ -76,3 +76,25 @@ print(result.panel.cross_section(panel.sessions[-1], eligible_only=True))
 可选 as-of 含指定时刻，保留当时已知的所有版本，映射会话仍执行严格的下一日规则。
 ingested_at 是本地入库时间。导出保留足够早的历史以便计算同比和滚动指标。
 `quant_engine.fundamentals.store.StatementStore` 提供相应 ingest 和 query 接口。
+
+## 研究、滚动训练和组合比较
+
+```bash
+.venv/bin/python examples/evaluate_factors.py --demo-statements
+.venv/bin/python examples/compare_models.py --demo-statements
+```
+
+分别需要 research 和 ml 可选依赖。示例合成 30 只股票的单季报表，种子 91，
+每只股票含一次旧季修订。前者研究 41 个因子，后者在原量价特征上加入 ROA_TTM、
+REVENUE_YOY、ACCRUALS_TTM，固定组合对三项的权重分别为 1、1、-1。
+模型使用完整样本，固定组合按可用因子评分，基准覆盖全部合格股票。
+两种输出均附 statements.csv 供逐日追溯。真实输入请用
+`--snapshot "$snapshot_path" --statements market_data/quarterly.csv --max-age-days 180`
+替换演示选项。按需缩小数据范围，避免将无关股票传入。
+
+单独调用 `run_comparison` 时传入 `research_panel=result.panel`，并确保配置使用同一行情、
+日历、成员历史和预热要求。模型比较自动复用训练面板。模型归档绑定整份财报摘要及过期设置，
+追加报表后需要用原始快照复核旧归档。修订后的历史预测是否稳定应按具体截止日逐行比较。
+
+当前范围为离线标准化单季数据，未实现供应商下载、原始 XBRL 解析、财年变更或币种换算。
+不包含时点流通股本、市值和估值倍数。使用者需核对历史数据是否已经事后重述。
