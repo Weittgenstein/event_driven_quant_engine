@@ -14,7 +14,7 @@ import pandas as pd
 import scipy
 import sklearn
 
-from .rolling import Forecast
+from .rolling import Forecast, panel_signature
 
 
 def versions():
@@ -62,7 +62,7 @@ def audit_forecast(run, engine):
     """Reproduce every prediction from its archived estimator and historical prefix."""
     settings = run.settings
     days = engine.panel.sessions
-    if (settings["panel"] != engine.panel.metadata or settings["factors"] !=
+    if (settings["panel"] != panel_signature(engine.panel) or settings["factors"] !=
             [engine.registry.get(n).metadata() for n in run.features.names]):
         raise ValueError("Panel or factor versions differ")
     start = days.searchsorted(pd.Timestamp(settings["known_through"]), side="right")

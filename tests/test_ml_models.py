@@ -185,3 +185,30 @@ def test_no_oos_candidates_still_replays_cash(make_config):
     assert run.predictions.empty and run.evaluate(panel)["paired"] == 0
     model = replay_forecast(config, run, engine, k=1)
     assert model.targets.eq(0).all() and model.result.fills.empty
+
+
+def test_reject_custom_future_factor(sample):
+    from quant_engine.factors import Factor
+    engine = sample[0]
+    engine.registry.register(Factor("FUTURE", ("close",), 1, lambda x: x["close"].shift(-1)))
+    with pytest.raises(ValueError, match="prefix audit"):
+        forecast((engine, FeatureSpec(["FUTURE"]), None))
+
+
+def test_training_only_membership_change_invalidates_archive(make_config):
+    from quant_engine.ml.archive import audit_forecast
+    from quant_engine.universe import UniverseChange
+
+    config = make_config(opens=range(100, 160))
+    def engine(start):
+        changes = [UniverseChange("AAPL", start, start, member=True)]
+        return FactorEngine(MarketPanel.from_csv(config.csv_dir, config.symbol_list, changes=changes))
+
+    original = engine("2024-01-01")
+    run = forecast((original, FeatureSpec(["REV_5"]), None))
+    revised = engine("2024-01-10")
+    assert original.panel.metadata == revised.panel.metadata
+    with pytest.raises(ValueError, match="Panel"):
+        audit_forecast(run, revised)
+    with pytest.raises(ValueError, match="panel"):
+        run.evaluate(revised.panel)

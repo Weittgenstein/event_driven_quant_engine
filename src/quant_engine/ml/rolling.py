@@ -1,13 +1,24 @@
 """Expanding or sliding window forecasts after a single validation search."""
 
 from dataclasses import asdict, dataclass
+from hashlib import sha256
 
 import pandas as pd
 
+from ..factors import audit_factors, builtin
 from ..research import forward_returns
 from .dataset import build_dataset
 from .features import FeatureSpec
 from .models import FittedModel, evaluate, fit_model, select_model
+
+
+def panel_signature(panel):
+    """Bind the source hashes to the actual session grid and historical universe."""
+    digest = sha256()
+    for field in ("member", "suspended", "delisted", "eligible"):
+        frame = panel.history(field, as_of=panel.sessions[-1])
+        digest.update(pd.util.hash_pandas_object(frame, index=True).to_numpy().tobytes())
+    return dict(metadata=panel.metadata, symbols=list(panel.symbols), masks=digest.hexdigest())
 
 
 @dataclass
@@ -21,6 +32,8 @@ class Forecast:
     settings: dict
 
     def evaluate(self, panel, *, minimum=5):
+        if panel_signature(panel) != self.settings["panel"]:
+            raise ValueError("Evaluation panel differs from forecast inputs")
         horizon = self.models[0].horizon
         prediction = self.predictions.prediction
         actual = forward_returns(panel, [horizon])[horizon].loc[prediction.index]
@@ -35,6 +48,10 @@ def walk_forward(engine, features, candidates, *, train_end, validation_end, hor
     if window is not None and (type(window) is not int or window < 1):
         raise ValueError("Expected a positive training window")
     panel = engine.panel
+    custom = [n for n in features.names
+              if getattr(engine.registry.get(n).formula, "__module__", None) != builtin.__name__]
+    if custom and audit_factors(engine, custom)["status"] != "PASS":
+        raise ValueError("Custom factors failed historical prefix audit")
     data = build_dataset(engine, features, train_end=train_end, validation_end=validation_end,
                          horizons=[horizon], embargo=embargo)
     selection = select_model(data, candidates, horizon=horizon, minimum=minimum,
@@ -70,6 +87,6 @@ def walk_forward(engine, features, candidates, *, train_end, validation_end, hor
                     embargo=embargo, window=window, min_samples=min_samples, minimum=minimum,
                     known_through=selection.known_through.isoformat(),
                     factors=[engine.registry.get(n).metadata() for n in features.names],
-                    panel=panel.metadata)
+                    panel=panel_signature(panel))
     return Forecast(features, models, pd.DataFrame(folds).set_index("fold"),
                     pd.concat(predictions), days[first:], selection.validation, settings)
