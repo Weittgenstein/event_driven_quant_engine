@@ -58,3 +58,46 @@ print(fit.diagnostics["last_maturity"])
   带宽默认 h−1，适于长时间维度。h>1 时仅允许 kernel、entity 和 two_way。
   双向聚类不能覆盖不同股票跨日期的所有相关性。不得把同一天的多只股票视作连续时间序列。
 - 回归是样本内估计。拟合值包含估计样本的信息，不能直接当作可交易信号。
+
+## 时间序列与波动率
+
+```python
+from quant_engine.econometrics import (
+    autoregression, cointegration, time_diagnostics, rolling_variance, volatility,
+)
+
+print(time_diagnostics(returns, lags=5, as_of=cutoff))
+var = autoregression(series_frame, lags=2, steps=5, as_of=cutoff)
+print(var.stable, var.forecasts)
+pair = cointegration(log_price_a, log_price_b, lags=1, as_of=cutoff)
+garch = volatility(returns, steps=5, as_of=cutoff)
+path = rolling_variance(returns, model="ewma", window=252, min_history=126, steps=5)
+```
+
+- 保持完整、严格升序的观察时间索引，每行代表一个周期。as_of 截至指定的实际观测点，
+  不传时用全部输入。通用接口无法猜测缺失的节假日或会话，应先用 MarketPanel 或完整日历核对。
+- time_diagnostics 返回 ADF（单位根）、KPSS（水平平稳）、Ljung–Box（无自相关）与
+  ARCH LM（无 ARCH 效应）的原假设及 p 值。前两者含截距，给定固定滞后阶数。
+  KPSS 的 p_at_bound 表示超出查表范围。不可将未拒绝原假设解读为证明。
+- 单列 Series 估计 AR，多列 DataFrame 逐方程估计简化式 VAR。输出创新协方差、
+  伴随矩阵谱半径和从 1 开始的递归预测，不伪造未来交易日期。检查 stable 后再解释长期结果。
+  Engle–Granger 假设输入为 I(1) 水平序列，包含常数项，使用协整检验的临界值。
+  spread 使用整段拟合参数，策略使用前需在每个历史时点重新估计。
+- volatility 输入为小数收益，零均值。EWMA 以首期平方收益初始化，默认衰减 .94。
+  [Gaussian GARCH(1,1)](https://arch.readthedocs.io/en/latest/univariate/forecasting.html)
+  在前缀内归一化再还原单位，至少 50 行，优化失败直接报错。长期解释需检查 alpha + beta < 1。
+  conditional_variance 为拟合期内每期方差，forecasts 为未来各期条件方差，
+  integrated_variance 为这些方差之和，均未年化。整段估计的历史条件方差不能当作逐日样本外预测。
+  rolling_variance 每个收盘重新估计，window=None 表示扩展窗，最后一行也可没有未来标签。
+
+## 预测评价与区间
+
+`diebold_mariano(actual, first, second, horizon=5, sessions=dates)` 只接受已成熟且键完全
+匹配的样本外实际值和两组预测，调用方必须固定模型、预测起点和共同可评估区间。
+面板必须提供评估日期，日内等权汇总、日期等权。loss 可取 squared 或 absolute。
+difference 为第一个模型减第二个模型的平均损失，负数表示第一个损失更小。
+用 Bartlett 长期方差和双侧渐近正态参考分布，默认带宽 h−1，拒绝零差异方差。
+[DM 的适用边界](https://www.nber.org/papers/w18391)包括损失差序列的平稳性等条件，
+嵌套模型及反复调参后的显著性需要单独处理。
+`block_mean_interval(values, block=10, draws=2000, seed=42)` 对单序列均值做循环分块
+百分位 bootstrap，显式选块长并进行敏感性分析。

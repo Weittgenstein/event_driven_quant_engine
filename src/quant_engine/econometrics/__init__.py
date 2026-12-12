@@ -3,3 +3,10 @@ from .regression import Regression, ols
 from .panel import factor_regression, panel_regression
 
 __all__ = ["Regression", "ols", "factor_regression", "panel_regression"]
+
+from .evaluation import block_mean_interval, diebold_mariano
+from .timeseries import autoregression, cointegration, time_diagnostics
+from .volatility import rolling_variance, volatility
+
+__all__ += ["block_mean_interval", "diebold_mariano", "autoregression", "cointegration",
+            "time_diagnostics", "rolling_variance", "volatility"]
