@@ -84,3 +84,20 @@ MSE 和 R² 按全部配对行计算，IC 和 Rank IC 按日等权，默认至�
 梯度提升回归树。按候选清单比较树数、深度与最小叶样本数，保留固定种子。
 沿用训练期标准化与相同的验证样本。线性系数或树的不纯度重要性可从
 `selection.model.pipeline[-1]` 读取，顺序对应 `selection.model.columns`。
+
+## 8D 滚动样本外预测
+
+```python
+from quant_engine.ml.rolling import walk_forward
+run = walk_forward(engine, spec, choices, train_end=days[359], validation_end=days[479],
+                   horizon=5, refit_every=20, window=252, embargo=2)
+print(run.folds, run.evaluate(panel))
+```
+
+先在 8A 分区上选择一次超参数。首个预测日为测试区隔离期后的首日。
+每隔 refit_every 个会话重新拟合缩放器和模型，使用预测日前再留出 embargo 个会话时
+已成熟的全部历史标签。窗口按最后可成熟的信号日向前数 window 个会话，
+默认扩展窗口。重新拟合时允许使用已成熟的验证期及早期样本外数据，
+不会再用这些数据调参。样本不足立即报错。逐日仅传入截至该收盘的行情进行预测，
+包括末尾无标签的日期。评估时单独配对有效标签，查看 predictions 和 paired 的差异。
+自定义因子在训练前也必须通过前缀审计，禁止在全历史上预拟合。

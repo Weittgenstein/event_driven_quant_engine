@@ -62,3 +62,39 @@ def test_nonlinear_reproducible_and_predicts_unlabeled(sample, kind):
     assert latest.index.intersection(data.y.index).empty
     pd.testing.assert_series_equal(first.predict(latest), again.predict(latest))
     assert len(first.pipeline[-1].feature_importances_) == x.shape[1]
+
+
+def forecast(sample, **kwargs):
+    from quant_engine.ml.rolling import walk_forward
+
+    engine, features, _ = sample
+    days = engine.panel.sessions
+    return walk_forward(engine, features, [ModelSpec("ridge")], train_end=days[29],
+                        validation_end=days[44], horizon=1, refit_every=5, **kwargs)
+
+
+def test_walk_forward_embargo_window_and_unlabeled_tail(sample):
+    run = forecast(sample, embargo=2, window=6)
+    days = sample[0].panel.sessions
+    assert run.sessions.equals(days[47:])
+    assert run.folds.samples.tolist() == [12, 12, 12]
+    assert run.folds.train_end.tolist() == list(days[[42, 47, 52]])
+    assert (run.folds.maturity <= run.folds.cutoff).all()
+    assert (run.folds.cutoff < run.folds["first"]).all()
+    assert run.predictions.index.is_unique
+    assert run.predictions.index[-1][0] == days[-1]
+    metrics = run.evaluate(sample[0].panel)
+    assert metrics["predictions"] == 26 and metrics["paired"] == 22
+    with pytest.raises(ValueError, match="mature"):
+        forecast(sample, window=1, min_samples=3)
+
+
+def test_future_shock_does_not_change_earlier_predictions(sample, make_config):
+    run = forecast(sample)
+    assert run.folds.samples.is_monotonic_increasing
+    config = make_config(opens=[*range(100, 155), *range(255, 260)], symbols=("A", "B"))
+    panel = MarketPanel.from_csv(config.csv_dir, config.symbol_list)
+    other = forecast((FactorEngine(panel), sample[1], None))
+    day = panel.sessions[54]
+    pd.testing.assert_frame_equal(run.predictions.loc[:day], other.predictions.loc[:day])
+    assert not run.predictions.equals(other.predictions)
