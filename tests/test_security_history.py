@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from quant_engine import Backtest, BacktestConfig
 from quant_engine.datasets.history import Fact, SecurityHistory
 from quant_engine.universe import MarketPanel
 from quant_engine.fundamentals import Statement, attach_statements
@@ -45,3 +46,14 @@ def test_raw_share_basis_and_future_revision(tmp_path):
     assert list(frame.market_cap) == [1000, 1000, 1200]
     assert list(frame.price_to_book) == [10, 10, 12]
     assert list(frame.industry) == ["X", "X", "Y"]
+
+
+@pytest.mark.parametrize("disclosure,expected_fills", [(2, 0), (3, 1)])
+def test_exit_on_entry_session_respects_open_boundary(tmp_path, disclosure, expected_fills):
+    (tmp_path / "ID1.csv").write_text(
+        "datetime,open,high,low,close,volume\n"
+        "2024-01-02,10,10,10,10,100\n2024-01-03,10,10,10,10,100\n"
+        "2024-01-04,10,10,10,10,100\n")
+    history = SecurityHistory([fact("member", True), fact("delisting", None, 3, disclosure)])
+    config = BacktestConfig(tmp_path, ("ID1",), alignment="union", universe_changes=tuple(history.changes()))
+    assert len(Backtest(config).simulate_trading().fills) == expected_fills

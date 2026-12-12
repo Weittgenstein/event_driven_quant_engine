@@ -17,7 +17,7 @@
 [2020 年 8 月 AAPL](tiingo.md#august-2020-aapl-reconciliation)，不接受重建 CSV 冒充原始归档。
 三种模式均走 PostgreSQL、原始价格与公司行为快照、完整日历回放和账户对账。
 输出路径指向本地 verification.json，旁边保存原始归档、快照及 ledger.csv。
-失败返回非零状态，数据库异常仅记录类型。哈希用于发现意外修改，不能证明来源真实性。
+失败返回非零状态，保留失败环节及已核对的范围，数据库异常仅记录类型。哈希用于发现意外修改，不能证明来源真实性。
 
 2026-12-13 在 WSL PostgreSQL 16 上完成合成、在线及新空库归档重放。
 在线样本覆盖 21/21 个会话，两次公司行为，最大净值误差 0 美元。单股票核对不代表全市场覆盖。
@@ -31,7 +31,7 @@ shares（实际股数）、industry。例子见[测试](../tests/test_security_h
 以生效日和两个信息时钟中较晚者之后的首个 UTC 会话为界，预告不得提前改变历史。
 用 `history.as_of(day)` 查询包含退出者的截面。行情需先按稳定 ID 归档，不能按今天的代码回填。
 把 `tuple(history.changes())` 传给 MarketPanel 的 changes 和回测的 universe_changes。
-退市是终态。保留退出所得供研究，目前不自动生成清算成交。历史成分及行业仍需提供有授权的输入。
+退市是终态。生效日之前已知的退出会阻止生效日开盘成交，当日披露不能倒改当日开盘。保留退出所得供研究，目前不自动生成清算成交。历史成分及行业仍需提供有授权的输入。
 
 [SEC Company Facts](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 只在显式调用 archive 时联网。设置 SEC_USER_AGENT，包含项目和联系邮箱。

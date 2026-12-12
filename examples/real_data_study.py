@@ -84,7 +84,7 @@ def diagnostics(snapshot, root, sec, gdp):
         table = table.join(enriched.to_long(as_of=days[-1])[["market_cap", "pe_ttm", "price_to_book"]])
     if gdp:
         records = fred(gdp, "billion USD SAAR")
-        if not records or {r.series for r in records} != {"GDP"}:
+        if not any(r.period == date(2023, 1, 1) for r in records) or {r.series for r in records} != {"GDP"}:
             raise ValueError("Expected GDP archive")
         sources["gdp_archive"] = records[0].source
         # Use the UTC session label as a conservative cutoff before the US open.
@@ -101,7 +101,7 @@ def diagnostics(snapshot, root, sec, gdp):
                 sessions=len(days), symbols=list(panel.symbols), rows=len(table),
                 missing_bars=(~observed).sum().to_dict(), coverage=observed.mean().to_dict(),
                 missing=table.isna().sum().to_dict(), descriptive=summary,
-                fills=len(result.fills), action_days=len(result.corporate_actions),
+                fills=len(result.fills), action_count=len(result.corporate_actions),
                 max_equity_error=float(ledger.equity_error.abs().max()),
                 stale_sessions=int(ledger.stale_value.ne(0).sum()),
                 limitation="Selected survivors. Overlapping labels. No population or alpha inference.")

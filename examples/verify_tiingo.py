@@ -55,13 +55,17 @@ def archive_client(path, ticker):
     return Replay(*files)
 
 
-def verify(root, mode, archive=None):
+def verify(root, mode, archive=None, *, progress=None):
+    progress = progress if progress is not None else {}
+    progress.update(stage="database", mode=mode, start=str(START), end=str(END),
+                    source="fixture" if mode == "synthetic" else "TIINGO")
     name = os.getenv("QUANT_TEST_DB_NAME", "")
     check(name.startswith("quant_test_"), "Requires isolated test database")
     config = replace(DatabaseConfig.from_env(), dbname=name)
     migrate(config)
     store = MarketStore(config)
     ticker = "SYN105" if mode == "synthetic" else "AAPL"
+    progress.update(stage="input", symbol=ticker)
     if mode == "live":
         client = TiingoClient(os.environ["TIINGO_API_TOKEN"], attempts=1, max_requests=2)
     elif mode == "archive":
@@ -70,14 +74,19 @@ def verify(root, mode, archive=None):
         check(mode == "synthetic", "Unknown mode")
         client = fixture()
     scope = dict(ticker=ticker, start=START, end=END)
+    progress["stage"] = "ingestion"
     result = ingest_tiingo(client, store, **scope, expected_exchange="XNAS", archive_root=root)
     path = Path(result["archive"])
+    progress["stage"] = "archive_integrity"
     copy = archive_client(path, ticker)
     exchange, bars, events = normalize(copy.metadata, copy.prices, **scope)
+    progress.update(exchange=exchange, event_count=len(events), events=events, archive=path.name)
+    progress["stage"] = "duplicate_import"
     replay = ingest_tiingo(copy, store, **scope, expected_exchange=exchange, archive_root=root)
     check(replay["inserted"] == 0 and replay["unchanged"] == len(bars), "Duplicate import")
     query = dict(vendor="TIINGO", exchange=exchange, tickers=[ticker], start=START, end=END)
     if mode == "synthetic":
+        progress["stage"] = "conflict_rollback"
         before = store.query(**query, include_actions=True)
         try:
             store.ingest(vendor="TIINGO", exchange=exchange, ticker=ticker, source_label="conflict",
@@ -88,19 +97,24 @@ def verify(root, mode, archive=None):
         else:
             raise ValueError("Conflict accepted")
         check(before == store.query(**query, include_actions=True), "Partial batch")
+    progress["stage"] = "snapshot"
     snap = export_snapshot(store, root, **query, validate=True, include_actions=True)
     manifest = json.loads((snap / "manifest.json").read_text())
     coverage = manifest["calendar_validation"]["symbols"][ticker]
+    progress.update(stage="calendar", coverage=coverage, snapshot=snap.name)
     gaps = ["2020-08-12"] if mode == "synthetic" else []
     check(coverage["missing"] == gaps and not coverage["unexpected"], "Session mismatch")
+    progress["stage"] = "raw_prices"
     with (snap / f"{ticker}.csv").open() as stream:
         rows = [DailyBar(date.fromisoformat(r["datetime"][:10]), r["open"], r["high"], r["low"],
                          r["close"], int(r["volume"]), r["div_cash"], r["split_factor"])
                 for r in csv.DictReader(stream)]
     check(rows == bars, "Raw price or action mismatch")
+    progress["stage"] = "replay"
     panel = MarketPanel.from_snapshot(snap)
     book = Backtest(BacktestConfig(snap, (ticker,), alignment="union",
                                    sessions=tuple(panel.sessions))).simulate_trading()
+    progress["stage"] = "ledger"
     ledger = reconcile(book, panel)
     check(len(ledger) == coverage["expected"] and len(book.fills) == 1, "Replay incomplete")
     if mode == "synthetic":
@@ -108,6 +122,7 @@ def verify(root, mode, archive=None):
               and book.positions.iloc[-1][ticker] == 200
               and abs(book.equity.cash.iloc[-1] - 90098.70) < 1e-7, "Fixture ledger mismatch")
     else:
+        progress["stage"] = "reference_ledger"
         check_aapl(snap, root)
     ledger.to_csv(root / "ledger.csv")
     return dict(status="PASS", mode=mode, source="fixture" if gaps else "TIINGO",
@@ -132,12 +147,13 @@ def main():
     root = Path(mkdtemp(dir=args.output))
     report = root / "verification.json"
     print(report)
+    progress = {}
     try:
-        data = verify(root, mode, args.archive)
+        data = verify(root, mode, args.archive, progress=progress)
     except Exception as exc:
         # Database exceptions may contain credentials. Only expose controlled diagnostics.
         error = str(exc) if isinstance(exc, TiingoError) else type(exc).__name__
-        data = dict(status="FAIL", mode=mode, error=error)
+        data = dict(status="FAIL", error=error, **progress)
     report.write_text(json.dumps(data, indent=2))
     if data["status"] != "PASS":
         raise SystemExit(data["error"])

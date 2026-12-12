@@ -68,6 +68,10 @@ without compiling native extensions.
 
 ## Validation
 
+On 2026-12-13 the Phase 10.5 suite passed **386 tests** on WSL with disposable
+PostgreSQL 16. Provider requests were separate from automated tests. See the
+[real-data guide](real_data.md) for online samples and remaining coverage limits.
+
 At the Phase 10 baseline (`b064002`, 2026-12-12), the WSL suite passed **370 tests**
 with disposable PostgreSQL 16. The offline configuration with all Python extras
 passed **354** and skipped **16** database tests. These are dated local observations,

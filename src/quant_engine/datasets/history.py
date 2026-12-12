@@ -110,7 +110,11 @@ class SecurityHistory:
                 exit_ = "delisting" in info
                 member = not exit_ and "member" in info and info["member"].value
                 if previous.get(uid, (False, False)) != (member, exit_):
-                    yield UniverseChange(uid, day, day, member=member, delisted=exit_ or None)
+                    # The effective boundary already excludes the information day.
+                    # universe_masks adds one day to known_on at the open.
+                    fact = info["delisting" if exit_ else "member"]
+                    known_on = max(fact.available_at, fact.published_at).normalize()
+                    yield UniverseChange(uid, day, known_on, member=member, delisted=exit_ or None)
                     previous[uid] = member, exit_
 
     def enrich(self, panel):

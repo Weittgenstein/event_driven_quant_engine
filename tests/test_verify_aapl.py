@@ -40,3 +40,15 @@ def test_wrong_dividend_date_even_if_final_equity_matches(tmp_path):
     with pytest.raises(ValueError, match="unexpected event"):
         reconcile(tmp_path, tmp_path / "results")
     assert not (tmp_path / "results").exists()
+
+
+def test_verification_failure_is_redacted_and_has_stage(monkeypatch, tmp_path):
+    from examples import verify_tiingo
+
+    monkeypatch.setenv("QUANT_TEST_DB_NAME", "private_db")
+    monkeypatch.setattr("sys.argv", ["verify", "--output", str(tmp_path)])
+    with pytest.raises(SystemExit):
+        verify_tiingo.main()
+    raw = next(tmp_path.glob("*/verification.json")).read_text()
+    assert "private_db" not in raw
+    assert json.loads(raw)["stage"] == "database"

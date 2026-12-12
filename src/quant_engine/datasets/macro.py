@@ -55,14 +55,15 @@ class Observation:
 def vintage(rows, as_of, *, local=False):
     """Latest visible revision per reference period. Optionally require local receipt."""
     cutoff = _instant(as_of)
-    selected = {}
+    selected, seen = {}, set()
     for row in rows:
         if row.known > cutoff or (local and row.ingested > cutoff):
             continue
         key = row.series, row.period
         old = selected.get(key)
-        if old and (old.unit != row.unit or old.available == row.available):
+        if (key, row.available) in seen or (old and old.unit != row.unit):
             raise ValueError("Incompatible or ambiguous vintage")
+        seen.add((key, row.available))
         if old is None or row.available > old.available:
             selected[key] = row
     return {k: r for k, r in selected.items() if r.valid_until is None or cutoff < r.valid_until}
@@ -72,7 +73,8 @@ def fred(path, unit, *, releases=None):
     """FRED observations output_type=1. Retain the bounded ALFRED validity window."""
     meta, data = read_archive(path, "fred")
     params = meta["params"]
-    if int(data["output_type"]) != 1 or len(data["observations"]) != int(data["count"]):
+    if (int(data["output_type"]) != 1 or int(data.get("offset", 0)) != 0
+            or data.get("units", "lin") != "lin" or len(data["observations"]) != int(data["count"])):
         raise ValueError("Incomplete vintage response")
     series = params["series_id"]
     rows = []

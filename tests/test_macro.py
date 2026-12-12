@@ -73,3 +73,10 @@ def test_curve_reconstruction():
                   dict(available="2024-01-01T00:00Z")]:
         with pytest.raises(ValueError):
             replace(curve, nodes=(nodes[0], replace(nodes[1], **wrong)))
+
+
+def test_duplicate_old_vintage_rejected_even_after_newer_version():
+    row = sample()
+    latest = replace(row, available=LATER)
+    with pytest.raises(ValueError, match="ambiguous"):
+        vintage([row, latest, row], LATER)
