@@ -24,9 +24,17 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Validated raw daily OHLCV, exact-decimal ingestion, transactional writes,
   identical-repeat detection, and rejection of conflicting historical prices.
 - Scoped queries and new CSV snapshots with provenance manifests and file hashes.
-- Tiingo downloads for one US-listed ticker per command, original-response
-  archives, bounded retries, and rejection of reported dividends or splits.
-- Offline data preparation without changing the event-driven replay loop.
+- Single-symbol Tiingo downloads and sequential stock list updates, original-response
+  archives, bounded retries, and transactional storage of reported dividends and splits.
+- Gap planning, per-run HTTP budgets, request pacing and resumable updates
+  with per-range status reports.
+- Format 2 daily snapshots, prior-share cash dividends, whole-share splits,
+  split order cancellations and point-in-time moving-average adjustments.
+- Optional XNYS-based daily session checks and snapshot quality reports for
+  XNYS, XNAS, ARCX and XASE.
+- Offline data preparation with database-free replay.
+- Phase 5A [daily research panels](universe.md) with dated membership and
+  suspension changes, observed history and close-time eligibility filters.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -57,30 +65,29 @@ pandas 3.0.6) passed 96 tests; 10 PostgreSQL integration tests were skipped beca
 no isolated test database was configured. The CLI buy-and-hold DEMO returned
 100,798.70 final equity and 1.30 commission.
 
-Before migration, Windows Python with PostgreSQL 16 in WSL and a small live Tiingo
-download/export/replay had been exercised locally. The database integration tests
-and live download have not been rerun in the migrated Python environment. These
-checks do not establish general data completeness, permissions for other requests,
-or live-trading readiness.
+On 2026-12-12 the WSL checkout passed 156 tests including isolated PostgreSQL
+integration tests. The [AAPL reconciliation](tiingo.md#august-2020-aapl-reconciliation)
+used public offline data. Live Tiingo downloads remain unverified after migration.
 
 ## Planned extensions (not implemented)
 
-Pending data work includes corporate-action accounting/storage, trading-calendar
-completeness, historical ticker/index membership, controlled data revisions,
-other providers, and scheduled/incremental download orchestration.
+| Phase | Focus |
+| --- | --- |
+| 5B–5G | Factor definitions, registry, calculation engine, operators, price and volume factors, preprocessing, caching, versioning and leakage tests |
+| 6 | Forward labels, IC, quantile returns, stability, train/validation/test boundaries and out-of-sample evaluation |
+| 7 | Multi-factor scoring, target weights and rebalancing with changing tradability in replay |
+| 8 | Linear and tree models, rolling training, walk-forward prediction and model persistence |
+| 9 | Point-in-time fundamentals and financial statement factors |
+| 10 | Risk exposures, covariance estimation, constraints and portfolio optimization |
+| 11 | Factor discovery, experiment tracking and multiple-testing controls |
+| 12 | Margin, borrowing, liquidation, market neutrality, pairs and linked orders |
+| 13 | Paper trading, execution reconciliation, monitoring and live infrastructure |
 
-1. Short-account accounting: margin, borrowing costs and limits, liquidation rules,
-   followed by pairs strategies.
-2. Orders and matching: linked legs, partial fills, limit orders, user cancellation,
-   volume constraints, and spread models.
-3. Data: corporate actions, trading calendars, market time zones, mixed frequencies,
-   and tradability flags.
-4. Research: train/validation/test boundaries, walk-forward evaluation, consistent
-   lagged features, model persistence, and reproducibility.
-5. Interactive Brokers paper trading: a maintained client integration, incremental
-   order/fill updates, account reconciliation, and reconnection handling.
-6. Live trading, persistence, monitoring, and parallel experiments only after the
-   required execution and account safeguards are in place.
+Further data work includes historical membership sources, ticker changes,
+delistings, payment dates, fractional share settlement, controlled revisions,
+venue-specific calendars, additional providers and scheduled downloads.
+Execution work includes partial fills, limit orders, user cancellation, volume
+limits and spread models.
 
 Packaging work still pending includes dependency locking and automated
 cross-platform verification. Before expanding beyond the initial US daily scope,

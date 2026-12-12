@@ -121,12 +121,28 @@ Exports create new CSV snapshots with provenance manifests. Replay needs no API
 or database connection. Reuse snapshots for new strategies; export another stored
 range when needed; download only when additional source data is needed.
 
-This example has no guaranteed live-data result. Downloads handle one ticker per
-command and reject intervals with reported dividends or splits. Corporate-action
-accounting and calendar completeness checks are not implemented. Missing sessions
+For a stock list, preview [incremental updates](docs/tiingo.md#incremental-updates)
+with the following command. Omit `--dry-run` to download missing sessions.
+
+```bash
+.venv/bin/python -m quant_engine.datasets update-tiingo --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --max-requests 10 --dry-run
+```
+
+Downloads store reported dividends and splits. Run `datasets migrate` before
+upgrading existing workflows. Inspect events with [`datasets actions`](docs/tiingo.md#dates-prices-and-corporate-actions).
+Use `export --include-actions` for ranges containing events. Use
+[`datasets validate`](docs/datasets.md#daily-session-validation) to check stored
+sessions or `export --validate` to include a report in the manifest. Missing sessions
 are not filled; conflicting historical prices are rejected, not overwritten.
 Read the [Tiingo safety checks](docs/tiingo.md) before selecting a range. Keep
 credentials, raw responses, snapshots, and database backups out of Git.
+
+## Cross-sectional research
+
+Run `.venv/bin/python examples/research_panel.py` for a two-stock example
+with delayed membership and a suspension. The [daily panel guide](docs/universe.md)
+covers date-by-symbol matrices, time cutoffs, snapshot verification and
+eligibility filters. The event-driven simulator keeps its existing alignment rules.
 
 ## Code map
 
@@ -135,6 +151,7 @@ src/quant_engine/
   event.py          Events and order-status notifications
   config.py         Validated configuration and UTC timestamps
   data.py           DataHandler and standard/HFT CSV adapters
+  universe/         Daily research panels and membership changes
   strategy.py       Strategy interface and fill/order callbacks
   strategies/       BuyAndHoldStrategy and MovingAverageCrossStrategy
   portfolio.py      Sizing, cash reservations, accounting, snapshots
@@ -215,7 +232,7 @@ that label, not separate exchange timestamps. A fill must satisfy
 `fill.timeindex > order.datetime`. Simulation time is independent of wall-clock time.
 
 1. Advance one bar on the shared timeline and emit `MARKET`.
-2. At the open, mark positions at opening prices and match earlier orders.
+2. Apply reported dividends and splits, mark at opening prices and match surviving orders.
 3. Queue and process each `FILL`, updating the account before matching the next order.
 4. At the close, mark positions at closing prices, calculate `SIGNAL` events,
    and turn them into pending `ORDER` events.
@@ -268,12 +285,42 @@ There is no forward filling: missing bars do not become artificial tradable data
 Metadata records pre-alignment and replay counts. Different calendars or
 frequencies can discard substantial data under intersection alignment.
 
+## Daily dividends and splits
+
+For stored daily prices, use the [format 2 export](docs/datasets.md#csv-snapshot-contract).
+Standard CSVs can also supply paired `div_cash` and `split_factor` columns
+(aliases `divCash` and `splitFactor`). Use UTC-midnight session labels and
+0 and 1 on ordinary days. Omitting both columns assumes no events.
+Intersection alignment fails if it would drop a reported event from the
+replay period, including warm-up.
+
+The simulator credits `shares_before * div_cash` before matching opening orders,
+then multiplies prior holdings by `split_factor`. A same-day buyer receives
+no dividend. A same-day seller keeps it. Cash becomes available on the event
+date because the input has no payment date. Taxes, delayed settlement and
+reinvestment are outside the model. Check the provider's per-share basis
+before using simultaneous dividends and splits.
+
+A split cancels that symbol's pending orders and releases their reservations.
+The strategy may submit a new order at the close. Full exits can sell an odd
+lot, but a fractional post-split share count stops replay. No cash-in-lieu
+price is assumed. Warm-up only affects history. Trading-period events appear
+in `result.corporate_actions` and, when present, `corporate_actions.csv`.
+
+For example, 100 shares at $100 become 200 shares at $49 after a factor of 2
+and a $2 dividend per prior share. The position is worth $9,800 and cash
+increases by $200, preserving the original $10,000 before trading costs.
+
+The daily return is `(close * split_factor + div_cash) / prior_close - 1`.
+`get_adjusted_closes(symbol, N)` scales earlier closes by
+`close / (close * split_factor + div_cash)` for each subsequent published
+event in the window. Raw bars and earlier account snapshots remain unchanged.
+
 ## Account and cost assumptions
 
-- Strategies, valuation, and matching use raw `open`/`close`, not adjusted closes.
-  `adj_close` is available for research but is not an execution price.
-  Splits, dividends, delistings, and foreign exchange are not accounted for.
-  Raw prices spanning corporate actions do not produce corporate-action-aware returns.
+- Matching and valuation always use raw OHLC. The built-in moving average
+  uses closes adjusted for events published so far. Provider `adj_close` remains
+  available to custom research. Delistings and foreign exchange are unsupported.
 - Each run has one strategy ID and may trade multiple equities. The account is
   long-only, unleveraged, and single-currency. `SHORT` signals are rejected.
 - Entry size is `floor(base_quantity * strength / lot_size) * lot_size`.
