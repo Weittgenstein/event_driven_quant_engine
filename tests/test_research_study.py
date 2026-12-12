@@ -36,3 +36,17 @@ def test_study_uses_only_training_for_selection(tmp_path):
     pd.testing.assert_frame_equal(study.correlations, changed.correlations)
     pd.testing.assert_frame_equal(study.summary.loc["train"], changed.summary.loc["train"])
     assert changed.summary.loc[("test", 1, "COPY"), "rank_ic_days"] == 0
+
+
+def test_report_has_all_blocks_and_replayable_tables(tmp_path):
+    from quant_engine.research import save_study
+    panel = synthetic_panel(tmp_path, periods=100)
+    values = FactorEngine(panel).compute(["REV_1", "MOM_252_21"])
+    study = run_study(panel, values, train_end=panel.sessions[49], validation_end=panel.sessions[74],
+                      horizons=(1, 5), groups=3, minimum=3)
+    path = save_study(study, tmp_path, source="demo <script>")
+    html = (path / "report.html").read_text()
+    assert 'id="test"' in html and 'id="validation"' in html and html.count("<details") == 6
+    assert "历史不足" in html and "&lt;script&gt;" in html and "<script>" not in html
+    pd.testing.assert_frame_equal(pd.read_parquet(path / "daily.parquet"), study.daily)
+    pd.testing.assert_frame_equal(pd.read_parquet(path / "labels.parquet"), study.labels.rename(columns=str))
