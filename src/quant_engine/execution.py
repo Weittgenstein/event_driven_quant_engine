@@ -58,6 +58,12 @@ class SimulatedExecutionHandler(ExecutionHandler):
         for order_id, order in list(self.pending_orders.items()):
             if order.datetime >= event.datetime:
                 continue
+            if hasattr(self.bars, "open_blocker"):
+                reason = self.bars.open_blocker(order.symbol, order.direction)
+                if reason:
+                    del self.pending_orders[order_id]
+                    yield OrderUpdate(order, "CANCELLED", event.datetime, reason)
+                    continue
             price = self.estimate_price(self.bars.get_latest_bar_value(order.symbol, "open"), order.direction)
             commission = self.calculate_commission(order.quantity)
             reason = self.portfolio.check_order(order, price, commission)

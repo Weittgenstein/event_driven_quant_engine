@@ -142,7 +142,7 @@ credentials, raw responses, snapshots, and database backups out of Git.
 Run `.venv/bin/python examples/research_panel.py` for a two-stock example
 with delayed membership and a suspension. The [daily panel guide](docs/universe.md)
 covers date-by-symbol matrices, time cutoffs, snapshot verification and
-eligibility filters. The event-driven simulator keeps its existing alignment rules.
+eligibility filters. See [daily union replay](docs/universe.md#daily-union-replay) for gaps.
 
 Run `.venv/bin/python examples/run_factors.py` to compute the five starter
 factors on synthetic data. For the [full 30-factor workflow](docs/factors.md#full-research-workflow)
@@ -305,6 +305,8 @@ The moving-average strategy also requires a complete `long_window`.
 
 Default `alignment="intersection"` retains timestamps present in every symbol.
 `alignment="strict"` requires identical input timelines after end-date filtering.
+`alignment="union"` preserves standard daily sessions with missing bars.
+See [valuation and cancellation rules](docs/universe.md#daily-union-replay).
 There is no forward filling: missing bars do not become artificial tradable data.
 Metadata records pre-alignment and replay counts. Different calendars or
 frequencies can discard substantial data under intersection alignment.
@@ -364,7 +366,7 @@ event in the window. Raw bars and earlier account snapshots remain unchanged.
   Fixed basis-point slippage raises buy prices and lowers sell prices.
 - Only market orders and full fills are supported. There is no order book,
   spread model, execution-latency model, volume participation limit, or partial fill.
-  Even zero-volume bars have no special liquidity restriction in matching.
+  Daily volume is unavailable at the open. Union replay blocks new orders at zero-volume closes.
 - `FillEvent` separates per-share `fill_price` from `quantity` and requires an
   explicit commission. Identical repeated fill IDs are ignored; conflicting
   duplicates, unknown orders, and partial fills raise errors.

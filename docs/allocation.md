@@ -106,5 +106,5 @@ Each requested symbol counts as one signal, including unchanged targets.
 Runs with targets include a `target_weight` column in `signals.csv` and use
 `TARGET` for the signal type. Compare these rows against orders, updates,
 fills and actual positions. Existing fixed-size signal runs retain their schema.
-The example uses only the current date's targets. The replay feed still
-requires aligned bars and cannot yet model suspension or delisting exits.
+The example uses only the current date's targets. For gaps use
+[daily union replay](universe.md#daily-union-replay).

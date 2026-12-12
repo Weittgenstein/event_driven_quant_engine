@@ -171,7 +171,8 @@ class Backtest:
             "data": self.data_handler.metadata,
             "counts": {"signals": self.signals, "orders": self.orders, "fills": self.fills},
             "semantics": {
-                "fill": "next common bar open plus adverse slippage",
+                "fill": ("next session open or cancellation, plus adverse slippage"
+                         if self.config.alignment == "union" else "next common bar open plus adverse slippage"),
                 "snapshot": "bar close after prior fills and new order submission",
                 "initial_row": "first trading bar timestamp minus one nanosecond; not a market observation",
                 "end": "cancel pending orders; value open positions at final close; no forced liquidation",

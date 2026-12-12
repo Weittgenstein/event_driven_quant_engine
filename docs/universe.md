@@ -87,5 +87,22 @@ accounting and common-timeline rules.
 
 This is an offline research API. Callers choose the cutoff and must not use
 future sessions or the full symbol inventory as historical features. Source
-revisions cannot be reconstructed from a single snapshot. The current engine
-does not yet execute a dynamically changing portfolio.
+revisions cannot be reconstructed from a single snapshot. Union replay
+preserves gaps as described below.
+
+## Daily union replay
+
+Use `BacktestConfig(directory, symbols, alignment="union")` for standard
+daily UTC-midnight bars. The default remains intersection. Union keeps
+every observed date. Supply `sessions=panel.sessions` to include even
+market-wide gaps. The calendar must cover the input bars through the end
+date. Start, end and warm-up apply to sessions, including gaps.
+
+Missing rows expose NaN prices, volume and returns. A gap breaks rolling
+price windows. Corporate actions only apply on observed rows. Unobserved
+holdings retain their last closing mark for valuation. This may overstate
+or understate equity. No trade can use that mark. A missing next open
+cancels the order and releases its reservation. A subsequent trading close
+requires a fresh instruction. At a missing or zero-volume close, the
+portfolio skips target changes and rejects fixed-size orders. Opening
+checks never inspect that session's full-day volume.

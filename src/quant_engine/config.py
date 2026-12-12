@@ -33,6 +33,7 @@ class BacktestConfig:
     alignment: str = "intersection"
     data_format: str = "standard"
     heartbeat: float = 0.0
+    sessions: tuple[pd.Timestamp, ...] | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "csv_dir", Path(self.csv_dir).resolve())
@@ -72,8 +73,18 @@ class BacktestConfig:
                 raise ValueError(f"invalid {name}")
         if self.base_quantity < self.lot_size:
             raise ValueError("base_quantity must be at least lot_size")
-        if self.alignment not in {"intersection", "strict"}:
-            raise ValueError("alignment must be intersection or strict; no stale-price padding")
+        if self.alignment not in {"intersection", "strict", "union"}:
+            raise ValueError("alignment must be intersection, strict or union")
+        if self.alignment == "union" and self.data_format != "standard":
+            raise ValueError("union requires standard daily bars")
+        if self.sessions is not None:
+            if self.alignment != "union":
+                raise ValueError("Explicit sessions require union alignment")
+            days = pd.DatetimeIndex([utc_timestamp(t) for t in self.sessions])
+            if (days.empty or days.has_duplicates or not days.is_monotonic_increasing
+                    or not days.equals(days.normalize())):
+                raise ValueError("Expected strictly increasing UTC-midnight sessions")
+            object.__setattr__(self, "sessions", tuple(days))
         if self.data_format not in {"standard", "hft"}:
             raise ValueError("data_format must be standard or hft")
 
@@ -83,5 +94,7 @@ class BacktestConfig:
         for name in ("start_date", "end_date"):
             if result[name] is not None:
                 result[name] = result[name].isoformat()
+        if self.sessions is not None:
+            result["sessions"] = [t.isoformat() for t in self.sessions]
         return result
 

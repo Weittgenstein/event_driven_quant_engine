@@ -72,6 +72,9 @@ class Portfolio:
 
     def mark_to_market(self, field="close"):
         for symbol in self.symbol_list:
+            if self.config.alignment == "union" and symbol not in self.bars.observed:
+                # Retain the last valuation only. Execution reads the raw open.
+                continue
             self._marks[symbol] = self.bars.get_latest_bar_value(symbol, field)
         self._revalue()
 
@@ -173,6 +176,11 @@ class Portfolio:
         order = self.generate_naive_order(event)
         if order is None:
             return
+        if hasattr(self.bars, "close_blocker"):
+            reason = self.bars.close_blocker(order.symbol, order.direction)
+            if reason:
+                self._record_update(OrderUpdate(order, "REJECTED", event.datetime, reason))
+                return
         price = self.execution_handler.estimate_price(self._marks[order.symbol], order.direction)
         fee = self.execution_handler.calculate_commission(order.quantity)
         reason = "short signals are not supported in cash-only v1" if event.signal_type == "SHORT" else self.check_order(order, price, fee)
@@ -185,6 +193,12 @@ class Portfolio:
         if event.datetime != self.bars.current_datetime:
             raise ValueError("target timestamp must equal current simulated bar")
         pending = {r["symbol"] for r in self._orders.values() if r["status"] == "SUBMITTED"}
+        if self.config.alignment == "union":
+            for symbol, weight in event.targets:
+                if symbol in self.current_positions:
+                    direction = "BUY" if weight * self.current_holdings["total"] > self.current_holdings[symbol] else "SELL"
+                    if self.bars.close_blocker(symbol, direction):
+                        pending.add(symbol)
         available = self.current_holdings["cash"] - self.reserved_cash
         trades = plan_target_orders(
             dict(event.targets), positions=self.current_positions, marks=self._marks,

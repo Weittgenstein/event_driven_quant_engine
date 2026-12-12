@@ -116,10 +116,22 @@ class HistoricCSVDataHandler(DataHandler):
     def _open_convert_csv_files(self):
         frames = {s: self._read_symbol(s) for s in self.symbol_list}
         timeline = frames[self.symbol_list[0]].index
-        for frame in list(frames.values())[1:]:
-            if self.config.alignment == "strict" and not timeline.equals(frame.index):
-                raise ValueError("strict alignment requires identical timestamps")
-            timeline = timeline.intersection(frame.index)
+        if self.config.alignment == "union":
+            for frame in frames.values():
+                if not frame.index.equals(frame.index.normalize()):
+                    raise ValueError("union requires daily UTC-midnight labels")
+                timeline = timeline.union(frame.index)
+            if self.config.sessions is not None:
+                calendar = pd.DatetimeIndex(self.config.sessions, name="datetime")
+                if len(timeline.difference(calendar)):
+                    raise ValueError("Bar outside supplied sessions")
+                end = self.config.end_date
+                timeline = calendar if end is None else calendar[calendar <= end]
+        else:
+            for frame in list(frames.values())[1:]:
+                if self.config.alignment == "strict" and not timeline.equals(frame.index):
+                    raise ValueError("strict alignment requires identical timestamps")
+                timeline = timeline.intersection(frame.index)
         timeline = timeline.sort_values()
         if self.config.start_date is None:
             first = self.config.warmup_bars
@@ -128,7 +140,7 @@ class HistoricCSVDataHandler(DataHandler):
         if first >= len(timeline):
             raise ValueError("no trading bars in requested date range")
         if first < self.config.warmup_bars:
-            raise ValueError("not enough common bars before start_date for warmup")
+            raise ValueError("not enough bars before start_date for warmup")
         self.first_trading_datetime = timeline[first]
         replay_timeline = timeline[max(0, first - self.config.warmup_bars):]
         self._trading_times = timeline[first:]
@@ -146,7 +158,7 @@ class HistoricCSVDataHandler(DataHandler):
             else:
                 aligned["returns"] = aligned["close"].pct_change(fill_method=None)
             self.symbol_data[symbol] = aligned.iterrows()
-            self.metadata["sources"][symbol]["rows_in_replay"] = len(aligned)
+            self.metadata["sources"][symbol]["rows_in_replay"] = int(aligned.close.count())
         self.metadata.update({
             "warmup_bars": self.config.warmup_bars,
             "trading_bars": len(self._trading_times),
@@ -163,10 +175,14 @@ class HistoricCSVDataHandler(DataHandler):
             self.continue_backtest = False
             return False
         self.current_actions = {}
+        self.observed = set()
         for symbol in self.symbol_list:
             bar = next(self.symbol_data[symbol])
             self.latest_symbol_data[symbol].append(bar)
             row = bar[1]
+            if pd.isna(row.close):
+                continue
+            self.observed.add(symbol)
             if "div_cash" in row and (row.div_cash or row.split_factor != 1):
                 self.current_actions[symbol] = (row.div_cash, row.split_factor)
         self.bar_index += 1
@@ -174,6 +190,16 @@ class HistoricCSVDataHandler(DataHandler):
         self.trading_enabled = stamp >= self.first_trading_datetime
         self.events.put(MarketEvent(stamp))
         return True
+
+    def open_blocker(self, symbol, direction):
+        return "" if symbol in self.observed else "missing opening bar"
+
+    def close_blocker(self, symbol, direction):
+        if symbol not in self.observed:
+            return "missing closing bar"
+        if self.config.alignment == "union" and self.latest_symbol_data[symbol][-1][1].volume == 0:
+            return "zero volume at close"
+        return ""
 
     def get_latest_bars(self, symbol, N=1):
         if type(N) is not int or N <= 0:
@@ -201,6 +227,8 @@ class HistoricCSVDataHandler(DataHandler):
             scale = 1.0
             for i in range(len(bars) - 1, 0, -1):
                 row = bars[i][1]
+                if pd.isna(row.close):
+                    continue
                 scale /= float(row.split_factor) + float(row.div_cash) / float(row.close)
                 prices[i - 1] *= scale
         return prices
