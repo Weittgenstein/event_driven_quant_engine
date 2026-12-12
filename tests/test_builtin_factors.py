@@ -86,3 +86,43 @@ def test_momentum_rank_excludes_ineligible_before_ranking(make_config):
     assert ranked.iloc[20].tolist() == pytest.approx([1/3, 1, 2/3])
     assert ranked.iloc[21].dropna().to_dict() == {"AAA": 0.5, "CCC": 1}
     engine.check_prefix(["MOM_RANK_20"], as_of="2024-01-21")
+
+
+def test_full_catalog_windows_and_reference_values(make_config):
+    prices = 100 + np.arange(270) % 17
+    engine = make_engine(make_config, prices)
+    catalog = engine.registry.catalog()
+    assert len(catalog) == 30 and all(f["description"] for f in catalog)
+    output = engine.compute([f["name"] for f in catalog])
+    for item in catalog:
+        assert output[item["name"]].first_valid_index() == output.index[item["lookback"] - 1]
+    last = output.iloc[-1]
+    assert last.MOM_252_21 == pytest.approx(prices[-22] / prices[-253] - 1)
+    for n in (1, 5, 10):
+        assert last[f"REV_{n}"] == pytest.approx(1 - prices[-1] / prices[-n-1])
+    for n in (20, 60):
+        p = prices[-n-1:]
+        r = np.diff(p) / p[:-1]
+        reference = dict(
+            DOWNSIDE=np.sqrt(np.mean(np.minimum(r, 0)**2)), RANGE=np.mean(2 / p[1:]),
+            DOLLAR_VOL=p[1:].mean() * 10000, REL_VOLUME=1, MAX_RET=r.max(),
+            PV_CORR=np.corrcoef(r, np.diff(np.log(p)))[0, 1],
+            TREND=np.average(r, weights=np.arange(1, n+1)), UP_FREQ=np.mean(r > 0),
+            INTRADAY=0, OVERNIGHT=r.mean(),
+        )
+        for name, expected in reference.items():
+            assert last[f"{name}_{n}"] == pytest.approx(expected)
+
+
+def test_split_normalizes_volume_and_overnight(make_config):
+    config = make_config(opens=[100]*10 + [49]*11)
+    path = config.csv_dir / "AAPL.csv"
+    bars = pd.read_csv(path)
+    bars["div_cash"], bars["split_factor"] = 0, 1
+    bars.loc[10, ["div_cash", "split_factor"]] = [2, 2]
+    bars.loc[10:, "volume"] *= 2
+    bars.to_csv(path, index=False)
+    engine = FactorEngine(MarketPanel.from_csv(config.csv_dir, config.symbol_list))
+    values = engine.compute(["OVERNIGHT_20", "REL_VOLUME_20", "PV_CORR_20"]).iloc[-1]
+    assert values.OVERNIGHT_20 == 0 and values.REL_VOLUME_20 == 1
+    assert np.isnan(values.PV_CORR_20)
