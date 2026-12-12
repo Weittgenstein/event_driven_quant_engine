@@ -1,0 +1,65 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant_engine.factors import Factor, FactorEngine
+from quant_engine.universe import MarketPanel
+
+NAMES = ["MOM_20", "MOM_60", "REV_5", "VOL_20", "ILLIQ_20"]
+
+
+def make_engine(make_config, prices, *, drop=None, zero=None, actions=False):
+    config = make_config(opens=prices)
+    path = config.csv_dir / "AAPL.csv"
+    bars = pd.read_csv(path)
+    if drop is not None:
+        bars = bars.drop(index=drop)
+    if zero is not None:
+        bars.loc[zero, "volume"] = 0
+    if actions:
+        bars["div_cash"] = 0
+        bars["split_factor"] = 1
+        bars.loc[10, ["div_cash", "split_factor"]] = [2, 2]
+    bars.to_csv(path, index=False)
+    return FactorEngine(MarketPanel.from_csv(config.csv_dir, config.symbol_list,
+                        sessions=pd.date_range("2024-01-01", periods=len(prices))))
+
+
+def test_reference_formulas_and_lookbacks(make_config):
+    prices = np.arange(100, 161)
+    engine = make_engine(make_config, prices)
+    output = engine.compute(NAMES)
+    assert output.columns.tolist() == NAMES
+    assert [output[name].isna().sum() for name in NAMES] == [20, 60, 5, 20, 20]
+    returns = np.diff(prices[-21:]) / prices[-21:-1]
+    assert output.iloc[-1].tolist() == pytest.approx([
+        160/140 - 1, 160/100 - 1, -(160/155 - 1), np.std(returns, ddof=1),
+        np.mean(abs(returns) * 1_000_000 / (prices[-20:] * 10_000)),
+    ])
+    engine.check_prefix(NAMES, as_of="2024-02-01")
+
+
+def test_split_dividend_continuity(make_config):
+    engine = make_engine(make_config, [100] * 10 + [49] * 51, actions=True)
+    result = engine.compute(NAMES)
+    assert result.iloc[-1].tolist() == pytest.approx([0] * 5)
+    assert result["MOM_20"].iloc[20] == pytest.approx(0)
+
+
+def test_missing_session_and_zero_volume(make_config):
+    engine = make_engine(make_config, list(range(100, 135)), drop=3, zero=8)
+    out = engine.compute(NAMES, eligible_only=False)
+    assert out.iloc[3].isna().all()
+    assert pd.isna(out.MOM_20.iloc[23]) and pd.notna(out.MOM_20.iloc[24])
+    assert pd.isna(out.ILLIQ_20.iloc[27]) and pd.notna(out.ILLIQ_20.iloc[28])
+    assert not np.isinf(out.to_numpy()).any()
+    assert len(engine.compute(NAMES)) == 33
+
+
+def test_prefix_detects_forward_shift_and_rejects_last_date(make_config):
+    engine = make_engine(make_config, [10, 12, 15])
+    engine.registry.register(Factor("LEAK", ("close",), 1, lambda x: x["close"].shift(-1)))
+    with pytest.raises(ValueError, match="LEAK: later data changed AAPL on 2024-01-02"):
+        engine.check_prefix(["LEAK"], as_of="2024-01-02")
+    with pytest.raises(ValueError, match="later session"):
+        engine.check_prefix(["REV_5"], as_of="2024-01-03")

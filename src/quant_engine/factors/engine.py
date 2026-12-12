@@ -4,13 +4,13 @@ import numpy as np
 import pandas as pd
 from pandas.api.types import is_float_dtype, is_integer_dtype
 
-from .registry import FactorRegistry
+from .builtin import default_registry
 
 
 class FactorEngine:
     def __init__(self, panel, registry=None):
         self.panel = panel
-        self.registry = FactorRegistry() if registry is None else registry
+        self.registry = default_registry() if registry is None else registry
 
     def compute(self, names, *, as_of=None, eligible_only=True):
         """Return a (datetime, symbol) table with one numeric column per factor."""
@@ -54,3 +54,16 @@ class FactorEngine:
             result = result.loc[field("eligible").to_numpy().reshape(-1)]
         result.attrs["factors"] = [factor.metadata() for factor in factors]
         return result
+
+    def check_prefix(self, names, *, as_of):
+        """Compare a historical prefix before and after revealing later data."""
+        names = tuple(names) if not isinstance(names, str) else names
+        early = self.compute(names, as_of=as_of, eligible_only=False)
+        if early.index.get_level_values("datetime")[-1] >= self.panel.sessions[-1]:
+            raise ValueError("Choose a cutoff with at least one later session")
+        full = self.compute(names, eligible_only=False).loc[early.index]
+        for name in names:
+            matches = np.isclose(early[name], full[name], rtol=1e-10, atol=1e-12, equal_nan=True)
+            if not matches.all():
+                day, symbol = early.index[~matches][0]
+                raise ValueError(f"{name}: later data changed {symbol} on {day.date()}")

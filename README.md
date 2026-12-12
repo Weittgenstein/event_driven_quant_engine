@@ -144,6 +144,10 @@ with delayed membership and a suspension. The [daily panel guide](docs/universe.
 covers date-by-symbol matrices, time cutoffs, snapshot verification and
 eligibility filters. The event-driven simulator keeps its existing alignment rules.
 
+Run `.venv/bin/python examples/run_factors.py` to compute the five starter
+factors on synthetic data. The [factor guide](docs/factors.md) explains how
+to register a new formula and test it for dependence on future data.
+
 ## Code map
 
 ```text
@@ -152,6 +156,7 @@ src/quant_engine/
   config.py         Validated configuration and UTC timestamps
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
+  factors/          Factor registry, vectorized computation and starter formulas
   strategy.py       Strategy interface and fill/order callbacks
   strategies/       BuyAndHoldStrategy and MovingAverageCrossStrategy
   portfolio.py      Sizing, cash reservations, accounting, snapshots

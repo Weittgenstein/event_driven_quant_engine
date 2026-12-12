@@ -35,6 +35,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Offline data preparation with database-free replay.
 - Phase 5A [daily research panels](universe.md) with dated membership and
   suspension changes, observed history and close-time eligibility filters.
+- Phase 5B [factor engine](factors.md) with versioned definitions, an in-memory
+  registry, five starter factors and a historical prefix comparison.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -65,7 +67,7 @@ pandas 3.0.6) passed 96 tests; 10 PostgreSQL integration tests were skipped beca
 no isolated test database was configured. The CLI buy-and-hold DEMO returned
 100,798.70 final equity and 1.30 commission.
 
-On 2026-12-12 the WSL checkout passed 156 tests including isolated PostgreSQL
+On 2026-12-12 the WSL checkout passed 174 tests including isolated PostgreSQL
 integration tests. The [AAPL reconciliation](tiingo.md#august-2020-aapl-reconciliation)
 used public offline data. Live Tiingo downloads remain unverified after migration.
 
@@ -73,7 +75,7 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 
 | Phase | Focus |
 | --- | --- |
-| 5B–5G | Factor definitions, registry, calculation engine, operators, price and volume factors, preprocessing, caching, versioning and leakage tests |
+| 5C–5G | Reusable operators, expanded price and volume factors, preprocessing, caching, persistent versions and systematic leakage tests |
 | 6 | Forward labels, IC, quantile returns, stability, train/validation/test boundaries and out-of-sample evaluation |
 | 7 | Multi-factor scoring, target weights and rebalancing with changing tradability in replay |
 | 8 | Linear and tree models, rolling training, walk-forward prediction and model persistence |
