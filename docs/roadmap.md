@@ -45,6 +45,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 6 [factor evaluation](research.md) with forward returns, purged splits,
   daily IC and Rank IC, quantile spreads, horizon comparisons, stability,
   turnover, training-only redundancy screening and offline reports.
+- Phase 7A [multi-factor scoring](allocation.md) with signed weights,
+  daily scaling and minimum factor coverage.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -83,7 +85,7 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 
 | Phase | Focus |
 | --- | --- |
-| 7 | Multi-factor scoring, target weights and rebalancing with changing tradability in replay |
+| 7B–7G | Target weights and rebalancing with changing tradability in replay |
 | 8 | Linear and tree models, rolling training, walk-forward prediction and model persistence |
 | 9 | Point-in-time fundamentals and financial statement factors |
 | 10 | Risk exposures, covariance estimation, constraints and portfolio optimization |
