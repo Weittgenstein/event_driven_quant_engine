@@ -196,7 +196,8 @@ class Portfolio:
         if self.config.alignment == "union":
             for symbol, weight in event.targets:
                 if symbol in self.current_positions:
-                    direction = "BUY" if weight * self.current_holdings["total"] > self.current_holdings[symbol] else "SELL"
+                    target = weight * self.current_holdings["total"]
+                    direction = "BUY" if target > self.current_holdings[symbol] else "SELL"
                     if self.bars.close_blocker(symbol, direction):
                         pending.add(symbol)
         available = self.current_holdings["cash"] - self.reserved_cash

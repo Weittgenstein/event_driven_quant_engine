@@ -68,6 +68,10 @@ Implement the six abstract `DataHandler` methods and provide context used by
 Each successful `update_bars()` emits exactly one `MarketEvent` and returns
 `True`; exhaustion returns `False`. Timestamps must increase strictly, and every
 symbol must represent the same timestamp in a replay step.
+Union adapters must expose the observed symbol set as `observed` and implement
+`open_blocker(symbol, direction)` and `close_blocker(symbol, direction)`. Return
+an empty string when allowed or a reason to block. Opening checks may use
+only information available at the open. See [union replay](universe.md#daily-union-replay).
 
 Daily feeds with events publish `current_actions` on each bar as a mapping
 from symbol to a decimal pair of cash per prior share and split factor.

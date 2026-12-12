@@ -194,6 +194,7 @@ class Backtest:
             metrics, metadata,
             pd.DataFrame(self._action_records, columns=["datetime", "symbol", "shares_before",
                          "shares_after", "div_cash", "split_factor", "cash_credit"]),
+            session_status=pd.DataFrame(getattr(self.data_handler, "session_records", [])),
         )
 
     def simulate_trading(self):

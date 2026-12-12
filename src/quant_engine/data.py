@@ -143,6 +143,15 @@ class HistoricCSVDataHandler(DataHandler):
             raise ValueError("not enough bars before start_date for warmup")
         self.first_trading_datetime = timeline[first]
         replay_timeline = timeline[max(0, first - self.config.warmup_bars):]
+        if self.config.alignment == "union":
+            from .universe.membership import universe_masks
+
+            observed = pd.DataFrame({s: timeline.isin(f.index) for s, f in frames.items()},
+                                    index=timeline)
+            changes = self.config.universe_changes
+            self._open_masks = universe_masks(observed, changes, at_open=True)
+            self._close_masks = universe_masks(observed, changes)
+            self.session_records = []
         self._trading_times = timeline[first:]
         self._timeline = iter(replay_timeline)
         self.symbol_data = {}
@@ -188,13 +197,50 @@ class HistoricCSVDataHandler(DataHandler):
         self.bar_index += 1
         self.current_datetime = stamp
         self.trading_enabled = stamp >= self.first_trading_datetime
+        if self.config.alignment == "union":
+            self._open_state = self._states_at(self._open_masks, stamp)
+            self._close_state = self._states_at(self._close_masks, stamp)
+            if self.trading_enabled:
+                for symbol in self.symbol_list:
+                    member, suspended, delisted = self._close_state[symbol]
+                    self.session_records.append(dict(
+                        datetime=stamp, symbol=symbol, observed=symbol in self.observed,
+                        member=member, suspended=suspended, delisted=delisted,
+                        open_buy_block=self.open_blocker(symbol, "BUY"),
+                        open_sell_block=self.open_blocker(symbol, "SELL"),
+                        close_buy_block=self.close_blocker(symbol, "BUY"),
+                        close_sell_block=self.close_blocker(symbol, "SELL"),
+                    ))
         self.events.put(MarketEvent(stamp))
         return True
 
+    def _states_at(self, masks, stamp):
+        rows = (mask.loc[stamp].tolist() for mask in masks)
+        return dict(zip(self.symbol_list, zip(*rows)))
+
+    @staticmethod
+    def _state_blocker(state, direction):
+        member, suspended, delisted = state
+        if delisted:
+            return "delisted"
+        if suspended:
+            return "suspended"
+        if direction == "BUY" and not member:
+            return "outside universe"
+        return ""
+
     def open_blocker(self, symbol, direction):
+        if self.config.alignment == "union":
+            reason = self._state_blocker(self._open_state[symbol], direction)
+            if reason:
+                return reason
         return "" if symbol in self.observed else "missing opening bar"
 
     def close_blocker(self, symbol, direction):
+        if self.config.alignment == "union":
+            reason = self._state_blocker(self._close_state[symbol], direction)
+            if reason:
+                return reason
         if symbol not in self.observed:
             return "missing closing bar"
         if self.config.alignment == "union" and self.latest_symbol_data[symbol][-1][1].volume == 0:

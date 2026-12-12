@@ -28,6 +28,7 @@ class BacktestResult:
     metrics: dict
     metadata: dict
     corporate_actions: pd.DataFrame = field(default_factory=pd.DataFrame)
+    session_status: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def save(self, output_dir) -> Path:
         # Validate metadata before creating any output files.
@@ -40,6 +41,8 @@ class BacktestResult:
             getattr(self, name).to_csv(destination / f"{name}.csv", index=name in {"equity", "positions"})
         if not self.corporate_actions.empty:
             self.corporate_actions.to_csv(destination / "corporate_actions.csv", index=False)
+        if not self.session_status.empty:
+            self.session_status.to_csv(destination / "session_status.csv", index=False)
         (destination / "summary.json").write_text(payload + "\n", encoding="utf-8")
         return destination
 

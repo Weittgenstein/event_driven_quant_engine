@@ -98,11 +98,11 @@ class MarketPanel:
 
         close = fields["close"]
         observed = close.notna()
-        member, suspended = universe_masks(observed, changes)
-        tradable = observed & (fields["volume"] > 0) & ~suspended
+        member, suspended, delisted = universe_masks(observed, changes)
+        tradable = observed & (fields["volume"] > 0) & ~suspended & ~delisted
         history_ready = observed.rolling(min_history).sum().eq(min_history)
         fields.update(
-            observed=observed, member=member, suspended=suspended, tradable=tradable,
+            observed=observed, member=member, suspended=suspended, delisted=delisted, tradable=tradable,
             history_ready=history_ready, eligible=member & tradable & history_ready,
             returns=(close * fields["split_factor"] + fields["div_cash"]) / close.shift() - 1,
         )

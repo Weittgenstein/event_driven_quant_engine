@@ -51,6 +51,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   pending-order checks, lot rounding and estimated transaction costs.
 - Phase 7D [target execution](allocation.md#executing-a-batch) with additions,
   reductions, sell-first matching and opening cash checks.
+- Phase 7E [daily union replay](universe.md#daily-union-replay) with explicit calendars,
+  dated membership, suspension and delisting controls, and a session audit.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
@@ -89,7 +91,7 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 
 | Phase | Focus |
 | --- | --- |
-| 7E–7G | Dynamic replay, periodic rebalancing, turnover limits and benchmark comparison |
+| 7F–7G | Periodic rebalancing, turnover limits and benchmark comparison |
 | 8 | Linear and tree models, rolling training, walk-forward prediction and model persistence |
 | 9 | Point-in-time fundamentals and financial statement factors |
 | 10 | Risk exposures, covariance estimation, constraints and portfolio optimization |
@@ -98,7 +100,7 @@ used public offline data. Live Tiingo downloads remain unverified after migratio
 | 13 | Paper trading, execution reconciliation, monitoring and live infrastructure |
 
 Further data work includes historical membership sources, ticker changes,
-delistings, payment dates, fractional share settlement, controlled revisions,
+delisting settlements, payment dates, fractional share settlement, controlled revisions,
 venue-specific calendars, additional providers and scheduled downloads.
 Execution work includes partial fills, limit orders, user cancellation, volume
 limits and spread models.

@@ -164,6 +164,7 @@ Run `.venv/bin/python examples/build_portfolio.py` for [multi-factor scoring
 and Top-K portfolio targets](docs/allocation.md) on synthetic prices.
 Run `.venv/bin/python examples/replay_targets.py` to execute daily targets
 on aligned synthetic bars with slippage and commission.
+Add `--dynamic` to replay a [suspension and constituent exit](docs/universe.md#membership-suspensions-and-delisting).
 
 ## Code map
 
@@ -346,7 +347,7 @@ event in the window. Raw bars and earlier account snapshots remain unchanged.
 
 - Matching and valuation always use raw OHLC. The built-in moving average
   uses closes adjusted for events published so far. Provider `adj_close` remains
-  available to custom research. Delistings and foreign exchange are unsupported.
+  available to custom research. Delisting settlement and foreign exchange are unsupported.
 - Each run has one strategy ID and may trade multiple equities. The account is
   long-only, unleveraged, and single-currency. `SHORT` signals are rejected.
 - For `LONG`, entry size is `floor(base_quantity * strength / lot_size) * lot_size`.

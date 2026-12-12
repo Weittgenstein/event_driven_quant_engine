@@ -3,8 +3,12 @@
 from dataclasses import asdict, dataclass
 from math import isfinite
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pandas as pd
+
+if TYPE_CHECKING:
+    from .universe import UniverseChange
 
 
 def utc_timestamp(value) -> pd.Timestamp:
@@ -34,6 +38,7 @@ class BacktestConfig:
     data_format: str = "standard"
     heartbeat: float = 0.0
     sessions: tuple[pd.Timestamp, ...] | None = None
+    universe_changes: tuple["UniverseChange", ...] | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "csv_dir", Path(self.csv_dir).resolve())
@@ -77,6 +82,13 @@ class BacktestConfig:
             raise ValueError("alignment must be intersection, strict or union")
         if self.alignment == "union" and self.data_format != "standard":
             raise ValueError("union requires standard daily bars")
+        if self.universe_changes is not None:
+            from .universe import UniverseChange
+
+            changes = tuple(self.universe_changes)
+            if self.alignment != "union" or not all(isinstance(c, UniverseChange) for c in changes):
+                raise ValueError("Expected UniverseChange entries with union alignment")
+            object.__setattr__(self, "universe_changes", changes)
         if self.sessions is not None:
             if self.alignment != "union":
                 raise ValueError("Explicit sessions require union alignment")
@@ -96,5 +108,8 @@ class BacktestConfig:
                 result[name] = result[name].isoformat()
         if self.sessions is not None:
             result["sessions"] = [t.isoformat() for t in self.sessions]
+        for change in result["universe_changes"] or ():
+            for key in ("effective", "known_on"):
+                change[key] = change[key].isoformat()
         return result
 

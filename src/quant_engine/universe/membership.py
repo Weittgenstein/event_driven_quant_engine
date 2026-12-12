@@ -23,22 +23,26 @@ class UniverseChange:
     known_on: pd.Timestamp
     member: bool | None = None
     suspended: bool | None = None
+    delisted: bool | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "effective", session_label(self.effective))
         object.__setattr__(self, "known_on", session_label(self.known_on))
-        if self.member is None and self.suspended is None:
-            raise ValueError("A change requires member or suspended")
+        if self.delisted is not None and self.delisted is not True:
+            raise ValueError("Delisting is terminal; use delisted=True")
+        if self.member is None and self.suspended is None and self.delisted is None:
+            raise ValueError("A change requires member, suspended or delisted")
         for value in (self.member, self.suspended):
             if value is not None and type(value) is not bool:
                 raise ValueError("Universe states must be booleans")
 
 
-def universe_masks(observed, changes):
+def universe_masks(observed, changes, *, at_open=False):
     """With no supplied history, eligibility begins at the first observed bar."""
     suspended = pd.DataFrame(False, index=observed.index, columns=observed.columns)
+    delisted = suspended.copy()
     if changes is None:
-        return observed.cummax(), suspended
+        return observed.cummax(), suspended, delisted
     member = suspended.copy()
     seen = set()
     # Later effective dates take priority. Late reports of older states cannot
@@ -46,8 +50,10 @@ def universe_masks(observed, changes):
     for change in sorted(changes, key=lambda c: c.effective):
         if change.symbol not in observed.columns:
             raise ValueError(f"Unknown universe symbol: {change.symbol}")
-        first = max(change.effective, change.known_on)
-        for name, mask in (("member", member), ("suspended", suspended)):
+        # A close-time announcement cannot affect that same session's open.
+        known = change.known_on + pd.Timedelta(days=int(at_open))
+        first = max(change.effective, known)
+        for name, mask in (("member", member), ("suspended", suspended), ("delisted", delisted)):
             state = getattr(change, name)
             if state is None:
                 continue
@@ -56,4 +62,4 @@ def universe_masks(observed, changes):
                 raise ValueError(f"Duplicate {name} change for {change.symbol}")
             seen.add(key)
             mask.loc[first:, change.symbol] = state
-    return member, suspended
+    return member & ~delisted, suspended, delisted
