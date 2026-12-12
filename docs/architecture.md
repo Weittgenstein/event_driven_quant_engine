@@ -19,6 +19,12 @@ each account. A comparison creates independent accounts on matched dates.
 | Targets → fills | [Backtest](../src/quant_engine/backtest.py), [execution](../src/quant_engine/execution.py) | An omitted symbol requests no action. Zero requests an exit. A close decision can fill only at a later open. |
 | Ledger → evidence | [Account checks](../src/quant_engine/comparison/audit.py), [risk attribution](../src/quant_engine/risk/study.py) | Reconcile positions, cash and P&L against source bars and transactions. Keep target and realized risk distinct. |
 
+[Market and economic data](real_data.md) enter research through dated facts.
+Keep stable security IDs separate from provider tickers. Join financial statements
+and share counts to raw prices on compatible split bases. Macro observation dates,
+release instants, provider availability and local receipt have different meanings.
+Provider requests and archive reads stay outside the simulation loop.
+
 ## Target design
 
 Everything below describes planned interfaces and research directions. Keep existing

@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 10** · **Next work: Phase 10.5I** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 10.5** · **Next work: Phase 11** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -14,49 +14,23 @@ by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5
 
 ## Next milestone
 
-### Phase 10.5A — Tiingo verification (completed, see [report guide](real_data.md))
+### Phase 11 — Econometrics
 
-**Build a repeatable CLI verification report** that connects
-ingestion, PostgreSQL storage, snapshot export and daily replay. The existing
-[PostgreSQL tests](../tests/test_datasets_postgres.py) already exercise synthetic
-round trips, duplicate ingestion, action handling and resume behavior. Reuse those
-checks and the AAPL verifier. The new work is to expose consistent evidence across
-a synthetic fixture, an archived sample and a small authorized provider run.
-An unverified live check stays open.
+Start with regression diagnostics on a known data-generating process. Compare
+coefficients and uncertainty against a reference, exercise rank deficiency and
+overlapping horizons, then extend robust covariance and panel estimation.
+Keep point-in-time alignment and out-of-sample partitions intact.
 
-1. Review [ingestion](../src/quant_engine/datasets/tiingo_pipeline.py),
-   [incremental updates](../src/quant_engine/datasets/update.py),
-   [snapshot export](../src/quant_engine/datasets/export.py) and the existing
-   [AAPL reconciliation](tiingo.md#august-2020-aapl-reconciliation). Extend existing
-   commands and tests where coverage is missing.
-2. Include a dividend, a split and a missing session. Check archive and snapshot hashes,
-   raw prices, event dates, expected sessions, positions, cash and closing equity.
-   Repeated ingestion must leave stored history unchanged. A conflicting historical
-   price must reject the batch. Never turn a gap into a fill.
-3. Record source, requested interval, returned exchange, coverage, event counts,
-   reconciliation errors and verification mode. Redact tokens and connection details.
-   Document the smallest reproducible CLI invocation and any unresolved mismatch.
-4. Before a provider request, check credentials, permitted usage and request budget.
-   Use [dry-run planning](tiingo.md#incremental-updates) where applicable. Keep
-   original responses, snapshots and generated reports local. Do not use the
-   research database for tests.
+## Phase 10.5 — Real market and economic data (implemented)
 
-Start with the existing tests from the repository root.
-
-```bash
-.venv/bin/python -m pytest -q tests/test_tiingo.py tests/test_update.py \
-    tests/test_data_quality.py tests/test_verify_aapl.py tests/test_corporate_actions.py
-```
-
-### Phase 10.5 — Real market and economic data
-
-Work in small increments. Keep source adapters separate from simulation. Every
-series must identify the observation period, publication time, historical availability,
-revision and source. Preserve unknown values and record coverage gaps.
+See the [reproduction guide](real_data.md) for archives, timing conventions and
+measured results. Tiingo, SEC and FRED were checked online on bounded samples.
+Historical membership, exit proceeds, dated industry classifications and
+pre-announcement consensus remain user-supplied. Their tests use synthetic histories.
 
 | Step | Deliverable | Acceptance check |
 | --- | --- | --- |
-| 10.5A | Tiingo verification above | Distinguish synthetic, archived and live checks. Reconcile a replay end to end. |
+| 10.5A | Tiingo verification CLI | Distinguish synthetic, archived and live checks. Reconcile a replay end to end. |
 | 10.5B | Dated constituents, security identities, ticker changes and delistings | Reconstruct a past universe including exits. Distinguish unknown proceeds from a zero payout. |
 | 10.5C | SEC EDGAR filings and XBRL normalization | Retain accession, units, fiscal periods and amendments. Reconcile single quarters with reported totals using only then-known versions. |
 | 10.5D | Shares outstanding, market cap, valuation and dated industry membership | Reconcile split bases. Future classifications and revised shares must leave earlier exposures unchanged. |
@@ -180,6 +154,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 10 [portfolio risk and optimization](risk.md) with trailing covariance,
   exposure analysis, minimum variance, risk parity, mean-variance optimization,
   joint constraints, matched replays and realized risk attribution.
+- Phase 10.5 [market and economic data](real_data.md) with archived provider responses,
+  dated security and macro facts, Treasury inputs, event surprises and a measured replay.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

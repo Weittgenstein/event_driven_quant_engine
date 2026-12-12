@@ -103,3 +103,31 @@ six_year = curve.yield_decimal(72)
   只在数据可得后的首个收盘展示。没有精确公告时刻不能计 surprise，真实历史预期需要外部授权样本。
 - 2026-12-13 在线获取并回放 2023 年一季度 GDP 的四个版本，另核对 2023-05-01 的
   DGS2 和 DGS10 归档节点。经济事件及预期仅用合成样本验证。
+
+## I · 本地研究和规模诊断
+
+对同一时段的美股快照离线运行。使用上文归档的 SEC 和 GDP 目录可额外复现 AAPL
+FY2023 与 2023 年一季度 GDP 的限定研究。不传这两个参数时可处理其他美股快照。
+若需重建样本，先按 [Tiingo 指南](tiingo.md#incremental-updates) 在隔离库规划并核对额度。
+下列第二条命令会联网，已有数据可跳过。
+
+```bash
+py=.venv/bin/python
+scope=(--exchange XNAS --symbols AAPL MSFT AMZN --start 2022-01-03 --end 2024-12-31)
+"$py" -m quant_engine.datasets update-tiingo "${scope[@]}" --dry-run
+"$py" -m quant_engine.datasets update-tiingo "${scope[@]}" --max-requests 6 --min-interval 2
+snap=$("$py" -m quant_engine.datasets export --vendor TIINGO "${scope[@]}" --include-actions --validate)
+"$py" -m examples.real_data_study "$snap" --sec "$SEC_ARCHIVE" --gdp "$GDP_ARCHIVE" --copies 32
+```
+
+SEC_ARCHIVE 和 GDP_ARCHIVE 是本地目录路径。study.json 记录来源哈希、逐股覆盖率、
+缺失计数、成交与公司行为数、净值误差、耗时和 tracemalloc 峰值（不包含全部进程内存）。
+study.csv 按交易日与股票对齐 20 日动量、波动率和未来五期收益，后者只能用于研究。
+可选估值仅覆盖 AAPL，宏观版本以美股开盘之前的 UTC 零点查询。缺少版本、预热不足及标签
+未成熟时保留空值。ledger.csv 是独立买入持有账户的逐日对账，未用标签决定交易。
+
+2026-12-13 WSL 实测 753 个会话、三只股票共 2,259 行，无行情缺口，三笔成交，
+25 条公司行为，最大净值误差低于 1e-9 美元。每只股票有 727 对有效动量与收益。
+另将三条序列各复制 32 次，校验 96 列、72,288 行的读取、因子和标签计算。
+复制列只用于压力测试。三只股票为事后挑选的存续公司，存在选择与幸存者偏差，
+五期标签也有重叠，不能据此推断全市场表现或因子显著性。

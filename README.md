@@ -102,7 +102,7 @@ print(result.metrics["final_equity"])
 - **Execution.** Daily replay supports long-only USD cash accounts, whole shares,
   market orders and full fills at a later open. Gaps can cause rejection. Missing
   bars can preserve a valuation but cannot produce fills.
-- **Scope.** Historical constituent changes and statements are user inputs.
+- **Scope.** Historical constituent changes and consensus estimates are user inputs.
   The project does not supply a survivorship-free universe or delisting payouts.
   The `hft` CSV adapter reads bars. Order-book simulation, derivatives pricing
   and live brokerage are [future work](docs/roadmap.md).
@@ -110,6 +110,7 @@ print(result.metrics["final_equity"])
 ## Documentation
 
 - [Backtesting reference](docs/backtesting.md) · [CSV format](docs/backtesting.md#csv-data-and-date-ranges) · [Dividends and splits](docs/backtesting.md#daily-dividends-and-splits)
+- [Real-data study, SEC Company Facts, FRED vintages and Treasury inputs](docs/real_data.md)
 - [PostgreSQL and snapshots](docs/datasets.md) · [Tiingo ingestion](docs/tiingo.md) · [Historical financial statements](docs/fundamentals.md)
 - [Roadmap and validation](docs/roadmap.md) · [Architecture decisions](docs/architecture.md) · [Extension guide](docs/migration.md)
 
