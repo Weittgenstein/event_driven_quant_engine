@@ -19,3 +19,24 @@ DEMO,Q4-v1,2023,4,2023-12-31,2024-02-01T16:15:00-05:00,2024-02-02T01:00:00Z,100,
 同一股票同一财季同一发布时间只接受一个版本。
 `read_statements(path)` 读取并校验，`write_statements(rows, path)` 只新建文件，
 `fingerprint(rows)` 计算与输入顺序无关的规范化摘要。真实数据放在 Git 忽略的 market_data/ 下。
+
+## 按交易日还原
+
+```python
+from quant_engine.fundamentals import attach_statements, read_statements
+
+rows = read_statements("market_data/quarterly.csv")
+result = attach_statements(panel, rows, max_age_days=180)
+print(result.audit.groupby("status").size())
+print(result.panel.cross_section(panel.sessions[-1], eligible_only=True))
+```
+
+会话标签为 UTC 零点。选择严格晚于 known_at 的第一个会话，保守跳过披露当日，
+周末等非交易日顺延。按已知版本中最新的公开时间选择每个财季，再以最新财政季度为锚。
+迟到的旧版本不能覆盖已知的新版本。旧季修订从生效日重算相关历史窗口。
+按季末到信号日的自然日数控制过期，修订不会重置年龄。超龄全部置空。
+
+新面板保留行情和资格掩码，添加 fin_ 前缀的当季字段、四季流量合计（_ttm）
+以及去年同季收入、净利润、资产、权益（_prior_year）。合计要求连续四个财季且对应字段完整。
+审计表按日期和股票记录可用状态、年龄、当前版本可得时间、相关窗口最后更新及
+从本季到去年同季的 filing_lag_0 至 filing_lag_4。只在原始输入中提供面板内的股票。

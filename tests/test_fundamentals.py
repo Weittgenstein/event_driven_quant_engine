@@ -46,3 +46,58 @@ def test_conflicting_quarters():
                                              published_at="2024-01-06T15:00Z")])
     with pytest.raises(ValueError, match="increase"):
         fingerprint([statement(), statement(1, period_end=date(2023, 12, 1))])
+
+
+def market(make_config, periods=12):
+    from quant_engine.universe import MarketPanel
+    config = make_config(opens=range(100, 100 + periods), symbols=("B", "AAPL"),
+                         dates=pd.bdate_range("2024-01-01", periods=periods))
+    return MarketPanel.from_csv(config.csv_dir, config.symbol_list)
+
+
+def test_versions_delay_old_revision_and_history(make_config):
+    from quant_engine.fundamentals import attach_statements
+    panel = market(make_config)
+    days = panel.sessions
+    rows = [statement(i) for i in range(-4, 1)]
+    original = attach_statements(panel, rows)
+    amendment = statement(-1, net_income=99, published_at="2024-01-08T11:00-05:00",
+                          available_at="2024-01-09T16:30Z", filing_id="corrected")
+    result = attach_statements(panel, reversed([*rows, amendment]))
+    income = result.panel.history("fin_net_income_ttm", as_of=days[-1])
+    assert income.B.isna().all()
+    assert income.AAPL.iloc[4] == 30  # Friday release unavailable at Friday close
+    assert income.AAPL.iloc[5:7].tolist() == [34, 34]
+    assert income.AAPL.iloc[7] == 124
+    assert result.audit.at[(days[7], "AAPL"), "filing_lag_1"] == "corrected"
+    assert result.audit.at[(days[7], "AAPL"), "filing_lag_0"] == "v0"
+    assert result.audit.index.equals(panel.to_long(as_of=days[-1]).index)
+    pd.testing.assert_frame_equal(income.iloc[:7],
+                                  original.panel.history("fin_net_income_ttm", as_of=days[6]))
+    assert "fundamentals" not in panel.metadata
+
+
+def test_no_fallback_for_gaps_stale_and_missing_restatement(make_config):
+    from quant_engine.fundamentals import attach_statements
+    panel = market(make_config)
+    rows = [statement(), statement(-1), statement(-3), statement(-4)]
+    rows.append(statement(filing_id="new", published_at="2024-01-08T13:00Z", assets=None))
+    result = attach_statements(panel, rows, max_age_days=10)
+    frame = result.panel.to_long(as_of=panel.sessions[-1]).xs("AAPL", level="symbol")
+    assert pd.isna(frame.fin_revenue_ttm.iloc[5])
+    assert frame.fin_revenue_prior_year.iloc[5] == 96
+    assert frame.fin_assets.iloc[5] == 200 and pd.isna(frame.fin_assets.iloc[6])
+    assert frame.fin_revenue.iloc[7] == 100 and pd.isna(frame.fin_revenue.iloc[8])
+    assert result.audit.at[(panel.sessions[8], "AAPL"), "status"] == "stale"
+    with pytest.raises(ValueError, match="Unknown"):
+        attach_statements(panel, [statement(symbol="ZZZ")])
+
+
+def test_delayed_older_version_cannot_undo_newer_release(make_config):
+    from quant_engine.fundamentals import attach_statements
+    panel = market(make_config)
+    rows = [statement(available_at="2024-01-10T12:00Z"),
+            statement(filing_id="r", published_at="2024-01-06T12:00Z", assets=300)]
+    result = attach_statements(panel, rows)
+    assert result.panel.history("fin_assets", as_of=panel.sessions[-1]).AAPL.iloc[5:].eq(300).all()
+    assert attach_statements(panel, []).audit.status.eq("unavailable").all()

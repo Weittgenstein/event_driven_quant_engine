@@ -113,6 +113,16 @@ class MarketPanel:
             metadata.update(vendor=manifest["vendor"], exchange=manifest["exchange"], timeline="XNYS")
         return cls(fields, metadata)
 
+    def _with_fields(self, fields, **metadata):
+        """Share immutable source matrices while adding aligned research fields."""
+        if self._fields.keys() & fields.keys() or self.metadata.keys() & metadata.keys():
+            raise ValueError("Cannot replace existing panel fields or metadata")
+        reference = self._fields["close"]
+        if any(not f.index.equals(reference.index) or not f.columns.equals(reference.columns)
+               for f in fields.values()):
+            raise ValueError("Expected matching panel axes")
+        return type(self)({**self._fields, **fields}, {**self.metadata, **metadata})
+
     def history(self, field, *, as_of):
         """Return all sessions through the specified close, never later rows."""
         return self._fields[field].loc[:session_label(as_of)].copy()
