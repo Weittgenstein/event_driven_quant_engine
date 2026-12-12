@@ -57,3 +57,22 @@ X_early, y_early = data.samples("train", as_of=days[299])
   冻结后再应用于验证、测试和预测。当前只提供截面变换，不拟合跨日参数。
   不得用包含未来信息的审计表、标签或监督样本行清单生成交易信号。
   后续模型应对独立的收盘输入预测，保留原索引供组合构建使用。
+
+## 8B 线性基线
+
+安装可选依赖 `.venv/bin/python -m pip install -e ".[ml]"`。基础回测及 8A 无需 sklearn。
+
+```python
+from quant_engine.ml.models import ModelSpec, select_model, evaluate
+
+choices = [ModelSpec("linear"), ModelSpec("ridge", alpha=10),
+           ModelSpec("lasso", alpha=1e-5), ModelSpec("elastic", alpha=1e-5)]
+selection = select_model(data, choices, horizon=5)
+print(selection.validation)
+print(evaluate(selection.model.predict(X_test), y_test[5]))
+```
+
+每个候选的 StandardScaler 和回归器只在训练集拟合。按验证集 MSE 最小选择，
+并列取先声明的模型。测试集留作最终评估。该静态评估仅覆盖有标签的样本。
+MSE 和 R² 按全部配对行计算，IC 和 Rank IC 按日等权，默认至少五只股票，
+无截面差异的日期不计。预测随输入保留日期和股票索引。
