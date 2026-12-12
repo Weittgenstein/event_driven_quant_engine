@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 10** · **Next work: Phase 10.5B** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 10** · **Next work: Phase 10.5E** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
