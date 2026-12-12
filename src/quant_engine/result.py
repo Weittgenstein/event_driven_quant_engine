@@ -1,6 +1,6 @@
 """Serializable results; each save creates a unique, non-overwriting run folder."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -27,6 +27,7 @@ class BacktestResult:
     order_updates: pd.DataFrame
     metrics: dict
     metadata: dict
+    corporate_actions: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def save(self, output_dir) -> Path:
         # Validate metadata before creating any output files.
@@ -37,6 +38,8 @@ class BacktestResult:
         destination.mkdir(parents=True, exist_ok=False)
         for name in ("equity", "positions", "orders", "fills", "signals", "order_updates"):
             getattr(self, name).to_csv(destination / f"{name}.csv", index=name in {"equity", "positions"})
+        if not self.corporate_actions.empty:
+            self.corporate_actions.to_csv(destination / "corporate_actions.csv", index=False)
         (destination / "summary.json").write_text(payload + "\n", encoding="utf-8")
         return destination
 

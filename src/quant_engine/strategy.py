@@ -36,3 +36,5 @@ class Strategy(ABC):
             sign = 1 if fill.direction == "BUY" else -1
             self.positions[fill.symbol] += sign * fill.quantity
 
+    def on_corporate_action(self, update):
+        self.positions[update.symbol] = update.shares_after

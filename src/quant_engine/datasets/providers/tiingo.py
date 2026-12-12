@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from decimal import Decimal
 import json
+import math
 import re
 import time
 from urllib.error import HTTPError, URLError
@@ -20,6 +21,10 @@ EXCHANGES = {"NASDAQ": "XNAS", "NYSE": "XNYS", "NYSE ARCA": "ARCX",
 
 class TiingoError(RuntimeError):
     """Safe, fixed messages only; never include a response body or token."""
+
+
+class StopBatch(TiingoError):
+    """Account-wide failures and local request limits stop the entire run."""
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -76,7 +81,7 @@ def normalize(metadata_raw, prices_raw, *, ticker, start, end):
                 actions.append({"date": day.isoformat(), "divCash": str(dividend),
                                 "splitFactor": str(split)})
             bars.append(DailyBar(day, row["open"], row["high"], row["low"],
-                                 row["close"], row["volume"]))
+                                 row["close"], row["volume"], dividend, split))
         except (KeyError, ValueError, TypeError, ArithmeticError):
             raise TiingoError("Invalid or missing OHLCV/corporate-action fields") from None
     try:
@@ -93,14 +98,32 @@ class TiingoClient:
     attempts: int = 3
     _opener: object = field(default=None, repr=False)
     _sleep: object = field(default=time.sleep, repr=False)
+    min_interval: float = 0
+    max_requests: int | None = None
+    requests_sent: int = field(default=0, init=False)
+    _last_request: float | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
         if not self.token or not re.fullmatch(r"[A-Za-z0-9_-]+", self.token):
             raise TiingoError("Invalid Tiingo token format")
         if not 1 <= self.attempts <= 3 or not 0 < self.timeout <= 60:
             raise ValueError("Invalid request timeout or retry count")
+        if not math.isfinite(self.min_interval) or self.min_interval < 0:
+            raise ValueError("Request interval must be finite and nonnegative")
+        if self.max_requests is not None and self.max_requests < 1:
+            raise ValueError("Request budget must be positive")
         if self._opener is None:
             self._opener = build_opener(NoRedirect())
+
+    def _before_request(self):
+        if self.max_requests is not None and self.requests_sent >= self.max_requests:
+            raise StopBatch("Local request budget exhausted")
+        if self._last_request is not None and self.min_interval:
+            wait = self._last_request + self.min_interval - time.monotonic()
+            if wait > 0:
+                self._sleep(wait)
+        self._last_request = time.monotonic()
+        self.requests_sent += 1
 
     def fetch(self, ticker, *, start=None, end=None):
         identifier(ticker)
@@ -121,6 +144,7 @@ class TiingoClient:
             "User-Agent": "event-driven-quant-engine/0.1",
         })
         for attempt in range(self.attempts):
+            self._before_request()
             try:
                 with self._opener.open(request, timeout=self.timeout) as response:
                     raw = response.read(MAX_BYTES + 1)
@@ -134,9 +158,9 @@ class TiingoClient:
                 status = exc.code
                 exc.close()
                 if status == 429:
-                    raise TiingoError("Tiingo rate limit reached; stop and retry after quota resets") from None
+                    raise StopBatch("Tiingo rate limit reached; stop and retry after quota resets") from None
                 if status in (401, 403):
-                    raise TiingoError("Tiingo authentication or subscription permission denied") from None
+                    raise StopBatch("Tiingo authentication or subscription permission denied") from None
                 if status < 500 or attempt + 1 == self.attempts:
                     raise TiingoError(f"Tiingo HTTP request failed (status {status})") from None
             except (URLError, TimeoutError, ConnectionError, OSError):

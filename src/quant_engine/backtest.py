@@ -33,6 +33,7 @@ class Backtest:
         self.strategy_cls = strategy
         self.strat_params_dict = dict(strat_params_dict or {})
         self.signals = self.orders = self.fills = 0
+        self._action_records = []
         self._signal_records = []
         self._update_records = []
         self._has_run = False
@@ -73,7 +74,19 @@ class Backtest:
         # Open phase: prior orders only. All symbols are marked to this open before
         # checking projected cash/weight. Each fill is booked before the next match.
         self._phase = "open"
+        actions = getattr(self.data_handler, "current_actions", {})
+        if actions:
+            updates = self.portfolio.apply_corporate_actions(event.datetime, actions)
+            splits = {s for s, (_, factor) in actions.items() if factor != 1}
+            if splits:
+                for cancellation in self.execution_handler.cancel_for_splits(event.datetime, splits):
+                    self.portfolio.apply_order_update(cancellation)
         self.portfolio.mark_to_market("open")
+        if actions:
+            for update in updates:
+                self._action_records.append(asdict(update))
+                self._notification_callback(self.strategy.on_corporate_action, update)
+            self._notify_order_updates()
         for outcome in self.execution_handler.on_market(event):
             if isinstance(outcome, FillEvent):
                 self.events.put(outcome)
@@ -155,7 +168,9 @@ class Backtest:
                 "snapshot": "bar close after prior fills and new order submission",
                 "initial_row": "first trading bar timestamp minus one nanosecond; not a market observation",
                 "end": "cancel pending orders; value open positions at final close; no forced liquidation",
-                "account": "single-currency long-only cash; no corporate actions or borrow model",
+                "corporate_actions": "credit prior shares on event day before open, then split; "
+                                     "cancel pending split orders; reject fractional shares",
+                "account": "single-currency long-only cash; no borrow model",
             },
         }
         return BacktestResult(
@@ -166,6 +181,8 @@ class Backtest:
             pd.DataFrame(self._signal_records, columns=["strategy_id", "symbol", "datetime", "signal_type", "strength"]),
             pd.DataFrame(self._update_records, columns=["order_id", "symbol", "datetime", "status", "reason"]),
             metrics, metadata,
+            pd.DataFrame(self._action_records, columns=["datetime", "symbol", "shares_before",
+                         "shares_after", "div_cash", "split_factor", "cash_credit"]),
         )
 
     def simulate_trading(self):

@@ -88,3 +88,10 @@ def test_cli_hides_driver_error(monkeypatch, capsys):
         main()
     assert error.value.code == 1
     assert "test-secret" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("cash,factor", [(-1, 1), (0, 0), (0, -2), ("NaN", 1),
+                                         (0, "Infinity"), (True, 1), (0, "1.0000000000001")])
+def test_invalid_action_values(cash, factor):
+    with pytest.raises(ValueError):
+        DailyBar(*demo_bars()[0].values(), div_cash=cash, split_factor=factor)

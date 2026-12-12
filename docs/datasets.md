@@ -2,7 +2,7 @@
 
 This optional module manages offline raw daily bars before a backtest. It does
 not change the event-driven loop. The [Tiingo adapter](tiingo.md) provides
-optional EOD downloads with raw-response archival and corporate-action rejection.
+optional EOD downloads with raw-response archival and corporate-action storage.
 PostgreSQL 16 is the initial tested database version. This module is an unreleased
 addition; the package version remains 0.1.0. CSV-only backtests do not require it.
 
@@ -134,6 +134,7 @@ The prompt needs the actual directory, not a placeholder.
 | `symbol` | Internal ID, exchange-specific ticker, USD currency |
 | `ingestion_batch` | Successful import attempts, normalized content hash and counts |
 | `daily_price` | Raw OHLCV by vendor, internal symbol ID, and session date |
+| `corporate_action` | Dividend and split fields linked to a raw price by vendor, symbol and date |
 
 Prices use PostgreSQL `numeric` without implicit fixed-scale rounding. The API
 accepts decimal strings, integers, or `Decimal`, not binary floats. Prices must
@@ -153,18 +154,67 @@ operations for simplicity. Other writers must not bypass the module. This is not
 a high-throughput ingestion service. Queries explicitly filter vendor, exchange,
 symbols, and inclusive session-date range in a repeatable-read transaction.
 
+## Stored corporate actions
+
+Run `.venv/bin/python -m quant_engine.datasets migrate` on existing databases
+before using the updated data commands. Migration 002 adds an empty table and
+leaves existing prices unchanged. It cannot reconstruct unreported events.
+
+`DailyBar` accepts exact `div_cash` (default 0) and `split_factor` (default 1).
+Both follow the price precision limits. Cash must be nonnegative and the factor
+positive. Only non-default pairs create records. Adding, changing or removing
+an event on an existing bar rejects the entire batch, including any new prices.
+Repeated identical imports preserve the original price and event provenance.
+
+`MarketStore.query` rejects results containing events by default, including
+snapshot exports. With `include_actions=True`, rows append the dividend and
+split factor, with two nulls for ordinary bars. See the
+[Tiingo guide](tiingo.md#dates-prices-and-corporate-actions) for CLI inspection.
+
+## Daily session validation
+
+Install or refresh the database extra with
+`.venv/bin/python -m pip install -e ".[database,test]"`. No migration is needed.
+Run this read-only check after ingestion and before replay. Use the exchange
+returned by ingestion and symbols belonging to that exchange.
+
+```bash
+.venv/bin/python -m quant_engine.datasets validate --vendor TIINGO --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --end 2024-01-31
+```
+
+`--tickers` is an alias for `--symbols`. The JSON report compares each symbol
+independently with the inclusive requested range, including symbols with no rows.
+All four supported codes (XNYS, XNAS, ARCX, XASE) use the XNYS daily schedule
+from exchange-calendars as a shared baseline. Early closes count as sessions.
+The report records the calendar and package version. Exchange-specific differences,
+listing dates, delistings and suspensions need separate review.
+
+- `expected` and `actual` count sessions and stored dates respectively.
+- `missing` and `unexpected` list the dates on each side of the difference.
+- `coverage` is the fraction of expected dates present, or null when none were
+  expected. An empty holiday-only interval passes if no rows were stored.
+- Exit code 0 means all dates match, 3 means at least one warning, 1 means a
+  command failure and 2 indicates invalid CLI syntax.
+
+Add `--validate` to `export` to embed the report in `manifest.json` under
+`calendar_validation` using the same rows as the CSVs. Warnings allow export.
+Use the standalone command first if warnings should stop a workflow.
+
 ## CSV snapshot contract
 
 Every export creates a new directory with one `<ticker>.csv` per requested symbol
 and a `manifest.json`. It does not overwrite existing snapshots.
 
-- Columns: `datetime,open,high,low,close,volume`.
+- Format 1 uses `datetime,open,high,low,close,volume` and rejects stored events.
+- Format 2 adds `div_cash,split_factor` for [daily event replay](../README.md#daily-dividends-and-splits).
+  Request it with `--include-actions` or `export_snapshot(..., include_actions=True)`.
+  Use an engine that supports format 2. Older readers may ignore these columns.
 - Dates are exported as UTC-midnight **session labels**, not actual market opens.
 - All prices are raw; adjusted prices are not silently substituted.
 - The manifest includes query scope, date semantics, row counts, actual ranges,
   source batch IDs, exchange timezone, and SHA-256 hashes.
-- Missing symbols fail the export. Missing sessions are not filled; calendar
-  completeness is not checked yet.
+- Missing symbols fail the export. Missing sessions remain unfilled.
+  Calendar checks are opt-in.
 - An interrupted write remains under an `.incomplete-*` directory and must not be
   used for backtesting. A completed directory is published only after all files
   and the manifest are written.
@@ -222,9 +272,9 @@ Tests create schema and synthetic rows in the test database. They do not prompt 
 passwords and do not delete the database afterward. Never point them at coursework
 or research data; prefix validation is a guard, not proof that a database is disposable.
 
-The initial implementation does not cover corporate-action storage/accounting,
-historical ticker aliases, historical index membership, data revisions, calendar
-validation, multi-currency accounts, or adjusted datasets. Tiingo is the first
+The initial implementation does not cover payment dates, fractional share settlement,
+historical ticker aliases, historical index membership, data revisions,
+multi-currency accounts, or adjusted datasets. Tiingo is the first
 provider adapter; no other provider is implemented.
 The internal symbol ID is stable, but ticker reassignment and exchange changes
 still require a future security-master lifecycle design.

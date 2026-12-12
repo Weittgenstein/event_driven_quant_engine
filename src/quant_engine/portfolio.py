@@ -1,11 +1,12 @@
 """Single-currency cash portfolio; preserves the book's signal/fill/snapshot methods."""
 
 from dataclasses import asdict, fields
+from fractions import Fraction
 from math import floor
 
 import pandas as pd
 
-from .event import OrderEvent, OrderUpdate
+from .event import CorporateActionUpdate, OrderEvent, OrderUpdate
 from .performance import summary_stats
 
 
@@ -52,6 +53,22 @@ class Portfolio:
             self.current_holdings[s] for s in self.symbol_list
         )
 
+    def apply_corporate_actions(self, timestamp, actions):
+        # Check every holding before mutating the account. Never round split shares.
+        updates = []
+        for symbol, (cash, factor) in actions.items():
+            before = self.current_positions[symbol]
+            after = before * Fraction(factor)
+            if after.denominator != 1:
+                raise ValueError(f"{symbol}: fractional shares after split on {timestamp}")
+            updates.append(CorporateActionUpdate(
+                timestamp, symbol, before, int(after), cash, factor, float(before * cash)
+            ))
+        for update in updates:
+            self.current_holdings["cash"] += update.cash_credit
+            self.current_positions[update.symbol] = update.shares_after
+        return updates
+
     def mark_to_market(self, field="close"):
         for symbol in self.symbol_list:
             self._marks[symbol] = self.bars.get_latest_bar_value(symbol, field)
@@ -94,7 +111,10 @@ class Portfolio:
         if order.symbol not in self.current_positions:
             return "unknown symbol"
         quantity = self.current_positions[order.symbol]
-        if order.quantity % self.config.lot_size:
+        # A split can leave an odd lot. EXIT may still liquidate it in full.
+        if order.quantity % self.config.lot_size and not (
+            order.direction == "SELL" and order.quantity == quantity
+        ):
             return "quantity violates lot_size"
         if order.direction == "SELL":
             if order.quantity > quantity:

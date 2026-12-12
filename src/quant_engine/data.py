@@ -1,6 +1,7 @@
 """CSV adapters expose only replayed bars through the book's get_latest_* API."""
 
 from abc import ABC, abstractmethod
+from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from io import BytesIO
 from queue import Queue
@@ -10,6 +11,61 @@ import pandas as pd
 
 from .config import BacktestConfig
 from .event import MarketEvent
+
+
+def read_symbol_csv(path, symbol, *, data_format="standard"):
+    """Validate one unaligned file and hash the exact bytes parsed."""
+    raw = path.read_bytes()
+    headers = pd.read_csv(BytesIO(raw), nrows=0).columns
+    aliases = {"date": "datetime", "timestamp": "datetime", "adjusted_close": "adj_close",
+               "divcash": "div_cash", "splitfactor": "split_factor"}
+    columns = [str(c).strip().lower().replace(" ", "_") for c in headers]
+    columns = [aliases.get(c, c) for c in columns]
+    if len(set(columns)) != len(columns):
+        raise ValueError(f"{symbol}: duplicate normalized column names")
+    # Avoid a float round trip for split ratios and cash amounts.
+    action_columns = {"div_cash", "split_factor"}
+    types = {name: str for name, column in zip(headers, columns) if column in action_columns}
+    frame = pd.read_csv(BytesIO(raw), dtype=types)
+    frame.columns = columns
+    required = {"datetime", "open", "high", "low", "close", "volume"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError(f"{symbol}: missing columns {sorted(missing)}")
+    if frame.empty:
+        raise ValueError(f"{symbol}: empty CSV")
+    frame["datetime"] = pd.to_datetime(frame["datetime"], utc=True, errors="raise")
+    if frame["datetime"].isna().any() or frame["datetime"].duplicated().any():
+        raise ValueError(f"{symbol}: missing or duplicate timestamps")
+    frame = frame.set_index("datetime").sort_index()
+    numeric = [c for c in ("open", "high", "low", "close", "volume", "adj_close") if c in frame]
+    for column in numeric:
+        frame[column] = pd.to_numeric(frame[column], errors="raise")
+    if not np.isfinite(frame[numeric].to_numpy(dtype=float)).all():
+        raise ValueError(f"{symbol}: nonfinite market values")
+    if (frame[["open", "high", "low", "close"]] <= 0).any().any() or (frame.volume < 0).any():
+        raise ValueError(f"{symbol}: prices must be positive and volume nonnegative")
+    if "adj_close" in frame and (frame.adj_close <= 0).any():
+        raise ValueError(f"{symbol}: adj_close must be positive")
+    if ((frame.high < frame[["open", "close", "low"]].max(axis=1)) |
+            (frame.low > frame[["open", "close", "high"]].min(axis=1))).any():
+        raise ValueError(f"{symbol}: inconsistent OHLC values")
+    if action_columns.intersection(frame.columns):
+        if not action_columns.issubset(frame.columns):
+            raise ValueError(f"{symbol}: require both div_cash and split_factor")
+        if data_format != "standard" or not frame.index.equals(frame.index.normalize()):
+            raise ValueError("Corporate actions require daily UTC-midnight session labels")
+        for field in action_columns:
+            try:
+                values = frame[field].map(Decimal)
+            except (InvalidOperation, TypeError, ValueError):
+                raise ValueError(f"{symbol}: invalid {field}") from None
+            if any(not x.is_finite() or x < 0 or x >= Decimal("1e20")
+                   or x.as_tuple().exponent < -12 or (field == "split_factor" and not x)
+                   for x in values):
+                raise ValueError(f"{symbol}: invalid {field}")
+            frame[field] = values
+    return frame, sha256(raw).hexdigest()
 
 
 class DataHandler(ABC):
@@ -49,40 +105,11 @@ class HistoricCSVDataHandler(DataHandler):
 
     def _read_symbol(self, symbol):
         path = self.config.csv_dir / f"{symbol}.csv"
-        raw = path.read_bytes()
-        frame = pd.read_csv(BytesIO(raw))
-        aliases = {"date": "datetime", "timestamp": "datetime", "adjusted_close": "adj_close"}
-        columns = [str(c).strip().lower().replace(" ", "_") for c in frame.columns]
-        columns = [aliases.get(c, c) for c in columns]
-        if len(set(columns)) != len(columns):
-            raise ValueError(f"{symbol}: duplicate normalized column names")
-        frame.columns = columns
-        required = {"datetime", "open", "high", "low", "close", "volume"}
-        missing = required - set(frame.columns)
-        if missing:
-            raise ValueError(f"{symbol}: missing columns {sorted(missing)}")
-        if frame.empty:
-            raise ValueError(f"{symbol}: empty CSV")
-        frame["datetime"] = pd.to_datetime(frame["datetime"], utc=True, errors="raise")
-        if frame["datetime"].isna().any() or frame["datetime"].duplicated().any():
-            raise ValueError(f"{symbol}: missing or duplicate timestamps")
-        frame = frame.set_index("datetime").sort_index()
-        numeric = [c for c in ("open", "high", "low", "close", "volume", "adj_close") if c in frame]
-        for column in numeric:
-            frame[column] = pd.to_numeric(frame[column], errors="raise")
-        if not np.isfinite(frame[numeric].to_numpy(dtype=float)).all():
-            raise ValueError(f"{symbol}: nonfinite market values")
-        if (frame[["open", "high", "low", "close"]] <= 0).any().any() or (frame.volume < 0).any():
-            raise ValueError(f"{symbol}: prices must be positive and volume nonnegative")
-        if "adj_close" in frame and (frame.adj_close <= 0).any():
-            raise ValueError(f"{symbol}: adj_close must be positive")
-        if ((frame.high < frame[["open", "close", "low"]].max(axis=1)) |
-                (frame.low > frame[["open", "close", "high"]].min(axis=1))).any():
-            raise ValueError(f"{symbol}: inconsistent OHLC values")
+        frame, digest = read_symbol_csv(path, symbol, data_format=self.config.data_format)
         if self.config.end_date is not None:
             frame = frame.loc[frame.index <= self.config.end_date]
         self.metadata["sources"][symbol] = {
-            "path": str(path), "sha256": sha256(raw).hexdigest(), "rows_before_alignment": len(frame)
+            "path": str(path), "sha256": digest, "rows_before_alignment": len(frame)
         }
         return frame
 
@@ -109,7 +136,15 @@ class HistoricCSVDataHandler(DataHandler):
         self.symbol_data = {}
         for symbol, frame in frames.items():
             aligned = frame.reindex(replay_timeline).copy()
-            aligned["returns"] = aligned["close"].pct_change(fill_method=None)
+            if "div_cash" in frame:
+                events = frame.index[(frame.div_cash != 0) | (frame.split_factor != 1)]
+                lost = events[events >= replay_timeline[0]].difference(replay_timeline)
+                if len(lost):
+                    raise ValueError(f"{symbol}: alignment drops corporate action on {lost[0]}")
+                value = aligned.close * aligned.split_factor.astype(float) + aligned.div_cash.astype(float)
+                aligned["returns"] = value / aligned.close.shift() - 1
+            else:
+                aligned["returns"] = aligned["close"].pct_change(fill_method=None)
             self.symbol_data[symbol] = aligned.iterrows()
             self.metadata["sources"][symbol]["rows_in_replay"] = len(aligned)
         self.metadata.update({
@@ -127,9 +162,13 @@ class HistoricCSVDataHandler(DataHandler):
         if stamp is None:
             self.continue_backtest = False
             return False
+        self.current_actions = {}
         for symbol in self.symbol_list:
             bar = next(self.symbol_data[symbol])
             self.latest_symbol_data[symbol].append(bar)
+            row = bar[1]
+            if "div_cash" in row and (row.div_cash or row.split_factor != 1):
+                self.current_actions[symbol] = (row.div_cash, row.split_factor)
         self.bar_index += 1
         self.current_datetime = stamp
         self.trading_enabled = stamp >= self.first_trading_datetime
@@ -153,6 +192,18 @@ class HistoricCSVDataHandler(DataHandler):
 
     def get_latest_bar_value(self, symbol, val_type):
         return float(self.get_latest_bar(symbol)[1][val_type])
+
+    def get_adjusted_closes(self, symbol, N):
+        """Rebase only published closes to the latest share and dividend basis."""
+        bars = self.get_latest_bars(symbol, N)
+        prices = np.asarray([row.close for _, row in bars], dtype=float)
+        if bars and "div_cash" in bars[-1][1]:
+            scale = 1.0
+            for i in range(len(bars) - 1, 0, -1):
+                row = bars[i][1]
+                scale /= float(row.split_factor) + float(row.div_cash) / float(row.close)
+                prices[i - 1] *= scale
+        return prices
 
     def get_latest_bars_values(self, symbol, val_type, N=1):
         return np.asarray([row[val_type] for _, row in self.get_latest_bars(symbol, N)], dtype=float)

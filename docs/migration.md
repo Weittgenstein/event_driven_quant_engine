@@ -66,6 +66,15 @@ Each successful `update_bars()` emits exactly one `MarketEvent` and returns
 `True`; exhaustion returns `False`. Timestamps must increase strictly, and every
 symbol must represent the same timestamp in a replay step.
 
+Daily feeds with events publish `current_actions` on each bar as a mapping
+from symbol to a decimal pair of cash per prior share and split factor.
+Reset this mapping on every bar. Implement `get_adjusted_closes(symbol, N)`
+for the built-in moving average. Custom portfolios must implement
+`apply_corporate_actions(timestamp, actions)`. Execution adapters must yield
+cancellations from `cancel_for_splits(timestamp, symbols)` before matching.
+Strategies overriding `on_corporate_action(update)` should call the base method
+to synchronize positions. This notification cannot submit orders.
+
 ### Offline data providers and storage (Unreleased)
 
 `datasets/` prepares historical inputs; it does not replace `DataHandler`.
@@ -76,7 +85,8 @@ the existing CSV contract. Replay does not contact a provider or database.
 For a new provider, implement fetching and normalization into `DailyBar`, then
 integrate an explicit ingestion workflow. There is no general provider base class
 or automatic plugin discovery. Preserve provenance and define corporate-action
-handling: `MarketStore` alone does not detect dividends or splits. Do not silently
+handling. Populate `DailyBar.div_cash` and `DailyBar.split_factor` explicitly
+when the source reports these fields. The store cannot infer them from prices. Do not silently
 substitute adjusted prices or fill missing sessions.
 
 Reuse transactional ingestion instead of bypassing duplicate/conflict checks

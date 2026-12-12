@@ -207,3 +207,192 @@ def test_tiingo_pipeline_to_database_and_backtest(database, tmp_path):
     )
     result = Backtest(BacktestConfig(snapshot, (ticker,))).simulate_trading()
     assert result.metrics["final_equity"] == pytest.approx(100798.7)
+
+
+def test_validate_cli_and_snapshot(database, monkeypatch, capsys, tmp_path):
+    import json
+    import sys
+    from quant_engine.datasets.__main__ import main
+
+    ticker = "T" + uuid4().hex[:12].upper()
+    store = MarketStore(database)
+    store.ingest(vendor="TEST", exchange="XNAS", ticker=ticker,
+                 bars=demo_bars(), source_label="calendar fixture")
+    monkeypatch.setattr(DatabaseConfig, "from_env", lambda: database)
+    monkeypatch.setattr("quant_engine.datasets.__main__.getpass", lambda _: None)
+    args = ["datasets", "validate", "--vendor", "TEST", "--exchange", "XNAS",
+            "--start", "2024-01-02", "--end", "2024-01-12", "--tickers", ticker]
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    assert json.loads(capsys.readouterr().out)["status"] == "PASS"
+    args[9] = "2024-01-16"
+    args.append("ABSENT")
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 3
+    report = json.loads(capsys.readouterr().out)
+    assert report["symbols"]["ABSENT"]["actual"] == 0
+    assert report["symbols"][ticker]["missing"] == ["2024-01-16"]
+    assert report["symbols"][ticker]["unexpected"] == ["2024-01-15"]
+    args.pop()
+    args[1] = "export"
+    args.extend(["--validate", "--output-dir", str(tmp_path)])
+    main()
+    manifest = json.loads(next(tmp_path.glob("snapshot-*/manifest.json")).read_text())
+    assert manifest["calendar_validation"]["symbols"][ticker] == report["symbols"][ticker]
+
+
+def test_tiingo_actions_roundtrip_and_export_guard(database, tmp_path, monkeypatch, capsys):
+    import json
+    from decimal import Decimal
+    from quant_engine.datasets.__main__ import main
+    from quant_engine.datasets.tiingo_pipeline import ingest_tiingo
+
+    ticker = "T" + uuid4().hex[:12].upper()
+    store = MarketStore(database)
+    first, second = demo_bars()[:2]
+
+    class Client:
+        def fetch(self, symbol, **kwargs):
+            if not kwargs:
+                return json.dumps({"ticker": symbol, "exchangeCode": "NASDAQ"}).encode()
+            return json.dumps([
+                dict(date=b.price_date.isoformat(), open=int(b.open), high=int(b.high),
+                     low=int(b.low), close=int(b.close), volume=b.volume,
+                     divCash=0.123456789012 if b == second else 0,
+                     splitFactor=0.25 if b == second else 1)
+                for b in (second, first)
+            ]).encode()
+
+    dates = dict(start=first.price_date, end=second.price_date)
+    options = dict(ticker=ticker, **dates, archive_root=tmp_path / "raw")
+    original = ingest_tiingo(Client(), store, **options)
+    repeat = ingest_tiingo(Client(), store, **options)
+    assert original["action_days"] == original["inserted_action_days"] == 1
+    assert repeat["inserted_action_days"] == repeat["inserted"] == 0
+    assert original["content_sha256"] == repeat["content_sha256"]
+    scope = dict(vendor="TIINGO", exchange="XNAS", tickers=[ticker], **dates)
+    rows = store.query(**scope, include_actions=True)[ticker]
+    assert rows[0][-2:] == (None, None)
+    assert rows[1][-2:] == (Decimal("0.123456789012"), Decimal("0.25"))
+    with pytest.raises(ValueError, match="Corporate action"):
+        export_snapshot(store, tmp_path / "blocked", **scope, validate=True)
+    assert not (tmp_path / "blocked").exists()
+    export_snapshot(store, tmp_path / "clean", **{**scope, "end": first.price_date})
+
+    monkeypatch.setattr(DatabaseConfig, "from_env", lambda: database)
+    monkeypatch.setattr("quant_engine.datasets.__main__.getpass", lambda _: None)
+    args = ["datasets", "actions", "--vendor", "TIINGO", "--exchange", "XNAS",
+            "--symbols", ticker, "--start", "2024-01-02", "--end", "2024-01-03"]
+    monkeypatch.setattr("sys.argv", args)
+    main()
+    assert json.loads(capsys.readouterr().out)[ticker] == [
+        dict(date="2024-01-03", divCash="0.123456789012", splitFactor="0.25",
+             batch_id=original["batch_id"])
+    ]
+    args[1] = "validate"
+    main()
+    assert json.loads(capsys.readouterr().out)["status"] == "PASS"
+
+
+def test_action_revisions_reject_whole_batch(database):
+    store = MarketStore(database)
+    ticker = "T" + uuid4().hex[:12].upper()
+    first, second, third = demo_bars()[:3]
+    ingest(store, ticker, [first, replace(second, split_factor=2)])
+    before = database_count(database)
+    for change in (replace(first, div_cash=1), second, replace(second, split_factor=3)):
+        with pytest.raises(ValueError, match="corporate action conflict"):
+            ingest(store, ticker, [change, third])
+        assert database_count(database) == before
+    assert ingest(store, ticker, [second], vendor="OTHER")["inserted"] == 1
+
+
+def test_snapshot_action_replay(database, tmp_path):
+    import json
+    from decimal import Decimal
+
+    ticker = "T" + uuid4().hex[:12].upper()
+    store = MarketStore(database)
+    bars = [
+        DailyBar(date(2024, 1, 2), 100, 100, 100, 100, 10),
+        DailyBar(date(2024, 1, 3), 100, 100, 100, 100, 10),
+        DailyBar(date(2024, 1, 4), 49, 49, 49, 49, 10, "2.000000000000", 2),
+    ]
+    store.ingest(vendor="TEST", exchange="XNAS", ticker=ticker, bars=bars,
+                 source_label="synthetic split and dividend")
+    path = export_snapshot(store, tmp_path, vendor="TEST", exchange="XNAS", tickers=[ticker],
+                           start=bars[0].price_date, end=bars[-1].price_date,
+                           validate=True, include_actions=True)
+    manifest = json.loads((path / "manifest.json").read_text())
+    assert manifest["format_version"] == 2
+    assert manifest["calendar_validation"]["status"] == "PASS"
+    result = Backtest(BacktestConfig(path, (ticker,))).simulate_trading()
+    assert result.corporate_actions.div_cash.iloc[0] == Decimal("2")
+    assert result.positions[ticker].iloc[-1] == 200
+    assert result.metrics["final_equity"] == pytest.approx(99998.70)
+
+
+def test_update_cli_dry_run_budget_and_resume(database, tmp_path, monkeypatch, capsys):
+    import json
+    from io import BytesIO
+    from urllib.parse import parse_qs, urlsplit
+
+    from quant_engine.datasets.__main__ import main
+    from quant_engine.datasets.providers import tiingo
+
+    first, second = ["T" + uuid4().hex[:12].upper() for _ in range(2)]
+    bars = demo_bars()[:4]
+    store = MarketStore(database)
+    store.ingest(vendor="TIINGO", exchange="XNAS", ticker=first, bars=[bars[0], bars[2]],
+                 source_label="gapped history")
+    calls = []
+
+    class Opener:
+        def open(self, request, timeout):
+            url = urlsplit(request.full_url)
+            ticker = url.path.split("/")[3]
+            params = parse_qs(url.query)
+            if not params:
+                return BytesIO(json.dumps(dict(ticker=ticker, exchangeCode="NASDAQ")).encode())
+            start, end = params["startDate"][0], params["endDate"][0]
+            calls.append((ticker, start, end))
+            data = [dict(date=b.price_date.isoformat(), open=int(b.open), close=int(b.close),
+                         low=int(b.low), high=int(b.high), volume=b.volume,
+                         divCash=0.5 if b == bars[1] else 0, splitFactor=1)
+                    for b in bars if start <= b.price_date.isoformat() <= end]
+            return BytesIO(json.dumps(data).encode())
+
+    monkeypatch.setattr(tiingo, "build_opener", lambda *args: Opener())
+    monkeypatch.setattr(DatabaseConfig, "from_env", lambda: database)
+    monkeypatch.delenv("TIINGO_API_TOKEN", raising=False)
+    monkeypatch.setattr("quant_engine.datasets.__main__.getpass",
+                        lambda prompt: None if prompt.startswith("Database") else pytest.fail("token prompt"))
+    args = ["datasets", "update-tiingo", "--exchange", "XNAS", "--symbols", first, second,
+            "--start", "2024-01-02", "--end", "2024-01-05", "--archive-dir", str(tmp_path),
+            "--min-interval", "0", "--max-requests", "4", "--dry-run"]
+    monkeypatch.setattr("sys.argv", args)
+    main()
+    assert json.loads(capsys.readouterr().out)["minimum_requests"] == 6
+    assert not calls and not list(tmp_path.iterdir())
+    args.pop()
+    monkeypatch.setenv("TIINGO_API_TOKEN", "synthetic-private-token")
+    with pytest.raises(SystemExit) as caught:
+        main()
+    assert caught.value.code == 1
+    stopped = json.loads(capsys.readouterr().out)
+    assert stopped["status"] == "stopped" and stopped["requests_sent"] == 4
+    assert calls == [(first, "2024-01-03", "2024-01-03"), (first, "2024-01-05", "2024-01-05")]
+    main()
+    resumed = json.loads(capsys.readouterr().out)
+    assert resumed["status"] == "complete" and resumed["requests_sent"] == 2
+    assert calls[-1] == (second, "2024-01-02", "2024-01-05")
+    monkeypatch.delenv("TIINGO_API_TOKEN")
+    main()
+    assert json.loads(capsys.readouterr().out)["jobs"] == []
+    assert len(calls) == 3
+    assert len(list((tmp_path / "updates").glob("*.json"))) == 3
+    for ticker, rows in store.query(vendor="TIINGO", exchange="XNAS", tickers=[first, second],
+                                    start=bars[0].price_date, end=bars[-1].price_date,
+                                    include_actions=True).items():
+        assert len(rows) == 4 and rows[1][-2] == 0.5

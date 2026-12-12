@@ -1,6 +1,7 @@
 """The original four event types. OrderUpdate is a direct notification, not an event."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 from math import isfinite
 from typing import ClassVar
 
@@ -102,3 +103,16 @@ class OrderUpdate:
             raise ValueError("invalid order status")
         object.__setattr__(self, "datetime", utc_timestamp(self.datetime))
 
+
+
+@dataclass(frozen=True)
+class CorporateActionUpdate:
+    """Pre-open account notification, separate from order and fill events."""
+
+    datetime: pd.Timestamp
+    symbol: str
+    shares_before: int
+    shares_after: int
+    div_cash: Decimal
+    split_factor: Decimal
+    cash_credit: float

@@ -21,7 +21,10 @@ class MovingAverageCrossStrategy(Strategy):
         for symbol in self.symbol_list:
             if symbol in self.pending_symbols:
                 continue
-            prices = self.bars.get_latest_bars_values(symbol, "close", self.long_window)
+            if hasattr(self.bars, "get_adjusted_closes"):
+                prices = self.bars.get_adjusted_closes(symbol, self.long_window)
+            else:
+                prices = self.bars.get_latest_bars_values(symbol, "close", self.long_window)
             if len(prices) < self.long_window:
                 continue
             short = np.mean(prices[-self.short_window:])

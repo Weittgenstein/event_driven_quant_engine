@@ -46,6 +46,12 @@ class SimulatedExecutionHandler(ExecutionHandler):
             raise ValueError("order must pass Portfolio checks before execution")
         self.pending_orders[event.order_id] = event
 
+    def cancel_for_splits(self, timestamp, symbols):
+        for order_id, order in list(self.pending_orders.items()):
+            if order.symbol in symbols:
+                del self.pending_orders[order_id]
+                yield OrderUpdate(order, "CANCELLED", timestamp, "split: prior share basis")
+
     def on_market(self, event):
         # This generator intentionally yields one outcome at a time. Backtest books
         # each fill before requesting the next, so later orders see updated cash.

@@ -151,17 +151,18 @@ def test_archive_success_and_no_overwrite(tmp_path):
 
 
 @pytest.mark.parametrize("changes", [dict(divCash=0.25), dict(splitFactor=2)])
-def test_corporate_actions_archived_but_never_ingested(tmp_path, changes):
+def test_corporate_actions_archived_and_ingested(tmp_path, changes):
     store = Store()
     raw = payload(**changes)
-    with pytest.raises(TiingoError, match="Corporate actions"):
-        ingest_tiingo(TiingoClient(TOKEN, _opener=Opener([META, raw])), store,
-                      ticker="DEMO", start=START, end=END, archive_root=tmp_path)
-    assert not store.calls
+    ingest_tiingo(TiingoClient(TOKEN, _opener=Opener([META, raw])), store,
+                  ticker="DEMO", start=START, end=END, archive_root=tmp_path)
+    bar, = store.calls[0]["bars"]
+    assert bar.div_cash == Decimal(str(changes.get("divCash", 0)))
+    assert bar.split_factor == Decimal(str(changes.get("splitFactor", 1)))
     folder = next(tmp_path.iterdir())
     assert (folder / "prices.json").read_bytes() == raw
     manifest = json.loads((folder / "manifest.json").read_text())
-    assert manifest["status"] == "rejected_corporate_actions" and manifest["corporate_actions"]
+    assert manifest["status"] == "imported" and manifest["corporate_actions"]
 
 
 def test_network_error_manifest_sanitized(tmp_path):
