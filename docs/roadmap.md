@@ -4,8 +4,9 @@
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
-pricing (Q) and market microstructure. The interface stays command-line and Python
-first. Offline reports are outputs. There is no GUI, web dashboard or TUI milestone.
+pricing (Q), dynamic portfolio choice and market microstructure. The primary
+interfaces remain the CLI and Python. Offline reports are outputs. There is no
+GUI, web dashboard or TUI milestone.
 
 Use this file for sequencing. Check the [implementation record](#implementation-record),
 recent Git history and tests before starting a task. Earlier numbering proposals
@@ -86,8 +87,8 @@ and brokerage work moves to Phase 22. The retired UI proposal stays out of scope
 | --- | --- | --- |
 | 14 · Macro and microeconomics | Mixed-frequency nowcasts, policy shocks, regimes, firm pricing power and investor demand | Reproduce a vintage-by-vintage forecast and compare it with a simple baseline. Document identification assumptions separately from prediction metrics. |
 | 15 · Instruments, accounts and execution | Stable instrument IDs, venue calendars, currencies, multipliers, margin, borrowing, liquidation, pairs, linked orders and partial fills | Keep stock replay unchanged. Reconcile a futures roll, variation margin and an order with multiple fills and a cancellation. |
-| 16 · Q pricing and derivatives | Curves, futures, options, calibration, implied volatility surfaces, Greeks, exercise, assignment and settlement | Verify parity, bounds, analytic benchmarks, repricing errors and a complete option lifecycle. |
-| 17 | Retired | No interface project is scheduled. |
+| 16 · Q pricing and derivatives | Shared stochastic analysis, curves, futures, options, calibration, implied volatility surfaces, Greeks, exercise, assignment and settlement | Verify parity, bounds, analytic benchmarks, repricing errors and a complete option lifecycle. |
+| 17 · Stochastic control and dynamic portfolio choice | Individual consumption, investment and hedging under P with CRRA and Epstein–Zin preferences | Recover the Merton solution, verify numerical convergence and reconcile a discretized policy against the account ledger. |
 | 18 · Joint P/Q research | Variance and term premia, scenario revaluation and nonlinear portfolio risk | Compare matched-horizon P and Q variance estimates, then reconcile scenario P&L including hedges, cash flows and costs. |
 | 19 · Native infrastructure | Optional C++20 library, Python bindings, typed tick data, venue sequence handling and replay benchmarks | Match a Python reference event by event. Record throughput, memory and latency distributions on fixed inputs. |
 | 20 · Market microstructure | Trades and L1, then L2/MBP and L3/MBO, order flow, independent event scheduler, latency, queues and partial fills | Rebuild a book across a gap and recovery. Verify that local observations never anticipate exchange events. |
@@ -98,6 +99,47 @@ The [architecture notes](architecture.md) define the model boundaries and first
 cross-domain experiments. Python stays the research language. Introduce C++20
 where measurements justify it. Existing Python workflows must remain runnable
 without compiling native extensions.
+
+### Shared stochastic analysis for Phases 16 and 17
+
+Introduce the [common numerical tools](architecture.md#shared-stochastic-analysis)
+with the first Phase 16 pricing example. Reproduce Brownian increments from
+fixed seeds and check their covariance. For a non-dividend-paying stock following
+geometric Brownian motion with constant coefficients and short rate, check
+analytic P moments and the discounted stock martingale under Q.
+Compare Monte Carlo and finite-difference European option prices with Black–Scholes.
+Vary path count and grid spacing separately. Phase 17 reuses these tools with
+controlled wealth dynamics and its own objective.
+
+### Phase 17 — Stochastic control and dynamic portfolio choice
+
+Start with a price-taking [individual investor](architecture.md#individual-portfolio-choice).
+The Merton reference assumes frictionless continuous trading, a constant short
+rate r, constant expected returns μ under P and a positive definite return
+covariance matrix Σ. Use the same time units for all three. Apply account
+constraints and execution timing explicitly when translating a policy to replay.
+
+| Step | Scope | Acceptance check |
+| --- | --- | --- |
+| 17A | Market states, wealth dynamics and admissible controls | Reconcile a self-financing portfolio with zero consumption, then verify withdrawals and reject infeasible controls. |
+| 17B | Consumption, bequests, discounting and recursive preferences | Match time-additive CRRA at ψ = 1/γ under consistent normalization. Vary γ and ψ independently under Epstein–Zin. Test logarithmic and unit-elasticity limits or reject unsupported cases explicitly. |
+| 17C | Single- and multi-asset Merton benchmarks | Recover the unconstrained risky weights Σ⁻¹(μ − r𝟙)/γ and optimal consumption for a specified horizon and terminal condition. Verify the one-asset reduction. |
+| 17D | Dynamic programming, HJB equations and finite differences | Check boundary conditions, residuals and convergence of values and policies to 17C. Verify the recursive utility solver against the additive restriction. |
+| 17E | Stochastic investment opportunities and intertemporal hedging | Separate myopic demand from hedging demand. Recover the constant-opportunity benchmark when state dependence vanishes. |
+| 17F | Trading costs, borrowing and portfolio constraints | Verify a no-trade region under proportional costs and feasibility at binding limits. Recover the zero-cost solution under the same constraints as costs vanish. |
+| 17G | Incomplete markets, labor income and liabilities | Vary income correlation with traded returns, measure shortfall risk and recover the benchmark without external cash flows. |
+| 17H | Event-driven policy replay | Use actual marked holdings at the close and fill trades only at later opens. Reconcile positions, consumption, financing, fees, cash and NAV. Attribute gaps to rebalancing frequency, execution and costs. |
+
+### Optional general equilibrium research
+
+Phase 14 can supply economic states and structural assumptions for
+[equilibrium pricing](architecture.md#general-equilibrium-asset-pricing).
+Phase 17 can run independently with estimated P dynamics. In Phase 18, compare
+an equilibrium model's conditional premia or scenarios with a simple P baseline.
+Check market clearing and agent optimality, then use Phase 12 pricing diagnostics
+where applicable. Freeze both forecasting rules before comparing the same
+investor's policies on held-out dates. Report forecast accuracy and net welfare
+separately from pricing fit.
 
 ## Validation
 

@@ -64,12 +64,71 @@ and parity tests. A proposed name here does not imply an importable API.
 | P · physical measure | What future states and returns do we expect given information available now? | Conditional means, covariance, distributions and joint paths with out-of-sample calibration checks |
 | Q · risk-neutral measure | What prices are consistent with market quotes and a chosen pricing model? | Calibrated curves, surfaces, values, sensitivities and pricing residuals with no-arbitrage tests |
 | Empirical asset pricing | How do exposures, preferences and risk compensation connect P and Q? | Factor premia, stochastic discount factors (SDFs), moment restrictions and held-out pricing errors |
+| Individual portfolio choice | Given prices and P dynamics, how should this investor consume and invest? | Value functions, feedback policies, feasibility and welfare after costs |
+| General equilibrium asset pricing | Which prices support optimal agent choices and market clearing? | Equilibrium prices, risk premia and pricing kernels, with optimality and clearing residuals |
 | Market microstructure | What could a participant observe and execute at that time? | Local quotes, liquidity, queue estimates, fills, latency and execution shortfall |
 
 The model choice is independent of simulation frequency. A future or option can be
 studied on daily bars or in an order book using the same contract definition.
 A P forecast can condition on Q-implied features observable at decision time.
 Never treat a risk-neutral probability as a physical forecast without an explicit model.
+
+### Shared stochastic analysis
+
+Phases 16 and 17 share correlated Brownian increments, Itô calculus, diffusion
+generators, time grids, path simulation and finite-difference operators. Each
+process declares its measure, state variables, drift, diffusion, units and clock.
+When linking P and Q diffusions via Girsanov's theorem, specify the market price
+of risk and verify the density process is a martingale. Keep the payoff, objective,
+boundary conditions and solver with each application.
+
+- **Phase 16** values contractual cash flows under Q. Use Feynman–Kac to connect
+  conditional expectations to pricing PDEs for European claims. The numeraire
+  determines the discounting convention.
+- **Phase 17** optimizes consumption and holdings under P. The controls enter
+  wealth dynamics and the Hamilton–Jacobi–Bellman (HJB) equation. A strategy
+  holding derivatives can call Phase 16 for conditional marks along a P path.
+
+The numerical grid, policy evaluation schedule and execution calendar can differ.
+Report discretization error separately from sampling uncertainty and trading costs.
+
+### Individual portfolio choice
+
+The [Phase 17 investor](roadmap.md#phase-17--stochastic-control-and-dynamic-portfolio-choice)
+takes prices and conditional P dynamics as given. Specify initial wealth, horizon,
+income, liabilities, trading constraints and the bequest objective separately from
+market estimates. The investor chooses a preference model and parameters. The
+solver returns consumption rates and portfolio decisions conditional on the state.
+Keep the [single-period optimizer](risk.md) as a benchmark. Its variance penalty
+`risk_aversion` has no automatic mapping to a lifetime utility parameter.
+
+Time-additive CRRA utility links relative risk aversion γ to the elasticity of
+intertemporal substitution ψ through ψ = 1/γ. Specify the subjective discount rate
+ρ separately from the market short rate. [Epstein–Zin preferences](https://people.bu.edu/lepstein/files-research/EZ1989.pdf)
+allow γ and ψ to vary independently. For continuous time, use a
+[Duffie–Epstein stochastic differential utility](https://people.bu.edu/lepstein/files-research/SDU1992.pdf)
+aggregator with consumption and continuation utility. Match its normalization and
+terminal utility to the additive benchmark when testing the CRRA restriction.
+
+### General equilibrium asset pricing
+
+This optional research path specifies representative or heterogeneous agents,
+endowments, asset supplies and trading opportunities. Solve for prices and
+allocations jointly. Record how agent preferences were identified or calibrated.
+Keep these parameters separate from the individual investor's settings even when
+both models use Epstein–Zin utility. A fitted [Phase 12 SDF](asset_pricing.md)
+alone establishes neither individual optimality nor market clearing.
+
+An equilibrium model may supply dated conditional premia or joint scenarios
+under P. For example, a recession scenario with a higher equity premium may
+also expose the investor to simultaneous losses in earnings and stocks. The
+investor's policy weighs both effects when setting targets. If the conditional
+law, objectives and feasible choices are unchanged, so is the optimal policy set.
+
+Evaluate equilibrium conditions and held-out pricing errors separately from
+investment performance. Test any incremental information against a simpler
+forecast with the same investor, decision dates, data vintages and costs.
+Compare out-of-sample consumption equivalents and liability shortfalls after costs.
 
 ### Economic research priorities
 
