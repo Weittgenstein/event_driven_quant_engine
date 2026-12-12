@@ -1,6 +1,117 @@
-# Scope, validation, and roadmap
+# Quant Research Lab · Roadmap
 
-## Implemented in v0.1.0
+**Completed through Phase 10** · **Next work: Phase 10.5A** · [Architecture](architecture.md) · [Validation](#validation)
+
+The current implementation studies daily US equities in USD. The longer-term goal is
+multi-asset research across economics, real-world forecasting (P), risk-neutral
+pricing (Q) and market microstructure. The interface stays command-line and Python
+first. Offline reports are outputs. There is no GUI, web dashboard or TUI milestone.
+
+Use this file for sequencing. Check the [implementation record](#implementation-record),
+recent Git history and tests before starting a task. Earlier numbering proposals
+conflicted, so the table below consolidates the work after 10.5. Refer to a phase
+by **number and name**. Everything after Phase 10 is planned.
+
+## Next milestone
+
+### Phase 10.5A — Verify the Tiingo data path
+
+**Build a repeatable CLI verification report** that connects
+ingestion, PostgreSQL storage, snapshot export and daily replay. The existing
+[PostgreSQL tests](../tests/test_datasets_postgres.py) already exercise synthetic
+round trips, duplicate ingestion, action handling and resume behavior. Reuse those
+checks and the AAPL verifier. The new work is to expose consistent evidence across
+a synthetic fixture, an archived sample and a small authorized provider run.
+An unverified live check stays open.
+
+1. Review [ingestion](../src/quant_engine/datasets/tiingo_pipeline.py),
+   [incremental updates](../src/quant_engine/datasets/update.py),
+   [snapshot export](../src/quant_engine/datasets/export.py) and the existing
+   [AAPL reconciliation](tiingo.md#august-2020-aapl-reconciliation). Extend existing
+   commands and tests where coverage is missing.
+2. Include a dividend, a split and a missing session. Check archive and snapshot hashes,
+   raw prices, event dates, expected sessions, positions, cash and closing equity.
+   Repeated ingestion must leave stored history unchanged. A conflicting historical
+   price must reject the batch. Never turn a gap into a fill.
+3. Record source, requested interval, returned exchange, coverage, event counts,
+   reconciliation errors and verification mode. Redact tokens and connection details.
+   Document the smallest reproducible CLI invocation and any unresolved mismatch.
+4. Before a provider request, check credentials, permitted usage and request budget.
+   Use [dry-run planning](tiingo.md#incremental-updates) where applicable. Keep
+   original responses, snapshots and generated reports local. Do not use the
+   research database for tests.
+
+Start with the existing tests from the repository root.
+
+```bash
+.venv/bin/python -m pytest -q tests/test_tiingo.py tests/test_update.py \
+    tests/test_data_quality.py tests/test_verify_aapl.py tests/test_corporate_actions.py
+```
+
+### Phase 10.5 — Real market and economic data
+
+Work in small increments. Keep source adapters separate from simulation. Every
+series must identify the observation period, publication time, historical availability,
+revision and source. Preserve unknown values and record coverage gaps.
+
+| Step | Deliverable | Acceptance check |
+| --- | --- | --- |
+| 10.5A | Tiingo verification above | Distinguish synthetic, archived and live checks. Reconcile a replay end to end. |
+| 10.5B | Dated constituents, security identities, ticker changes and delistings | Reconstruct a past universe including exits. Distinguish unknown proceeds from a zero payout. |
+| 10.5C | SEC EDGAR filings and XBRL normalization | Retain accession, units, fiscal periods and amendments. Reconcile single quarters with reported totals using only then-known versions. |
+| 10.5D | Shares outstanding, market cap, valuation and dated industry membership | Reconcile split bases. Future classifications and revised shares must leave earlier exposures unchanged. |
+| 10.5E | FRED and ALFRED series adapters | Replay an original estimate and a revision from archived vintages. |
+| 10.5F | Macro release and availability model | Separate reference period, release instant, provider availability and ingestion. Treat dates without release times conservatively. |
+| 10.5G | Treasury yields and curve inputs | Store tenor, units, compounding, day count, quote type and provenance. Verify reconstruction against a dated fixture. |
+| 10.5H | Economic event calendar and consensus snapshots | Align time zones, holidays and release surprises. Reject consensus recorded after the announcement. |
+| 10.5I | Reproducible real-data study and scale tests | Publish local coverage, missingness, runtime, memory and reconciliation diagnostics. State unresolved selection bias. |
+
+## Research and engineering sequence
+
+The order reflects dependencies, not release dates. The previously planned Phase 11
+discovery work is now Phase 13, the earlier margin and execution work is in Phase 15,
+and brokerage work moves to Phase 22. The retired UI proposal stays out of scope.
+
+| Phase | Planned scope | First verifiable result |
+| --- | --- | --- |
+| 11 · Econometrics | Regression diagnostics, HAC and clustered errors, panel estimators, time series, volatility and causal inference | Compare coefficients and uncertainty on a known data-generating process. Test overlapping horizons and rank deficiency. |
+| 12 · Empirical asset pricing | Fama–MacBeth, factor spanning, GMM, stochastic discount factors and conditional risk premia | Recover known premia in a synthetic panel and evaluate pricing errors on held-out assets and dates. |
+| 13 · Experiments and factor discovery | Experiment registry, typed factor expressions, candidate generation, redundancy, multiple testing and ML integration | Reproduce all trials, including failures. Control false discoveries on noise and freeze the selection before opening the holdout. |
+| 14 · Macro and microeconomics | Mixed-frequency nowcasts, policy shocks, regimes, firm pricing power and investor demand | Reproduce a vintage-by-vintage forecast and compare it with a simple baseline. Document identification assumptions separately from prediction metrics. |
+| 15 · Instruments, accounts and execution | Stable instrument IDs, venue calendars, currencies, multipliers, margin, borrowing, liquidation, pairs, linked orders and partial fills | Keep stock replay unchanged. Reconcile a futures roll, variation margin and an order with multiple fills and a cancellation. |
+| 16 · Q pricing and derivatives | Curves, futures, options, calibration, implied volatility surfaces, Greeks, exercise, assignment and settlement | Verify parity, bounds, analytic benchmarks, repricing errors and a complete option lifecycle. |
+| 17 | Retired | No interface project is scheduled. |
+| 18 · Joint P/Q research | Variance and term premia, scenario revaluation and nonlinear portfolio risk | Compare matched-horizon P and Q variance estimates, then reconcile scenario P&L including hedges, cash flows and costs. |
+| 19 · Native infrastructure | Optional C++20 library, Python bindings, typed tick data, venue sequence handling and replay benchmarks | Match a Python reference event by event. Record throughput, memory and latency distributions on fixed inputs. |
+| 20 · Market microstructure | Trades and L1, then L2/MBP and L3/MBO, order flow, independent event scheduler, latency, queues and partial fills | Rebuild a book across a gap and recovery. Verify that local observations never anticipate exchange events. |
+| 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, strategy accounting and capital allocation | Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
+| 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
+
+The [architecture notes](architecture.md) define the model boundaries and first
+cross-domain experiments. Python stays the research language. Introduce C++20
+where measurements justify it. Existing Python workflows must remain runnable
+without compiling native extensions.
+
+## Validation
+
+At the Phase 10 baseline (`b064002`, 2026-12-12), the WSL suite passed **370 tests**
+with disposable PostgreSQL 16. The offline configuration with all Python extras
+passed **354** and skipped **16** database tests. These are dated local observations,
+not a CI badge or a claim about later commits. A [historical AAPL check](tiingo.md#august-2020-aapl-reconciliation)
+used offline data. Live Tiingo verification remains open.
+
+```bash
+.venv/bin/python -m pip install -e ".[test,ml,database]"
+.venv/bin/python -m pytest -q
+```
+
+For PostgreSQL follow the [isolated test setup](datasets.md#tests-and-current-limitations).
+The synthetic CLI smoke test and six-account example are in the [README](../README.md).
+Dependency locking and automated cross-platform validation remain open.
+
+## Implementation record
+
+### Implemented in v0.1.0
 
 - Original component roles and four event types, packaged with a CLI.
 - Named-column standard/HFT CSV adapters, UTC timestamps, date filtering,
@@ -16,7 +127,7 @@
 - Non-overwriting exports and sequential parameter sweeps with isolated state.
 - Synthetic, hand-checkable data and automated acceptance tests.
 
-## Implemented additions (Unreleased)
+### Implemented additions (Unreleased)
 
 The package version remains 0.1.0; these additions are not a separately tagged release.
 
@@ -72,55 +183,3 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
-
-## Acceptance tests
-
-Run `.venv/bin/python -m pytest -q` from the project root after installation. Coverage includes:
-
-- Unchanged equity without trades; hand-checked buys, sells, fees, and slippage.
-- No fills on the signal bar; current-bar fills in the current snapshot.
-- Gap rejections and retries; cash reservations across symbols.
-- Final-bar order cancellation without an extra market event.
-- Date filtering, warm-up, and complete moving-average windows.
-- Explicit invalid-data and unsupported limit/partial-fill failures.
-- Duplicate-fill handling, cash constraints, and position limits.
-- Past results unchanged by changes to future market data.
-- Isolated experiments, non-overwriting exports, and metric calculations.
-
-Data tests also cover validation and provider handling with synthetic fixtures.
-The default suite needs no database or live token. PostgreSQL tests are opt-in
-and require a separate disposable database; follow the
-[test setup](datasets.md#tests-and-current-limitations).
-
-Development and execution have moved entirely to the WSL checkout at
-`/home/linwei/projects/event_driven_quant_engine`.
-On 2026-09-18, the project's virtual environment (Python 3.12.3, NumPy 2.5.3,
-pandas 3.0.6) passed 96 tests; 10 PostgreSQL integration tests were skipped because
-no isolated test database was configured. The CLI buy-and-hold DEMO returned
-100,798.70 final equity and 1.30 commission.
-
-On 2026-12-12 the WSL checkout passed 223 tests including isolated PostgreSQL
-integration tests. The [AAPL reconciliation](tiingo.md#august-2020-aapl-reconciliation)
-used public offline data. Live Tiingo downloads remain unverified after migration.
-
-## Planned extensions (not implemented)
-
-| Phase | Focus |
-| --- | --- |
-| 11 | Factor discovery, experiment tracking and multiple-testing controls |
-| 12 | Margin, borrowing, liquidation, market neutrality, pairs and linked orders |
-| 13 | Paper trading, execution reconciliation, monitoring and live infrastructure |
-
-Further data work includes historical membership sources, ticker changes,
-delisting settlements, payment dates, fractional share settlement, controlled revisions,
-venue-specific calendars, additional providers and scheduled downloads.
-Execution work includes partial fills, limit orders, user cancellation, volume
-limits and spread models.
-
-Packaging work still pending includes dependency locking and automated
-cross-platform verification. Before expanding beyond the initial US daily scope,
-define additional market, short-selling, and corporate-action semantics.
-Live trading requires more than replacing one execution class.
-
-See the [migration guide](migration.md) for extension contracts and the
-[README](../README.md) for installation and current behavior.

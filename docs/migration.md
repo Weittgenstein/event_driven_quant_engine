@@ -1,8 +1,7 @@
 # Migration from the reference code to v0.1.0
 
 This guide describes the code migration from the book reference implementation.
-For the current WSL environment and working directory, see the
-[README](../README.md#development-environment-and-installation).
+For setup and a reproducible example, see the [quickstart](../README.md#quickstart).
 The reference `code_reference/` material is not included in this WSL checkout
 and is not a runtime dependency.
 This release is not a drop-in replacement for the book scripts: constructor

@@ -15,7 +15,6 @@ the database and login role before running these one-time setup commands in
 WSL Bash, from the project root:
 
 ```bash
-cd /home/linwei/projects/event_driven_quant_engine
 .venv/bin/python -m pip install -e ".[database,test]"
 .venv/bin/python -m quant_engine.datasets check
 .venv/bin/python -m quant_engine.datasets migrate
@@ -169,7 +168,7 @@ The command reports decimal strings and the original price batch ID. A symbol
 with prices and no reported events returns an empty list. A symbol with no
 prices fails the query. Calendar validation can run across events. Snapshot
 export requires `--include-actions` for intervals containing stored events.
-Use this option to preserve the event fields through [replay](../README.md#daily-dividends-and-splits).
+Use this option to preserve the event fields through [replay](backtesting.md#daily-dividends-and-splits).
 
 ```bash
 .venv/bin/python -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --include-actions --validate

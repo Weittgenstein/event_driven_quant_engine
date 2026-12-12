@@ -6,12 +6,13 @@ optional EOD downloads with raw-response archival and corporate-action storage.
 PostgreSQL 16 is the initial tested database version. This module is an unreleased
 addition; the package version remains 0.1.0. CSV-only backtests do not require it.
 
+See [quarterly financials](fundamentals.md) for versioned statement imports and exports.
+
 ## Install
 
 From WSL Bash, use the project root and its virtual environment:
 
 ```bash
-cd /home/linwei/projects/event_driven_quant_engine
 .venv/bin/python -m pip install -e ".[database,test]"
 ```
 
@@ -21,7 +22,7 @@ environment if needed.
 
 ## Connection settings
 
-Python and the existing local PostgreSQL service both run inside WSL.
+The development setup runs Python and PostgreSQL inside WSL.
 Default settings are:
 
 | Environment variable | Default |
@@ -206,7 +207,7 @@ Every export creates a new directory with one `<ticker>.csv` per requested symbo
 and a `manifest.json`. It does not overwrite existing snapshots.
 
 - Format 1 uses `datetime,open,high,low,close,volume` and rejects stored events.
-- Format 2 adds `div_cash,split_factor` for [daily event replay](../README.md#daily-dividends-and-splits).
+- Format 2 adds `div_cash,split_factor` for [daily event replay](backtesting.md#daily-dividends-and-splits).
   Request it with `--include-actions` or `export_snapshot(..., include_actions=True)`.
   Use an engine that supports format 2. Older readers may ignore these columns.
 - Dates are exported as UTC-midnight **session labels**, not actual market opens.
@@ -256,9 +257,6 @@ Other provider adapters and account-wide quota scheduling remain future work.
 .venv/bin/python -m pytest -q
 ```
 
-The WSL check on 2026-09-18 passed 96 tests and skipped 10 PostgreSQL integration
-tests because `QUANT_TEST_DB_NAME` was unset. This did not verify database login
-or the database round trip in the migrated Python environment.
 The default suite runs without a database and skips PostgreSQL integration tests.
 To run integration tests, provision a **separate disposable database** whose name
 starts with `quant_test_`. Set `QUANT_TEST_DB_NAME` to that name and set the normal
@@ -273,7 +271,7 @@ passwords and do not delete the database afterward. Never point them at coursewo
 or research data; prefix validation is a guard, not proof that a database is disposable.
 
 The initial implementation does not cover payment dates, fractional share settlement,
-historical ticker aliases, historical index membership, data revisions,
+historical ticker aliases, historical index membership sourcing, price revisions,
 multi-currency accounts, or adjusted datasets. Tiingo is the first
 provider adapter; no other provider is implemented.
 The internal symbol ID is stable, but ticker reassignment and exchange changes

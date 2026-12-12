@@ -12,7 +12,7 @@
 ## Files to review
 
 - Include `src/quant_engine/`, `tests/`, `examples/`, `docs/`, `README.md`,
-  `pyproject.toml`, and `.gitignore`.
+  `AGENTS.md`, `pyproject.toml`, and `.gitignore`.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
   metadata, caches, credentials, and ordinary run outputs.
@@ -27,17 +27,18 @@
 - Do not ignore all CSV files: synthetic examples and test fixtures belong with
   the code. Real market datasets need separate size and permission reviews.
 - Inspect notebooks, configuration, and metadata for secrets and personal or
-  absolute local paths. A text scan is not a complete security audit.
+  absolute local paths. Review historical handoff notes separately before publishing.
+  A text scan is not a complete security audit.
 
 ## Validation
 
-Run validation inside WSL from `/home/linwei/projects/event_driven_quant_engine`.
+Run validation in Bash from the repository root.
 For a clean-install check, use a newly created Linux virtual environment and the
 [README](../README.md) installation steps. Do not reuse a Windows virtual environment.
 Run the test suite, CLI demo, and example scripts. The buy-and-hold DEMO run should
 finish at 100,798.70 with a 1.30 commission.
 
-For data-module validation, install `.[database,test]`. Ordinary tests use
+For the complete suite, install `.[database,ml,test]`. Ordinary tests use
 synthetic provider responses and need no live credentials. PostgreSQL integration
 tests are opt-in: use only a separate disposable database named with the
 `quant_test_` prefix, following [the data guide](datasets.md). Never use the
@@ -59,9 +60,8 @@ relying only on deleting the current file.
 - Recreate virtual environments on each machine and after project-path changes.
 - Use relative repository links in documentation and configurable data paths.
 - Keep the import name `quant_engine` even when the outer directory changes.
-- Local WSL tests and the CLI DEMO passed on 2026-09-18; see the
-  [validation record](../README.md#development-environment-and-installation).
-  PostgreSQL integration and live Tiingo checks in the migrated environment,
-  automated cross-platform verification, and a dependency lock remain pending.
+- Check the [validation record](roadmap.md#validation) against the current checkout.
+  Record skipped integrations separately from successful tests. Automated cross-platform
+  verification and a dependency lock remain pending.
 - Back up private data and important experimental results separately; ignored
   files are not synchronized by Git.

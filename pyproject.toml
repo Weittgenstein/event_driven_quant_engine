@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "personal-quant-engine"
 version = "0.1.0"
-description = "A small, deterministic event-driven backtesting engine"
+description = "Point-in-time equity research, forecasting, portfolio risk and event-driven backtesting"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.2"]
 
