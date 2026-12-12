@@ -110,6 +110,65 @@ allow γ and ψ to vary independently. For continuous time, use a
 aggregator with consumption and continuation utility. Match its normalization and
 terminal utility to the additive benchmark when testing the CRRA restriction.
 
+### Stochastic control and reinforcement learning
+
+Phase 17 defines the investment problem and its reference solutions.
+[Phase 21](roadmap.md#reinforcement-learning-in-phase-21) adds optional
+reinforcement learning (RL) solvers. First compare analytical, numerical HJB
+and learned policies under known dynamics. Then repeat with estimated dynamics
+to separate policy approximation from forecast error. Earlier phases must run
+without an RL library or a trained policy.
+
+| Responsibility | Design decision |
+| --- | --- |
+| Problem | Specify the horizon, decision clock, admissible actions, state dynamics or sample source, objective and terminal conditions. |
+| Environment | Expose only observations and feasible actions known locally at decision time. A partially observable Markov decision process (POMDP) allows the policy to use its history or a filtered state while the simulator keeps latent variables private. |
+| Solver | Model-based methods can query an explicit transition model. Model-free methods learn from sampled transitions. Both return policies that can be evaluated independently of training. |
+| Execution | Route proposed targets or orders through the account and execution rules. Record requested actions, rejections and actual fills separately. Enforce hard limits even when training uses penalties. |
+| Evaluation | Reconstruct trading outcomes from the ledger. Report utility, hedge loss or execution shortfall in the original units alongside any training reward. |
+
+For example, a daily allocation policy observes the marked account at the close
+and emits [target weights](allocation.md#from-targets-to-trades). The existing
+replay sizes orders and checks them again at a later open. A gap can prevent a
+fill. The next observation must reflect the holdings actually acquired. Charge
+fees and financing once. Distinguish a contractual terminal payoff from a data
+cutoff that truncates a trajectory.
+
+For time-additive utility, discount consumption over the actual elapsed time.
+For Epstein–Zin preferences, carry continuation utility through the recursive
+aggregator and verify the additive limit. Declare how any tail-risk objective
+aggregates across decisions. Report the effect of exploration or regularization
+separately when comparing a learned policy with an unregularized optimum.
+
+#### What the data can support
+
+- **Historical replay** can vary a price taker's allocation along a fixed price
+  path under stated fill assumptions. For execution or market making, use an
+  interactive simulator to study how other participants might react to an order.
+  Report sensitivity to the assumed impact, queue and latency models.
+- **Offline RL** needs logged decisions and outcomes for learning from a prior
+  policy. Record the observation, action, elapsed time, outcome, next observation,
+  termination reason and behavior policy, including action probabilities where
+  required. Check action coverage and identification assumptions before estimating
+  another policy's value. Daily bars alone cannot identify counterfactual fills.
+- **Simulation** permits exploration on synthetic paths. Keep exploration isolated
+  from brokerage adapters. Report synthetic, historical and paper results separately.
+
+#### Adaptive factor discovery
+
+A search policy proposes typed expressions to the Phase 13 evaluator. The
+evaluator uses mature labels on inner training folds and returns each proposal's
+incremental contribution to the current factor set. Keep labels out of expression
+inputs. Reserve validation for model selection and seal the test period until
+selection is frozen.
+
+The [Phase 13A registry](experiments.md) declares a fixed family up front.
+For adaptive search, add a separate declaration for the grammar, feedback rule,
+budget, seeds and stopping rule. Append each proposal before scoring it, then
+record its outcome, including duplicates, invalid expressions and failed trials.
+Replay the proposal sequence and account for the full search in multiplicity
+checks. Preserve the original fixed-family replay contract.
+
 ### General equilibrium asset pricing
 
 This optional research path specifies representative or heterogeneous agents,

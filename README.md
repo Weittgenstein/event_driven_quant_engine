@@ -111,7 +111,8 @@ print(result.metrics["final_equity"])
   bars can preserve a valuation but cannot produce fills.
 - **Scope.** Historical constituent changes and consensus estimates are user inputs.
   The project does not supply a survivorship-free universe or delisting payouts.
-  The `hft` CSV adapter reads bars. Order-book simulation, derivatives pricing
+  The `hft` CSV adapter reads bars. Order-book simulation, derivatives pricing,
+  [stochastic control and reinforcement learning](docs/architecture.md#stochastic-control-and-reinforcement-learning)
   and live brokerage are [future work](docs/roadmap.md).
 
 ## Documentation

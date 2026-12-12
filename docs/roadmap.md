@@ -29,7 +29,7 @@ experiment. Keep test observations closed during discovery.
 | --- | --- | --- |
 | 13A · implemented | [Offline experiment registry](experiments.md) | Declare an entire family, resume interrupted trials and reproduce both successful and failed outcomes from archived inputs. |
 | 13B | Typed factor expressions | Check types, timing, lookbacks and equivalence to existing formulas. |
-| 13C | Candidate generation | Reproduce a bounded search with fixed seeds and complexity limits. |
+| 13C | Candidate generation | Reproduce a bounded search with fixed seeds and complexity limits. Keep typed proposals separate from scoring so a later [adaptive generator](architecture.md#adaptive-factor-discovery) can use the same evaluator. |
 | 13D | Screening and redundancy | Measure incremental information and document training-only exclusions. |
 | 13E | Multiple testing | Measure false discoveries on noise, accounting for dependence and the full search. |
 | 13F | ML integration | Compare incremental validation performance with rolling feature selection. |
@@ -92,7 +92,7 @@ and brokerage work moves to Phase 22. The retired UI proposal stays out of scope
 | 18 · Joint P/Q research | Variance and term premia, scenario revaluation and nonlinear portfolio risk | Compare matched-horizon P and Q variance estimates, then reconcile scenario P&L including hedges, cash flows and costs. |
 | 19 · Native infrastructure | Optional C++20 library, Python bindings, typed tick data, venue sequence handling and replay benchmarks | Match a Python reference event by event. Record throughput, memory and latency distributions on fixed inputs. |
 | 20 · Market microstructure | Trades and L1, then L2/MBP and L3/MBO, order flow, independent event scheduler, latency, queues and partial fills | Rebuild a book across a gap and recovery. Verify that local observations never anticipate exchange events. |
-| 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, strategy accounting and capital allocation | Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
+| 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
 | 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
 
 The [architecture notes](architecture.md) define the model boundaries and first
@@ -118,6 +118,9 @@ The Merton reference assumes frictionless continuous trading, a constant short
 rate r, constant expected returns μ under P and a positive definite return
 covariance matrix Σ. Use the same time units for all three. Apply account
 constraints and execution timing explicitly when translating a policy to replay.
+Define observations, admissible actions, objectives and policy evaluation
+independently of the solver so [learned policies](architecture.md#stochastic-control-and-reinforcement-learning)
+can use these benchmarks later.
 
 | Step | Scope | Acceptance check |
 | --- | --- | --- |
@@ -140,6 +143,36 @@ Check market clearing and agent optimality, then use Phase 12 pricing diagnostic
 where applicable. Freeze both forecasting rules before comparing the same
 investor's policies on held-out dates. Report forecast accuracy and net welfare
 separately from pricing fit.
+
+### Reinforcement learning in Phase 21
+
+Start with a small control problem where the optimal policy is known. Add
+complexity only after measuring the policy and welfare gaps on unseen paths.
+Use Phase 13 for factor proposals, Phase 15 for accounts and orders, Phases
+16–18 for pricing and control, and Phase 20 for order-book interaction.
+Benchmark batched simulation against the Python reference before using Phase 19
+native kernels. Verify identical event ordering, observations and ledger entries.
+
+| Research task | First acceptance check |
+| --- | --- |
+| Dynamic programming and learning | Solve a finite-horizon Markov decision process (MDP) by backward induction. Check temporal-difference evaluation and Q-learning against exact values. Hide a state variable and verify it stays out of observations and action masks. |
+| Policy gradients and actor–critic methods | Check a policy gradient against finite differences. Compare PPO and SAC on a bounded continuous action problem with matched interaction budgets and explicit regularization. |
+| [Continuous-time RL](https://arxiv.org/abs/2111.11232) | Test martingale conditions for a known value function. Recover Phase 17C weights and consumption under matching assumptions, then compare with 17D as the time grid is refined. |
+| [Deep hedging](https://arxiv.org/abs/1802.03042) | Compare a differentiable policy optimizer and an RL hedge with discrete delta hedging on identical P paths and Q marks. Reconcile terminal losses, trading costs and tail risk through settlement. |
+| Execution and routing | Fix parent quantity, side and deadline. Compare shortfall and completion with TWAP and a VWAP schedule based on then-available volume forecasts. Account for unfilled quantity and stress latency and impact. |
+| Market making | Compare quotes with an Avellaneda–Stoikov benchmark under matched assumptions. Attribute net P&L to spread capture, inventory moves and fees. Stress queue position and adverse selection. |
+| Risk-sensitive portfolio choice | Check feasibility and consumption-equivalent welfare against Phase 17 under costs, stochastic income and liabilities. Vary risk aversion and substitution separately. Test recursive utility at the additive limit. |
+| Offline RL and off-policy evaluation | Train [implicit Q-learning (IQL)](https://arxiv.org/abs/2110.06169) and [conservative Q-learning (CQL)](https://arxiv.org/abs/2006.04779) policies on fixed simulation logs. Compare off-policy estimates with independent rollouts. Withhold estimates when action coverage is insufficient. |
+| [Formulaic factor discovery](https://arxiv.org/abs/2306.12964) | Compare the learned generator with Phase 13C at equal search budgets. Reproduce the entire adaptive search on noise to measure false discoveries. Changing test data must leave the proposals unchanged. |
+| Multi-agent markets | Compare fixed and adaptive opponents under common exogenous shocks. Measure price discovery, liquidity and inventory. Test profitable unilateral deviations before making equilibrium claims. |
+
+Predeclare the objective, constraints, baselines, training budget, seeds and
+selection rule. Freeze the policy or walk-forward update rule before opening
+the holdout. Use matched information, dates, costs and feasible actions. Report
+variation across seeds separately from uncertainty across market paths. Include
+failed runs and constraint violations. For allocation across strategies, compare
+with fixed capital weights and reconcile the individual books to the net account
+after shared costs.
 
 ## Validation
 
