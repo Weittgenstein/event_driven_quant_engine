@@ -70,11 +70,13 @@ def save_gdp_study(rows, source, root, *, as_of=END):
         raise ValueError("Need at least five mature quarters for four-quarter blocks")
     gap = last.error.abs() - last.baseline_error.abs()
     summary = dict(source=source, rule=SPEC, as_of=cutoff.isoformat(), unit=UNITS[TARGET],
+                   measure="P", frequency="quarterly", clock="provider availability",
                    forecasts=len(study.forecasts), unscored=len(study.forecasts) - len(scores),
                    target_vintage="first visible numeric release", baseline="matched expanding mean",
                    all_updates=_metrics(scores), last_per_quarter=_metrics(last),
                    first_quarter=str(last.index[0]), final_quarter=str(last.index[-1]),
                    last_mae_gap=block_mean_interval(gap, block=4, seed=14))
     return save_tables(root, summary, dict(changes=study.changes.set_index("as_of"),
+                       training=study.training.set_index(["as_of", "train_quarter"]),
                        forecasts=study.forecasts.set_index("as_of"), scores=scores.set_index("as_of"),
                        last_per_quarter=last))

@@ -50,6 +50,9 @@ def test_study_cli_scores_only_mature_pairs(tmp_path):
     assert report["source"]["kind"] == "synthetic" and report["unscored"] > 0
     scores = pd.read_csv(path.parent / "scores.csv")
     forecasts = pd.read_csv(path.parent / "forecasts.csv")
+    training = pd.read_csv(path.parent / "training.csv")
+    assert len(training.groupby("as_of")) == len(forecasts)
+    np.testing.assert_allclose(training.groupby("as_of").value.mean(), forecasts.baseline)
     assert "actual" not in forecasts and len(forecasts) == report["forecasts"]
     last = scores.groupby("quarter").tail(1)
     assert report["last_per_quarter"]["n"] == len(last) == 6

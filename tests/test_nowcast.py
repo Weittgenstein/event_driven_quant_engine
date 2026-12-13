@@ -108,3 +108,21 @@ def test_nowcast_guards():
     with pytest.raises(ValueError):
         replay(rows, persistence=1.)
     assert replay(rows, "2020-06-01T00:00Z").forecasts.empty
+
+
+def test_training_ledger_reconstructs_both_predictions_and_excludes_new_information():
+    rows = history()
+    later = replace(rows[15], value=201, revision="changed", available="2021-03-07T15:00Z")
+    run = replay([*rows, later])
+    ledger = run.training
+    assert (ledger.known <= ledger.as_of).all()
+    assert (ledger.train_quarter < ledger.quarter).all()
+    assert not ledger.duplicated(["as_of", "train_quarter"]).any()
+    pd.testing.assert_frame_equal(replay(rows, "2021-03-07T14:59Z").training,
+                                  ledger.loc[ledger.as_of < later.known])
+    for item in run.forecasts.itertuples():
+        sample = ledger.loc[ledger.as_of == item.as_of]
+        assert len(sample) == item.n_train
+        assert sample.value.mean() == pytest.approx(item.baseline)
+        slope, constant = np.polyfit(sample.signal, sample.value, 1)
+        assert constant + slope*item.signal == pytest.approx(item.forecast)

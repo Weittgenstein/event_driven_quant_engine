@@ -14,6 +14,7 @@ class Nowcast:
     changes: pd.DataFrame
     forecasts: pd.DataFrame
     scores: pd.DataFrame
+    training: pd.DataFrame
 
 
 def filter_factor(standardized, *, persistence=.6):
@@ -70,13 +71,18 @@ def _bridge(snapshot, monthly, labels, quarter, persistence, min_train):
         raise ValueError("Rank-deficient quarterly bridge")
     last = state.loc[state.observed > 0].iloc[-1]
     probability = .5 * erfc(last.factor / sqrt(2 * last.variance))
-    return dict(n_train=len(train), train_through=train[-1],
-                last_label_at=max(labels[q].known for q in train),
-                state_month=last.name, filtered=last.factor, variance=last.variance,
-                prob_below_mean=probability, regime="weak" if probability > .5 else "strong",
-                measurements=int(state.observed.loc[end-2:end].sum()),
-                signal=signal[quarter], intercept=beta[0], loading=beta[1],
-                forecast=beta[0] + beta[1] * signal[quarter], baseline=y.mean())
+    fit = dict(
+        n_train=len(train), train_through=train[-1],
+        last_label_at=max(labels[q].known for q in train),
+        state_month=last.name, filtered=last.factor, variance=last.variance,
+        prob_below_mean=probability, regime="weak" if probability > .5 else "strong",
+        measurements=int(state.observed.loc[end-2:end].sum()),
+        signal=signal[quarter], intercept=beta[0], loading=beta[1],
+        forecast=beta[0] + beta[1] * signal[quarter], baseline=y.mean())
+    sample = [dict(train_quarter=q, signal=signal[q], value=labels[q].value,
+                   known=labels[q].known, revision=labels[q].revision, source=labels[q].source)
+              for q in train]
+    return fit, sample
 
 
 def _timeline(rows, monthly, target, cutoff):
@@ -123,7 +129,7 @@ def replay_nowcast(rows, *, monthly, target, first_quarter, last_quarter, as_of,
         raise ValueError("Invalid bridge specification")
     rows = [r for r in rows if r.known <= cutoff]
     before, labels = {}, {}
-    changes, forecasts = [], []
+    changes, forecasts, training = [], [], []
     for stamp in _timeline(rows, monthly, target, cutoff):
         snapshot = vintage(rows, stamp)
         batch = list(_changes(before, snapshot, stamp))
@@ -142,9 +148,11 @@ def replay_nowcast(rows, *, monthly, target, first_quarter, last_quarter, as_of,
         quarter = max(labels) + 1
         if quarter > last or stamp.date() < quarter.start_time.date():
             continue
-        result = _bridge(snapshot, monthly, labels, quarter, persistence, min_train)
-        if result is None:
+        bridge = _bridge(snapshot, monthly, labels, quarter, persistence, min_train)
+        if bridge is None:
             continue
+        result, sample = bridge
+        training.extend(dict(as_of=stamp, quarter=quarter, **row) for row in sample)
         previous = forecasts[-1] if forecasts and forecasts[-1]["quarter"] == quarter else None
         delta = result["forecast"] - previous["forecast"] if previous else np.nan
         forecasts.append(dict(as_of=stamp, quarter=quarter, changes=len(batch), delta=delta, **result))
@@ -166,4 +174,4 @@ def replay_nowcast(rows, *, monthly, target, first_quarter, last_quarter, as_of,
     if not audit.empty:
         audit = audit.astype({"previous_revision": "string", "previous_value": float, "value": float})
         audit["release"] = pd.to_datetime(audit.release, utc=True)
-    return Nowcast(audit, pd.DataFrame(forecasts), pd.DataFrame(scores))
+    return Nowcast(audit, pd.DataFrame(forecasts), pd.DataFrame(scores), pd.DataFrame(training))
