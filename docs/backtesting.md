@@ -24,7 +24,7 @@ src/quant_engine/
   event.py          Events and order-status notifications
   config.py         Validated configuration and UTC timestamps
   instruments.py    Versioned contract terms and daily equity validation
-  futures.py        Overnight sessions and individual futures selection
+  futures.py        Individual expiries, dated settlement prices and margin requirements
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
   research/         Forward labels, sample splits, diagnostics and offline reports
@@ -182,8 +182,41 @@ open**, including for a session that starts the prior evening. Product,
 last trading date, expiry and final settlement date are fixed per ID. Trading
 ends at the close of `last_trade`. `front(when, roll_sessions=N)` chooses the
 nearest remaining expiry after excluding each contract's last N trading
-sessions. An empty chain raises an error. Selection neither closes a holding
+sessions. Selection from an empty chain raises an error. Selection neither closes a holding
 nor opens the next one.
+
+## Settlement and margin inputs
+
+Load the [synthetic price and margin archive](../examples/data/futures.json)
+with `FuturesInputs.read(chain, path)` or pass `Settlement` and `MarginRequirement`
+rows to `FuturesInputs(chain, settlements=..., margins=...)`. Each row carries
+an individual ID, publication and availability instants, source and revision.
+
+```python
+from datetime import date
+from examples.futures_inputs import demo_inputs
+
+inputs = demo_inputs()
+day = date(2024, 3, 12)
+print(inputs.settlement("IDXMAR24", day, as_of="2024-03-12T21:00Z").price)  # 101.25
+print(inputs.settlement("IDXMAR24", day, as_of="2024-03-13T13:10Z").price)  # 101.50
+print(inputs.margin("IDXMAR24", date(2024, 3, 13)).initial)                # 5000
+print(inputs.margin("IDXMAR24", date(2024, 3, 14)).initial)                # 5500
+```
+
+- A `daily` mark is due on each scheduled clearing date through last trade.
+  A single `final` mark uses the last trading session's terms on the final
+  settlement date, replacing the daily mark if the dates coincide. A clearing
+  date without trading uses the most recent open's terms. Publication cannot
+  precede the scheduled mark. The latest publication with both clocks at or
+  before `as_of` wins for that exact ID and date. No close, previous settlement
+  or other expiry can fill a missing price. This fixture uses positive prices.
+- Initial and maintenance requirements are positive USD amounts per contract
+  in cents, with maintenance at most initial. A new rate applies at the first
+  eligible trading open on or after its effective date. Use the same strict
+  pre-open clocks and version ordering as the contract. Missing rates fail
+  lookup. Duplicate publication keys within a clearing or effective date fail
+  archive validation.
 
 ## Result files
 

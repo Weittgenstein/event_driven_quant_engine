@@ -1,13 +1,13 @@
-"""Synthetic IDX calendar and contract selection. All hours and holidays are illustrative."""
+"""Synthetic IDX calendar, contract selection and clearing inputs."""
 
-from datetime import date, time, timedelta, datetime
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 from quant_engine.datasets.calendar import FuturesCalendar, TradingSession
-from quant_engine.futures import FuturesChain
+from quant_engine.futures import FuturesChain, FuturesInputs
 from quant_engine.instruments import InstrumentRegistry
 
 
@@ -33,7 +33,15 @@ def demo_chain():
     return FuturesChain(InstrumentRegistry.read(TERMS), demo_calendar(), "IDX")
 
 
+def demo_inputs():
+    return FuturesInputs.read(demo_chain(), TERMS.with_name("futures.json"))
+
+
 if __name__ == "__main__":
-    chain = demo_chain()
+    inputs = demo_inputs()
+    chain = inputs.chain
     for when in ("2024-03-13T22:00Z", "2024-03-14T22:00Z"):
-        print(when, chain.calendar.session_at(when).day, chain.front(when).instrument_id)
+        day = chain.calendar.session_at(when).day
+        uid = chain.front(when).instrument_id
+        margin = inputs.margin(uid, day)
+        print(when, day, uid, margin.initial, margin.maintenance)

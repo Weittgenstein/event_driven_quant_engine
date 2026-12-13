@@ -1,0 +1,61 @@
+{
+  "settlements": [
+    {
+      "instrument_id": "IDXMAR24", "day": "2024-03-12", "kind": "daily", "price": "101.25",
+      "published_at": "2024-03-12T20:32Z", "available_at": "2024-03-12T20:35Z",
+      "source": "synthetic clearing", "revision": "1"
+    },
+    {
+      "instrument_id": "IDXMAR24", "day": "2024-03-12", "kind": "daily", "price": "101.50",
+      "published_at": "2024-03-12T21:05Z", "available_at": "2024-03-13T13:10Z",
+      "source": "synthetic clearing", "revision": "2"
+    },
+    {
+      "instrument_id": "IDXMAR24", "day": "2024-03-13", "kind": "daily", "price": "100.50",
+      "published_at": "2024-03-13T20:32Z", "available_at": "2024-03-13T20:35Z",
+      "source": "synthetic clearing", "revision": "1"
+    },
+    {
+      "instrument_id": "IDXMAR24", "day": "2024-03-14", "kind": "daily", "price": "102.00",
+      "published_at": "2024-03-14T20:32Z", "available_at": "2024-03-14T20:35Z",
+      "source": "synthetic clearing", "revision": "1"
+    },
+    {
+      "instrument_id": "IDXMAR24", "day": "2024-03-18", "kind": "final", "price": "101.75",
+      "published_at": "2024-03-18T20:32Z", "available_at": "2024-03-18T20:35Z",
+      "source": "synthetic clearing", "revision": "1"
+    },
+    {
+      "instrument_id": "IDXJUN24", "day": "2024-03-14", "kind": "daily", "price": "112.00",
+      "published_at": "2024-03-14T20:32Z", "available_at": "2024-03-14T20:35Z",
+      "source": "synthetic clearing", "revision": "1"
+    },
+    {
+      "instrument_id": "IDXJUN24", "day": "2024-03-15", "kind": "daily", "price": "112.25",
+      "published_at": "2024-03-15T20:32Z", "available_at": "2024-03-15T20:35Z",
+      "source": "synthetic clearing", "revision": "1"
+    },
+    {
+      "instrument_id": "IDXJUN24", "day": "2024-06-24", "kind": "final", "price": "115.00",
+      "published_at": "2024-06-24T20:32Z", "available_at": "2024-06-24T20:35Z",
+      "source": "synthetic clearing", "revision": "1"
+    }
+  ],
+  "margins": [
+    {
+      "instrument_id": "IDXMAR24", "effective": "2024-03-07", "initial": "5000", "maintenance": "4000",
+      "published_at": "2024-03-05T13:00Z", "available_at": "2024-03-05T13:10Z",
+      "source": "synthetic clearing", "revision": "1"
+    },
+    {
+      "instrument_id": "IDXMAR24", "effective": "2024-03-13", "initial": "5500", "maintenance": "4500",
+      "published_at": "2024-03-12T21:55Z", "available_at": "2024-03-12T22:00Z",
+      "source": "synthetic clearing", "revision": "2"
+    },
+    {
+      "instrument_id": "IDXJUN24", "effective": "2024-03-07", "initial": "6000", "maintenance": "4800",
+      "published_at": "2024-03-05T13:00Z", "available_at": "2024-03-05T13:10Z",
+      "source": "synthetic clearing", "revision": "1"
+    }
+  ]
+}
