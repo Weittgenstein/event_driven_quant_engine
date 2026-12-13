@@ -1,4 +1,4 @@
-# Phase 13A · 离线实验登记与复现
+# Phase 13 · 因子实验与发现
 
 用 `quant_engine.experiments` 预先登记一组单因子研究，逐一计算训练段与验证段的指标。
 登记库保存每次尝试，包括失败、中断和复现不一致。测试段只保留日历，不提供评分入口。
@@ -51,8 +51,8 @@ id=$("${registry[@]}" declare --snapshot "$SNAPSHOT" \
 "${registry[@]}" export "$id"
 ```
 
-Python 中可直接传入有历史成分或时点财务字段的 MarketPanel。当前只执行
-[内置因子](factors.md)，未知名称、重复配置、无测试段等声明错误在执行前拒绝。
+Python 中可直接传入有历史成分或时点财务字段的 MarketPanel。支持
+[内置因子](factors.md)及已声明的表达式，未知名称、重复配置、无测试段等声明错误在执行前拒绝。
 
 ```python
 from quant_engine.experiments import FactorTrial, Registry
@@ -109,3 +109,29 @@ for run in db.history(key):
 2026-12-13 在 WSL 使用提交 `af87f30` 验证。合成样本 4 项成功和 2 项历史不足的失败均复现。
 本地 Tiingo 三股快照另有 4 项成功并复现，训练截止 2023-10-18，验证截止 2024-05-24。
 样本由已选股票构成，结果仅用于核对流程。
+
+## Phase 13B · 时点因子表达式
+
+向上面的 declare 命令追加 `--expression 'VOL5=ts_std(returns, 5)'`，可重复传入。
+单独指定表达式时只登记这些表达式。Python 可在 `db.declare` 中传入
+`expressions={"VOL5": "ts_std(returns, 5)"}` 和包含 `FactorTrial("VOL5")` 的试验列表。
+名称不能覆盖现有因子。规范化公式、版本、字段和连续历史长度写入声明并在复现时重建。
+
+```python
+from quant_engine.factors import FactorEngine, compile_expression
+
+engine = FactorEngine(panel)
+engine.registry.register(compile_expression("SKIP", "delay(compound_returns(returns, 20), 5)"))
+values = engine.compute(["SKIP"], as_of=train_end)
+```
+
+- 数值矩阵来自原始 OHLCV、div_cash、split_factor、含公司行动的 returns 或已附加的
+  fin_ 财务字段。按名称白名单解析，禁止标签、属性、下标和任意 Python 调用。
+- 矩阵支持 +、-、*、/、取负、abs、log、sign。除零保留缺失。rank 和 zscore 在每个
+  截面内部先检查合格性和子表达式所需历史。外层仍使用 FactorEngine 的完整交易日网格。
+- delay、delta、returns 使用正整数滞后。ts_sum、ts_mean、ts_std、ts_min、ts_max、
+  ts_argmax、ts_rank、ts_zscore、decay_linear、compound_returns 使用包含当日的窗口。
+  correlation 和 covariance 需要两个矩阵和一个窗口。标准差、标准分和成对统计至少两期。
+  例如上述 SKIP 需要 26 根连续行情。原始价格的 returns 函数不调整拆股或分红。
+- 只接受至多 2048 个 ASCII 字符、192 个 AST 节点、16 层矩阵运算和 4096 根历史。
+  数值常量仅用于窗口。操作数与时序定义见[算子说明](factors.md#factor-operators)。

@@ -4,7 +4,7 @@ import math
 
 import pandas as pd
 
-from ..factors import FactorEngine, preprocess
+from ..factors import FactorEngine, compile_expression, preprocess
 from ..research import chronological_split, daily_metrics, forward_returns, summarize
 from ..universe import MarketPanel
 from ..universe.membership import session_label
@@ -31,7 +31,8 @@ class TrialFailure(ValueError):
 
 
 def prepare(panel, trials, *, hypothesis, train_end, validation_end, embargo=0, groups=3,
-            minimum=3, min_days=5, round_trip_bps=0., data_seed=None, source_kind="panel"):
+            minimum=3, min_days=5, round_trip_bps=0., data_seed=None, source_kind="panel",
+            expressions=None):
     """Freeze the inputs before computing any candidate scores or forward labels."""
     trials = tuple(trials)
     if not trials or not all(isinstance(t, FactorTrial) for t in trials):
@@ -56,6 +57,11 @@ def prepare(panel, trials, *, hypothesis, train_end, validation_end, embargo=0, 
     if train not in days or end not in days or not train < end < days[-1]:
         raise ValueError("Require ordered session boundaries with a reserved test period")
     registry = FactorEngine(panel).registry
+    if expressions is not None:
+        if not isinstance(expressions, dict) or expressions.keys() - {t.factor for t in trials}:
+            raise ValueError("Supply expressions only for declared trials")
+        for name, source in expressions.items():
+            registry.register(compile_expression(name, source))
     definitions = {t.factor: registry.get(t.factor).metadata() for t in trials}
     fields = {"observed", "eligible", "open", "close", "tradable", "div_cash", "split_factor"}
     for definition in definitions.values():
@@ -88,6 +94,8 @@ def restore(settings, prefix):
         raise ValueError("Archived panel axes differ from the declaration")
     engine = FactorEngine(panel)
     for name, expected in settings["definitions"].items():
+        if "expression" in expected:
+            engine.registry.register(compile_expression(name, expected["expression"]))
         if engine.registry.get(name).metadata() != expected:
             raise ValueError("Factor definition changed")
     return engine

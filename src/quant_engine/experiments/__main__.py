@@ -20,7 +20,9 @@ def _parser():
     source = plan.add_mutually_exclusive_group()
     source.add_argument("--snapshot", type=Path)
     source.add_argument("--seed", type=int, help="Synthetic data seed (default 42)")
-    plan.add_argument("--factors", nargs="+", default=["MOM_20", "REV_5"])
+    plan.add_argument("--factors", nargs="+")
+    plan.add_argument("--expression", action="append", metavar="NAME=FORMULA", default=[],
+                      help="Add a typed expression to the trial family (repeatable)")
     plan.add_argument("--horizons", type=int, nargs="+", default=[5])
     plan.add_argument("--scales", choices=["none", "zscore", "rank"], nargs="+", default=["zscore"])
     plan.add_argument("--clip", choices=["none", "mad"], default="mad")
@@ -52,11 +54,18 @@ def _declare(registry, args):
         with TemporaryDirectory() as tmp:
             panel = demo(Path(tmp), seed=seed, periods=300, count=12)
     days = panel.sessions
+    expressions = {}
+    for item in args.expression:
+        name, separator, source = item.partition("=")
+        if not separator or name in expressions:
+            raise ValueError("Expected distinct NAME=FORMULA declarations")
+        expressions[name] = source
+    names = [*(args.factors or []), *expressions] or ["MOM_20", "REV_5"]
     trials = [FactorTrial(name, h, None if scale == "none" else scale,
                           None if args.clip == "none" else args.clip)
-              for name, h, scale in product(args.factors, args.horizons, args.scales)]
+              for name, h, scale in product(names, args.horizons, args.scales)]
     return registry.declare(
-        panel, trials, hypothesis=args.hypothesis, data_seed=seed,
+        panel, trials, hypothesis=args.hypothesis, data_seed=seed, expressions=expressions,
         source_kind="snapshot" if args.snapshot else "synthetic",
         train_end=args.train_end or days[int(.6 * len(days)) - 1],
         validation_end=args.validation_end or days[int(.8 * len(days)) - 1],

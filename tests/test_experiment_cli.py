@@ -65,3 +65,10 @@ def test_snapshot_can_be_moved_before_first_run(tmp_path):
     assert all(r["matched"] for r in registry.replay(key))
     daily = registry.daily(key, runs[0]["id"])
     assert daily.maturity.max() == pd.Timestamp(spec["split"]["validation_end"], tz="UTC")
+
+
+def test_cli_declares_named_expression(tmp_path):
+    key = cli(tmp_path, "declare", "--hypothesis", "Expression", "--expression", "X=ts_std(returns,5)")
+    assert list(Registry(tmp_path).describe(key)["definitions"]) == ["X"]
+    assert json.loads(cli(tmp_path, "run", key))["ok"]
+    cli(tmp_path, "declare", "--hypothesis", "Bad", "--expression", "X=delay(close,-2)", code=2)
