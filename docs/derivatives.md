@@ -66,3 +66,41 @@ square root of the path count. The 95% interval uses a normal approximation.
 Inspect `positive_payoffs`. Rare events can make this approximation poor.
 A stochastic sample with no measured dispersion reports unavailable error
 and interval (`None`). Only deterministic values have a known zero error.
+
+## Finite differences
+
+Install the optional solver with `.venv/bin/python -m pip install -e ".[pricing]"`.
+It uses SciPy's [public banded solver](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_banded.html)
+and imports SciPy only for a nondegenerate PDE solve. The GBM, analytic and
+Monte Carlo APIs need only the base environment.
+
+```python
+from quant_engine.derivatives import finite_difference
+
+price = finite_difference(pricing, option, space_steps=640, time_steps=256, log_width=2)
+```
+
+In the backward pricing equation let τ be time remaining, B = K exp(−rτ),
+y = S/B and V = B u(y,τ). The drift and discount terms cancel, leaving
+
+```text
+∂u/∂τ = (σ² y² / 2) ∂²u/∂y²
+u(y,0) = max(±(y − 1), 0)
+```
+
+The application fixes the far boundaries at scaled intrinsic value. Use
+an even number of equal log intervals on [−L,L] so the payoff kink sits
+at y=1. The solver differentiates and interpolates in y, preserving affine
+payoffs and hence parity up to roundoff. The default L is the absolute log
+forward moneyness plus eight total standard deviations and σ²T/2. When
+setting `log_width` explicitly, check truncation by expanding L at fixed
+spacing. A forward outside the open interval fails.
+
+The shared `diffusion_generator` centers the first and second derivatives
+on nonuniform nodes and rejects negative off-diagonal weights. The
+[pricing solver](../src/quant_engine/derivatives/difference.py) uses
+[Rannacher startup](https://people.maths.ox.ac.uk/~gilesm/files/giles_carter.pdf)
+to damp the payoff kink. Four backward Euler half steps replace the first
+two full intervals. Crank–Nicolson covers the rest. Tests compare a small
+banded solve with dense equations whose coefficients come from matching
+the action of the generator on constant, linear and quadratic functions.

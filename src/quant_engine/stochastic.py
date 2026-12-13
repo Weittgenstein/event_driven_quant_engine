@@ -107,3 +107,39 @@ class GBM:
         if not np.all(result > 0):
             raise FloatingPointError("GBM level underflow")
         return result
+
+
+@dataclass(frozen=True)
+class Generator1D:
+    """Interior rows of a three-point diffusion generator, including boundary weights."""
+
+    lower: np.ndarray
+    diagonal: np.ndarray
+    upper: np.ndarray
+
+    def apply(self, values):
+        """Evaluate Lf on the interior from all nodal values, including both boundaries."""
+        f = _array(values, "nodal values")
+        if f.shape != (len(self.diagonal) + 2,):
+            raise ValueError("Expected one value per spatial node")
+        return self.lower * (f[:-2] - f[1:-1]) + self.upper * (f[2:] - f[1:-1])
+
+
+def diffusion_generator(nodes, *, drift, diffusion) -> Generator1D:
+    """Center b f' + a² f''/2 on a nonuniform grid. Coefficients live at interior nodes."""
+    x = _array(nodes, "spatial grid")
+    if x.ndim != 1 or len(x) < 3 or not np.all(np.diff(x) > 0):
+        raise ValueError("Expected at least three increasing spatial nodes")
+    left, right = np.diff(x)[:-1], np.diff(x)[1:]
+    b, a = (_array(v, name) for v, name in ((drift, "drift"), (diffusion, "diffusion")))
+    if b.shape not in ((), left.shape) or a.shape not in ((), left.shape) or np.any(a < 0):
+        raise ValueError("Expected scalar or interior coefficients and nonnegative diffusion")
+    with np.errstate(over="raise", divide="raise", invalid="raise"):
+        lower = (a**2 - b * right) / (left * (left + right))
+        upper = (a**2 + b * left) / (right * (left + right))
+        diagonal = -lower - upper
+    if (lower < 0).any() or (upper < 0).any():
+        raise ValueError("Nonmonotone centered generator, refine the grid or use another stencil")
+    for band in (lower, diagonal, upper):
+        band.setflags(write=False)
+    return Generator1D(lower, diagonal, upper)
