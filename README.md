@@ -1,11 +1,16 @@
 # Quant Research Lab
 
-**Point-in-time equity research, from a financial statement to a reconciled trade.**
+**Programmable quantitative research and trading infrastructure for human researchers and LLM agents.**
 
-Quant Research Lab is a Python library and command-line toolkit for studying US equities.
+Today, Quant Research Lab is a Python library and command-line toolkit for studying US equities.
 It connects historical data, cross-sectional factors, walk-forward forecasts and portfolio
 optimization to an event-driven simulator. You can trace a portfolio decision back to
 the filing version, model fit and market observations available at that close.
+
+The [roadmap](docs/roadmap.md#execution-sequence) adds computational economics,
+tools for external LLM agents and an independent [Quant Agent Harness](docs/llm_agents.md)
+for long-running research and paper trading. These integrations are planned.
+The Lab runs without an LLM, an agent runtime or a brokerage account.
 
 [Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
 
@@ -130,6 +135,7 @@ print(result.metrics["final_equity"])
 - [Real-data study, SEC Company Facts, FRED vintages and Treasury inputs](docs/real_data.md)
 - [PostgreSQL and snapshots](docs/datasets.md) · [Tiingo ingestion](docs/tiingo.md) · [Historical financial statements](docs/fundamentals.md)
 - [Roadmap and validation](docs/roadmap.md) · [Architecture decisions](docs/architecture.md) · [Extension guide](docs/migration.md)
+- [Economic agents and LLM agents](docs/architecture.md#agents-and-llm-agents) · [External tools and autonomous research](docs/llm_agents.md)
 
 For optional data ingestion, install `.[database]` and follow the database guide.
 Use `export --include-actions` for periods with corporate actions. Keep real data,

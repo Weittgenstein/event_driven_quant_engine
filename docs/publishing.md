@@ -33,6 +33,11 @@
   absolute local paths. Check earlier commits for sensitive content even if the
   files have since been deleted.
   A text scan is not a complete security audit.
+- For [LLM agent work](llm_agents.md), keep private prompts, tool payloads,
+  model responses, mission logs, checkpoints, retrieved material and account
+  records out of Git. Review synthetic fixtures and redacted traces separately.
+  Check client configuration, credentials and data permissions before sharing
+  any research input with an external model service.
 
 ## Validation
 
@@ -71,5 +76,9 @@ relying only on deleting the current file.
   lands, test the Python entry points without Julia and reproduce the Julia
   benchmarks in a clean project environment. Check the manifest for local
   paths and keep downloaded packages and compiled caches out of the release.
+- When the [LLM integrations](roadmap.md#llm-agent-engineering) land, repeat
+  the offline checks without provider credentials or external clients. Report
+  scripted tests, model-backed evaluations and client compatibility separately.
+  Include versions, budgets, failure counts and skipped paths with benchmark results.
 - Back up private data and important experimental results separately; ignored
   files are not synchronized by Git.

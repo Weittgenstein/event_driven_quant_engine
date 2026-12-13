@@ -165,7 +165,7 @@ prior=.5, informed=.4, as_of=cutoff)` 接受按可见时间严格递增的买卖
 ## 计算经济学工具选型
 
 Julia 已确定用于后续计算经济学研究。下表列出拟评估的库和参考实现，均未接入当前项目。
-具体任务和验收顺序见[路线图](roadmap.md#computational-economics-with-julia)。
+见 [CE1–CE8 验收标准](roadmap.md#computational-economics-with-julia)和[跨阶段执行顺序](roadmap.md#execution-sequence)。
 
 | 研究问题 | 可复用的工具或参考实现 | 项目负责的部分 |
 | --- | --- | --- |
@@ -184,3 +184,15 @@ Julia 已确定用于后续计算经济学研究。下表列出拟评估的库�
 研究交易拥挤的平均场博弈（MFG）需要最优交易产生的总体订单流与参与者预期一致。
 两者可以共享[连续时间数值方法](architecture.md#structural-macroeconomics-and-mean-field-games)。
 14E 的二元价值报价模型只检验信息更新与条件零利润。订单排队、延迟和撮合留给 Phase 20。
+
+## 从模型到实证
+
+Phase 14 提供可按历史时点重建的状态与经验基准。CE4、CE5 先在给定参数下检验结构模型。
+CE6 再明确可观测变量、测量方程和可识别参数，把校准值与估计值分开报告。
+先在已知参数的合成样本上验证似然和估计误差，随后按真实发布时点逐次估计，
+冻结参数更新规则，用相同预测期、目标版本和信息集比较样本外表现。
+模型中的政策反事实、14C 的经验响应和 14B 的预测误差分别评价。
+
+[CE7](roadmap.md#ce7-general-equilibrium-asset-pricing) 连接一般均衡资产定价和 Phase 12 的实证检验。
+CE8 研究平均场博弈，Phase 20–21 在交互式市场中研究有限数量的经济主体。
+这些 Agent 与组织研究、调用 Julia 求解器的 [LLM Agent](architecture.md#agents-and-llm-agents) 分属不同角色。

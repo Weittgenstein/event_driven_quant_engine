@@ -1,17 +1,20 @@
 # Quant Research Lab · Roadmap
 
-**Phase 15 in progress** · **Next work: 15B** · [Julia research plan](#computational-economics-with-julia) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 15 in progress** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
-The current implementation studies daily US equities in USD. The longer-term goal is
-multi-asset research across economics, real-world forecasting (P), risk-neutral
-pricing (Q), dynamic portfolio choice and market microstructure. The primary
-interfaces remain the CLI and Python. Offline reports are outputs. There is no
-GUI, web dashboard or TUI milestone.
+The Lab serves human researchers and, by design, LLM agents. Today it studies
+daily US equities in USD through Python and the CLI, with offline reports.
+Phase 15A is complete. The two additional tracks are planned.
 
-Use this file for sequencing. Check the [implementation record](#implementation-record),
-recent Git history and tests before starting a task. Earlier numbering proposals
-conflicted, so the table below consolidates the work after 10.5. Refer to a phase
-by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5 progress.
+| Track | Owns |
+| --- | --- |
+| [Phase 1–22](#research-and-engineering-sequence) | Research data, financial models, accounts, execution, market simulation and paper operations |
+| [CE1–CE8](#computational-economics-with-julia) | Computational economics, structural estimation, equilibrium pricing and mean field games |
+| [LLM1–LLM11](#llm-agent-engineering) | External tool access, an independent mission runtime, evaluation and autonomous research and paper trading |
+
+Check the [implementation record](#implementation-record), Git and tests before
+starting. Use the number and name together. The [architecture](architecture.md#agents-and-llm-agents)
+distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
@@ -25,14 +28,43 @@ margin requirements. Verify holiday boundaries, missing settlements, late
 corrections and contract selection across the roll. Check a hand-computed
 long and short variation margin schedule before connecting the futures ledger.
 
+## Execution sequence
+
+Follow each row left to right, then move to the next row. This is the default
+work order. Only the prerequisites in the track descriptions are technical
+dependencies. A user-directed task can take priority. After a verified increment,
+record the evidence, update the status and put the first remaining acceptance
+item under **Next milestone**. Keep one such item across all three tracks.
+
+| Order | Milestones | Reason for the order |
+| --- | --- | --- |
+| 1 | 15B → LLM1 → LLM2 → 15C–15F | Finish settlement inputs, expose an existing offline experiment early, then extend accounting. |
+| 2 | 16A → CE1 → LLM3 → 16B–16D | Start Julia alongside stochastic numerics. Prove the independent agent loop with a synthetic task. |
+| 3 | CE2 → CE4 → LLM4 → LLM5 | Start discrete households and representative-agent macro before adding continuous time. Make long missions resumable. |
+| 4 | 17A–17D → CE3 → CE5 → LLM6 → LLM7 | Share HJB methods, study heterogeneous households, then benchmark autonomous research. |
+| 5 | 17E–17H → CE6 → CE7 → 18A–18C | Evaluate individual policies and structural estimates before comparing equilibrium scenarios with empirical forecasts. |
+| 6 | LLM8 → 19 → CE8 → 20A–20C | Test event handling, benchmark native code and build the game benchmark before interactive markets. |
+| 7 | LLM9 → 21A–21D → LLM10 → 22 → LLM11 | Evaluate LLM collaboration separately from market agents. Validate portfolio proposals and paper infrastructure before autonomous paper orders. |
+
+Ranges include all intermediate steps. For Phase 19, document the benchmark
+decision even if no native kernel is justified. For external integrations, record
+unavailable clients explicitly and keep independent local work runnable.
+
 ## Phase 15 — Instruments, accounts and execution (in progress)
 
 | Step | Implemented | Verification |
 | --- | --- | --- |
 | 15A | [Stable IDs and dated terms](backtesting.md#dated-instruments) for equities and individual futures, optional equity replay validation | Test publication and receipt delays, ticker changes and expiry. Compare orders, fills, positions, fees, cash and NAV exactly, then reconcile independently. |
 
-Execution remains limited to the equity cash account. See [assets and simulation](architecture.md#assets-and-simulation)
-and the remaining Phase 15 scope [below](#research-and-engineering-sequence).
+Execution remains limited to the equity cash account. After 15B, extend
+[accounts and execution](architecture.md#assets-and-simulation) in four steps.
+
+| Step | First acceptance check |
+| --- | --- |
+| 15C | Reconcile collateral, fees, variation margin and a two-contract futures roll. Keep continuous prices out of the ledger. |
+| 15D | Stress borrowing, short positions and liquidation. Reconstruct interest, deficits and forced fills. |
+| 15E | Support order revisions, multiple partial fills and cancellation. Conserve quantities, reservations and fees. |
+| 15F | Replay paired and linked orders through a failed leg. Reconcile residual exposure and preserve daily stock parity. |
 
 ## Phase 14 — Macro and microeconomics (implemented)
 
@@ -108,9 +140,9 @@ pre-announcement consensus remain user-supplied. Their tests use synthetic histo
 
 ## Research and engineering sequence
 
-The order reflects dependencies, not release dates. The previously planned Phase 11
-discovery work is now Phase 13, the earlier margin and execution work is in Phase 15,
-and brokerage work moves to Phase 22. The retired UI proposal stays out of scope.
+The table defines scope. Use the [execution sequence](#execution-sequence)
+for the order across tracks. Phase 13 owns factor discovery, Phase 15 owns
+account mechanics and Phase 22 owns paper brokerage.
 
 | Phase | Planned scope | First verifiable result |
 | --- | --- | --- |
@@ -130,24 +162,26 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**Planned.** Phase 15 is in progress. Start this research track alongside the
-numerical work in Phase 16. Stock replay and individual portfolio benchmarks
-can proceed independently.
+**Planned.** Start CE1 alongside Phase 16. The numbers group related work.
+CE4 precedes CE3 in the default schedule because discrete-time DSGE work
+can proceed while Phase 17 develops its continuous-time methods.
 
-First automate the [manual Phase 14E check](#validation) across the
+**CE1 · Julia integration.** Automate the [manual Phase 14E check](#validation) across the
 [Python and Julia process boundary](architecture.md#python-and-julia-process-boundary).
 Rebuild the isolated environment and run the [synthetic demand panel](../tests/test_demand.py)
 offline. Check row keys, units and cutoff, then match the IV slope using
 independent two-way demeaning within `1e-10` absolute error. Test missing Julia,
 incompatible output and failed solves without affecting Python-only commands.
 
-| Deliverable | Acceptance check |
-| --- | --- |
-| Discrete-time Aiyagari equilibrium | Compare a small Python reference with the QuantEcon Python and Julia examples under identical calibration, income transitions, grids and borrowing limits. Check household policies, stationary wealth distribution, capital, interest rate, Bellman residuals and market clearing. |
-| Continuous-time Huggett and Aiyagari | Share HJB methods with Phase 17D. Check the borrowing boundary, interior Euler errors, conservation of probability in the KFE and equilibrium residuals. Refine space and time grids separately. |
-| Structural macroeconomic benchmarks | Recover a real business cycle steady state and solve a small New Keynesian DSGE model. Compare linear impulse responses with small nonlinear perturbations under the same shock and policy rule. |
-| Heterogeneous-agent New Keynesian (HANK) policy experiments | Start with one asset, then two. Reconcile household budgets, the government budget and market clearing. Separate direct interest rate effects from income and fiscal feedback. |
-| Mean field games | Solve an execution game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing simulated traders in Phases 20–21. |
+| Step | Inputs | Deliverable and acceptance check |
+| --- | --- | --- |
+| CE2 · Discrete-time households | CE1 | Compare value function iteration and the endogenous grid method on a common Aiyagari calibration. Against a small Python reference and QuantEcon examples, check policies, stationary wealth, Bellman residuals, capital and the clearing rate. |
+| CE3 · Continuous-time Huggett and Aiyagari | CE1, 17D numerical methods | Check HJB borrowing boundaries and Euler errors, KFE probability conservation, nonnegative mass and market clearing. Refine space and time grids separately. |
+| CE4 · RBC and representative-agent New Keynesian DSGE | CE1 | Recover a real business cycle steady state. Check determinacy and compare linear impulse responses with small nonlinear perturbations under identical shock units and policy rules. |
+| CE5 · HANK | CE2, CE4 | Start with one asset, then two. Check sequence-space responses against small perturbations, household and government budgets and market clearing. Separate direct interest rate effects from income and fiscal feedback. CE3 is optional here. |
+| CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | Specify measurement equations and identification. Verify a state-space likelihood and Kalman filter on synthetic data, examine recovery, prior sensitivity and Bayesian diagnostics, then evaluate dated historical vintages against a frozen empirical baseline. |
+| CE7 · General equilibrium asset pricing | 12, 17B, CE2, CE6 for estimated scenarios | Follow the [pricing benchmarks](#ce7-general-equilibrium-asset-pricing). Check optimality, clearing and pricing errors separately from investor welfare. |
+| CE8 · Mean field games | CE1, 17D | Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
 
 For the economic benchmarks, predeclare residual norms and tolerances. Report
 accuracy alongside cold start, repeated solve time, transfer cost and peak
@@ -157,9 +191,31 @@ Measure discretization error separately from differences between languages.
 See [model and library choices](economics.md#计算经济学工具选型) and the
 [equilibrium conditions](architecture.md#structural-macroeconomics-and-mean-field-games).
 
+### LLM agent engineering
+
+**Planned.** The [engineering guide](llm_agents.md) defines the mission,
+evaluation tasks and permissions. Begin with Phase 13's synthetic experiment.
+Every step includes evaluation, traceability, permissions, cost and failure
+handling. LLM7 expands the benchmark suite. External client installations
+are independent of the self-developed Quant Agent Harness (QAH).
+
+| Step | Inputs | Deliverable and acceptance check |
+| --- | --- | --- |
+| LLM1 · Lab tools | 13 | Define typed operations, errors and side effects. Match the existing CLI on all six synthetic trials, including the two expected failures. Reject access to withheld data. |
+| LLM2 · External harnesses | LLM1 | Expose CLI, MCP and skills to Codex, Claude Code and Antigravity (`agy`). Test discovery, execution, replay and denial per client. Record versions and evidence for each path. |
+| LLM3 · Independent runtime | LLM1 | Own the model adapter, task loop, action validation and budgets. Solve a bounded mission with a scripted model and no external harness. Verify a model-backed run separately. |
+| LLM4 · Context and memory | LLM3 | Compare retrieval and compaction with a fixed context baseline. Preserve source IDs, disconfirming evidence and task limits. Test future and cross-mission leakage. |
+| LLM5 · Durable missions | LLM3–4 | Persist events and checkpoints. Interrupt before and after a tool effect, recover the same mission and reconcile attempts without duplicating the effect. Test cancellation, expiry and client reconnection by mission ID. |
+| LLM6 · Autonomous research | LLM5, 13 | Plan, preregister, evaluate and reproduce a hypothesis. Return a supported negative or inconclusive result when appropriate. Audit the full search budget and sealed holdout. |
+| LLM7 · Evaluation and optimization | LLM6, LLM2 for external comparisons | Compare deterministic jobs, a minimal loop, external clients and QAH. Report failure analysis and matched ablations on held-out tasks with cost and reliability. |
+| LLM8 · Event-driven missions | LLM5–7 | Replay a dated release, duplicate notification, correction and stale event. Wake the right mission once per eligible event and honor limits. |
+| LLM9 · Multi-LLM-agent coordination | LLM7–8 | Compare isolated research and review roles with one LLM agent at equal budget. Audit handoffs, conflicting evidence and reviewer independence. |
+| LLM10 · Portfolio management | LLM7–8, 21D | Submit bounded portfolio intents in simulation. Verify independent optimization, risk rejection, cost attribution and ledger parity against fixed rules. |
+| LLM11 · Autonomous paper operations | LLM10, 22 | Run an authorized paper mission through a disconnect, unknown order outcome, restart and stop. Reconcile broker and local records without duplicate orders. Exclude live routing. |
+
 ### Shared stochastic analysis for Phases 16 and 17
 
-Introduce the [common numerical tools](architecture.md#shared-stochastic-analysis)
+**16A.** Introduce the [common numerical tools](architecture.md#shared-stochastic-analysis)
 with the first Phase 16 pricing example. Reproduce Brownian increments from
 fixed seeds and check their covariance. For a non-dividend-paying stock following
 geometric Brownian motion with constant coefficients and short rate, check
@@ -167,6 +223,12 @@ analytic P moments and the discounted stock martingale under Q.
 Compare Monte Carlo and finite-difference European option prices with Black–Scholes.
 Vary path count and grid spacing separately. Phase 17 reuses these tools with
 controlled wealth dynamics and its own objective.
+
+| Step | First acceptance check |
+| --- | --- |
+| 16B · Curves and forwards | Rebuild dated discount factors and reconcile carry, forward prices and futures settlement conventions against 15C. |
+| 16C · Options and calibration | Check bounds, parity, sensitivities and held-out repricing on a dated surface. Reject inconsistent quotes. |
+| 16D · Lifecycle | Reconcile premiums, hedges, exercise, assignment, expiry and settlement with a hand-priced position and the account ledger. |
 
 ### Phase 17 — Stochastic control and dynamic portfolio choice
 
@@ -190,7 +252,21 @@ can use these benchmarks later.
 | 17G | Incomplete markets, labor income and liabilities | Vary income correlation with traded returns, measure shortfall risk and recover the benchmark without external cash flows. |
 | 17H | Event-driven policy replay | Use actual marked holdings at the close and fill trades only at later opens. Reconcile positions, consumption, financing, fees, cash and NAV. Attribute gaps to rebalancing frequency, execution and costs. |
 
-### Optional general equilibrium research
+### CE7 general equilibrium asset pricing
+
+CE7 is a scheduled deliverable. Keep the Phase 17 price-taking investor
+benchmark runnable independently. Advance through these pricing checks in order.
+
+| Step | Acceptance check |
+| --- | --- |
+| CE7A · Lucas tree | Recover the consumption-based benchmark price under a specified endowment process. |
+| CE7B · Stochastic discount factor | Reconcile Euler equations and aggregate asset supply with individual optimality. |
+| CE7C · Epstein–Zin | Recover the additive limit and vary risk aversion and substitution separately. |
+| CE7D · Long-run risks | Attribute conditional premia to specified shocks and check the zero-persistence benchmark. |
+| CE7E · Heterogeneous agents | Reconcile household portfolios and prices under incomplete markets and binding constraints. |
+| CE7F · Empirical comparison | Use Phase 12 diagnostics on held-out dates and compare a structural SDF with a frozen empirical one. |
+
+### Phase 18 — Joint P/Q research
 
 Phase 14 can supply dated states and empirical benchmarks. The
 [Julia research track](#computational-economics-with-julia) can supply structural
@@ -201,6 +277,29 @@ Check market clearing and agent optimality, then use Phase 12 pricing diagnostic
 where applicable. Freeze both forecasting rules before comparing the same
 investor's policies on held-out dates. Report forecast accuracy and net welfare
 separately from pricing fit.
+
+| Step | First acceptance check |
+| --- | --- |
+| 18A · Variance and term premia | Align P forecasts and Q prices by horizon, units, calendar and information cutoff. |
+| 18B · Scenario revaluation | Mark under Q along P paths and reconcile nonlinear portfolio P&L including all cash flows exactly once. |
+| 18C · Structural scenarios | Use CE6–7 scenarios for the matched comparison above. Record pricing, forecasting and welfare results separately. |
+
+### Phase 20 — Market microstructure
+
+| Step | First acceptance check |
+| --- | --- |
+| 20A · Historical replay | Reconstruct trades and L1, then L2 and L3 books. Match snapshots and detect sequence gaps. |
+| 20B · Order handling | Test deterministic event ties, latency, queues, partial fills and the trader's delayed information set. |
+| 20C · Interactive markets | Compare fixed and adaptive traders under common shocks. Check the CE8 benchmark and separate endogenous market impact from historical replay. |
+
+### Phase 21 research sequence
+
+| Step | First acceptance check |
+| --- | --- |
+| 21A · Predictive models | Compare tuned boosted trees, sequence models and order-book features on matched splits and costs. Assess neural SDF pricing errors separately. |
+| 21B · Reinforcement learning | Follow the [control and learning benchmarks](#reinforcement-learning-in-phase-21) from a known optimum to hedging, execution and offline evaluation. |
+| 21C · Multi-agent markets | Compare policies in 20C against fixed opponents and CE8. Test unilateral gains before claiming equilibrium. |
+| 21D · Multi-strategy accounts | Reconcile individual books, net exposure and shared costs. Compare capital allocation with frozen weights. |
 
 ### Reinforcement learning in Phase 21
 
@@ -233,6 +332,12 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-13 at `12b1d76`, the existing CLI reproduced the
+[synthetic baseline for LLM1](llm_agents.md#首个验收任务). Two calls ran
+two and four trials respectively. Replay matched all four successes and
+both insufficient-history failures. This checks the offline benchmark only.
+External clients, the tool contract and QAH remain planned.
 
 On 2026-12-13 the Phase 15A suite passed **556 tests** with disposable PostgreSQL
 16. We paired the original and contract-aware replays on the local three-stock

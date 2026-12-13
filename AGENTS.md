@@ -10,7 +10,8 @@
 2. 阅读 [README](README.md)、[路线图](docs/roadmap.md) 和[架构决策](docs/architecture.md)，
    再按任务核对源码、测试和专题文档。用户明确指定的任务优先。
 3. 用户只说“继续”时，从路线图的 **Next milestone** 检查第一个尚未完成的验收项。
-   已实现范围以代码、测试与 Git 为准。历史对话中曾有多版编号，按阶段名称核对。
+   完成后按[默认执行顺序](docs/roadmap.md#execution-sequence)推进 Phase、CE、LLM 三条路线，
+   同步唯一的下一验收项。已实现范围以代码、测试与 Git 为准，按编号和名称核对。
 
 ## 文档分工与对话交接
 
@@ -39,3 +40,16 @@
   复查暂存差异并执行 `git diff --cached --check`。未获明确指示不要推送远程。
 - 不提交凭据、真实行情或财报、数据库备份、缓存、训练产物或生成报告。
   汇报功能、验证结果、提交哈希、设计选择和未解决事项。
+
+## LLM Agent 工程
+
+- [术语与职责](docs/architecture.md#agents-and-llm-agents)中，Agent 指经济或仿真中的决策主体，
+  LLM Agent 指由语言模型驱动、能使用工具的任务执行者。项目服务于人类研究员和 LLM Agent。
+- 让 Codex、Claude Code、Antigravity（`agy`）和自研 Harness 复用同一套领域工具。
+  自研任务循环、状态恢复、上下文管理、权限与评估，聚焦长期自主研究和模拟交易。
+  保持 Lab 能独立运行，不建设对话产品。
+- 以 Stanford CS329Z（2026 秋季）为 LLM Agent 工程最低基准，参考开源 Codex Harness。
+  按[工程与评估规范](docs/llm_agents.md)核对当前官方资料、版本和实测结果。
+  从首个工具开始验证时点、失败恢复、权限边界、成本和可复现性。
+- 研究、留出集评估、模拟下单分别授权。模型不得自行放宽约束或绕过独立风控。
+  任何实盘部署都需要单独的明确决定。

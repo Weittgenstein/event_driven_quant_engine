@@ -83,7 +83,7 @@ research studies and daily replay must run without Julia or a native build.
 
 | Language | Responsibility | Reason for the boundary |
 | --- | --- | --- |
-| Python | Data and vintage selection, econometrics, ML, experiment orchestration, reference calculations, execution rules, ledger checks and offline reports | Keep one definition of the information set and one way to audit an account. |
+| Python | Data and vintage selection, econometrics, ML, experiment orchestration, reference calculations, execution rules, ledger checks and offline reports. Planned tool adapters and mission runtime. | Keep one definition of the information set and one way to audit an account. |
 | Julia | Structural macroeconomics, household and equilibrium solvers, continuous-time stochastic control and mean field games | Reuse economic model implementations and sparse numerical methods. Compare solvers on the same economic problem. |
 | C++20 | Optional kernels for order books, matching, event scheduling and other measured bottlenecks | Require a benchmark and agreement with the reference implementation before adopting a native path. |
 
@@ -141,6 +141,70 @@ Keep language crossings outside the per-event replay loop.
 Everything below describes planned interfaces and research directions. Keep existing
 modules and migrate incrementally. Introduce each abstraction with a working use case
 and parity tests. A proposed name here does not imply an importable API.
+
+### Agents and LLM agents
+
+Human researchers and LLM agents are both intended users of the Lab. Keep
+the actor in an economic experiment distinct from the software running it.
+
+| Term | Meaning in this project | Example |
+| --- | --- | --- |
+| Agent | A decision maker in an economic model or simulation | Household, investor or market maker |
+| RL agent | An agent whose policy is learned by reinforcement learning | A simulated trader learning an execution policy |
+| LLM agent | A language model acting through tools under a task contract | A researcher proposing and evaluating hypotheses |
+| Multi-agent system | Interacting economic or simulated agents | A market with competing dealers in Phase 20–21 |
+| Multi-LLM-agent system | Multiple LLM agents coordinating work | A researcher and an independent reviewer in LLM9 |
+
+An LLM agent can run a simulation of many agents. If it also participates as
+a trader, give that role only the trader's observations and admissible actions.
+Keep research access, simulator state and withheld outcomes outside that role.
+
+### External integration and the Quant Agent Harness
+
+The [LLM roadmap](roadmap.md#llm-agent-engineering) has two independent consumers
+of one set of domain operations. Both can work without the other.
+
+```mermaid
+flowchart TD
+    H[Human researcher] --> C[CLI and Python API]
+    E[Codex, Claude Code, Antigravity] --> T[MCP and CLI adapters]
+    H --> Q[Quant Agent Harness]
+    E -->|Submit or inspect a mission| Q
+    Q -->|Typed tools| D[Validated Lab operations]
+    T --> D
+    C --> D
+    D --> R[Data, models, experiment registry and evidence]
+    D --> P[Portfolio constraints and independent risk checks]
+    P --> B[Paper execution and reconciliation]
+```
+
+- **Lab.** The CLI, Python API and versioned tools share domain logic for data
+  cutoffs, label maturity, experiment integrity, portfolio constraints and
+  account checks. Keep existing workflows independent of model credentials,
+  MCP servers and harness installations.
+- **External harnesses.** Support Codex, Claude Code and Antigravity (`agy`)
+  through thin adapters and skills. A client can run a bounded experiment
+  directly or delegate a long mission and reconnect by ID. Conversation
+  history belongs to the client. The Lab owns experimental evidence.
+- **Quant Agent Harness (QAH).** Build the core in this project, starting with
+  a local Python worker. Own model dispatch, the observation and action loop,
+  planning, context, memory, scheduling, durable state, permissions, budgets,
+  traces and evaluation. Its unit of work is a mission with a verifiable
+  stopping condition. It can progress without an attached chat client.
+
+This is a deliberate boundary for [library reuse](#library-reuse). Use public
+model and protocol SDKs, storage, isolation and telemetry libraries. Study the
+[Codex loop](https://openai.com/index/unrolling-the-codex-agent-loop/) and
+[App Server](https://openai.com/index/unlocking-the-codex-harness/) as references.
+Keep the QAH loop and recovery logic independent of any external agent runtime.
+Use simpler deterministic jobs when all decisions are known in advance.
+There is no chat UI or general-purpose coding assistant deliverable.
+
+The [mission design](llm_agents.md) defines how to bound autonomous research,
+test interruptions and separate evidence from model memory. Portfolio missions
+may propose targets. Independent portfolio, risk, order and ledger components
+control execution. Keep inference outside the per-tick matching loop. Phase 22
+and LLM11 end at paper accounts. Live deployment requires a separate decision.
 
 ### Model responsibilities
 
@@ -258,7 +322,8 @@ checks. Preserve the original fixed-family replay contract.
 
 ### General equilibrium asset pricing
 
-This optional research path specifies representative or heterogeneous agents,
+[CE7](roadmap.md#ce7-general-equilibrium-asset-pricing) is a planned research
+deliverable. It specifies representative or heterogeneous agents,
 endowments, asset supplies and trading opportunities. Solve for prices and
 allocations jointly. Record how agent preferences were identified or calibrated.
 Keep these parameters separate from the individual investor's settings even when
@@ -373,7 +438,10 @@ scenario and a hand-priced contract before scaling up.
   receive time, sequence, order arrival, execution and response. Keep exchange state
   separate from the strategy's local view. Specify deterministic ordering for ties,
   gap recovery and venue-specific allocation. Historical replay cannot reproduce
-  counterfactual market impact. Interactive agent simulation is a later experiment.
+  counterfactual market impact. For agent-based computational economics (ACE),
+  compare fixed and adaptive economic agents in a separate interactive market.
+  Use the same exogenous shocks to study price formation, liquidity and crowding.
+  Test unilateral deviations separately from learning performance.
 - **Order flow.** Share features across frequencies. Declare required depth, direction
   inference, confidence, sampling clock and availability. Compare reconstructed books
   against known snapshots before using imbalance or realized-volatility features.
