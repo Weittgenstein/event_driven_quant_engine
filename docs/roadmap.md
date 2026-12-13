@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 13** · **Next work: Phase 14** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 14** · **Next work: Phase 15** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -15,13 +15,27 @@ by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5
 
 ## Next milestone
 
-### Phase 14 — Macro and microeconomics
+### Phase 15 — Instruments, accounts and execution
 
-Start with a mixed-frequency nowcast using [archived macro vintages](real_data.md).
-Reconstruct the information set at each release and compare with a simple
-forecast on matched dates and target vintages. Verify that later revisions
-cannot change earlier forecasts. Keep assumptions about causal identification
-separate from the forecast comparison.
+Start with stable instrument IDs and dated contract definitions for equities and
+individual futures. Specify venue calendar, settlement currency and multiplier.
+Keep symbol-based stock configurations working. Compare orders, fills, positions,
+fees, cash and NAV against the current daily equity replay before introducing
+margin or variation settlement. See [assets and simulation](architecture.md#assets-and-simulation)
+and the remaining Phase 15 scope [below](#research-and-engineering-sequence).
+
+## Phase 14 — Macro and microeconomics (implemented)
+
+See the [economics guide](economics.md) for the offline study, dated inputs,
+estimator assumptions and limits on causal interpretation.
+
+| Step | Implemented | Verification |
+| --- | --- | --- |
+| 14A | Monthly dynamic factor, filtered regimes and a quarterly bridge | Gaussian conditioning, missing months, release batches and prefix invariance |
+| 14B | [GDP study](../examples/nowcast.py) and training records | Forecast and expanding mean on matched first vintages, quarterly block intervals and independent refits |
+| 14C | State-dependent policy surprise projections | Prior-close states, pre-release consensus and synthetic response slopes |
+| 14D | Gross margin proxies for firm pricing power | Reconcile quarterly flows with annual SEC totals, delay amendments and mask stale filings |
+| 14E | Investor demand and adverse selection | Compare IV with a within estimator, check conditional zero profit in a binary information model |
 
 ## Phase 13 — Experiments and factor discovery (implemented)
 
@@ -88,7 +102,6 @@ and brokerage work moves to Phase 22. The retired UI proposal stays out of scope
 
 | Phase | Planned scope | First verifiable result |
 | --- | --- | --- |
-| 14 · Macro and microeconomics | Mixed-frequency nowcasts, policy shocks, regimes, firm pricing power and investor demand | Reproduce a vintage-by-vintage forecast and compare it with a simple baseline. Document identification assumptions separately from prediction metrics. |
 | 15 · Instruments, accounts and execution | Stable instrument IDs, venue calendars, currencies, multipliers, margin, borrowing, liquidation, pairs, linked orders and partial fills | Keep stock replay unchanged. Reconcile a futures roll, variation margin and an order with multiple fills and a cancellation. |
 | 16 · Q pricing and derivatives | Shared stochastic analysis, curves, futures, options, calibration, implied volatility surfaces, Greeks, exercise, assignment and settlement | Verify parity, bounds, analytic benchmarks, repricing errors and a complete option lifecycle. |
 | 17 · Stochastic control and dynamic portfolio choice | Individual consumption, investment and hedging under P with CRRA and Epstein–Zin preferences | Recover the Merton solution, verify numerical convergence and reconcile a discretized policy against the account ledger. |
@@ -178,6 +191,13 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-13 the Phase 14 suite passed **525 tests** with disposable PostgreSQL
+16. At `40fdc9f` the offline FRED study reproduced 264 paired forecasts across
+30 target quarters. Early and late updates gave different comparisons with
+the baseline. See the [economics guide](economics.md) for the error intervals,
+outliers, prefix checks, SEC reconciliation and limits of the synthetic policy
+and demand studies.
 
 On 2026-12-13 the Phase 13 suite passed **509 tests** with disposable PostgreSQL
 16. At `24d5754` both the synthetic study and the offline three-stock Tiingo
@@ -299,6 +319,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 13 [experiments and discovery](experiments.md) with predeclared trials,
   versioned inputs, resumable execution, typed expressions, bounded search,
   multiple testing, rolling validation and frozen holdout replay.
+- Phase 14 [economic research](economics.md) with vintage nowcasts, state-dependent
+  policy responses, firm margins, investor demand and information asymmetry.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

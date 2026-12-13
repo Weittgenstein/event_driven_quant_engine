@@ -58,6 +58,21 @@ again at each refit and compares paired forecasts using the archived prefix.
 The separate holdout step verifies the frozen decision against the full panel,
 refits coefficients and reconciles two accounts without revising the validation winner.
 
+[Economic research](economics.md) reconstructs the provider information set at
+each effective update. Monthly observations feed a one-sided dynamic factor.
+An expanding quarterly bridge and mean benchmark use the same mature initial
+publications. The release log and training table support independent refits.
+Scoring joins later outcomes separately. The model is a P forecast with a
+fixed filtering rule. Its states can be sampled at the prior close for
+announcement studies. An announcement surprise requires an exact release
+time and a pre-release expectation.
+
+Firm margins reuse the filing audit and keep optional SEC cost fields in
+the accession trace. Holdings have their own versioned inputs. A supply
+instrument and a policy surprise each need an explicit identification
+argument. The binary adverse-selection example models beliefs and quotes
+without interacting with account execution or a limit order book.
+
 ## Target design
 
 Everything below describes planned interfaces and research directions. Keep existing
@@ -203,8 +218,8 @@ Compare out-of-sample consumption equivalents and liability shortfalls after cos
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,
   information asymmetry and adverse selection. Distinguish a measured proxy from
   a structural parameter. Document the identifying variation and competing mechanisms.
-- **Macroeconomics.** Begin with mixed-frequency dynamic factors and filtered states.
-  Record what changed at each release. Historical smoothed states may use future
+- **Macroeconomics.** Extend the [single-factor nowcast](economics.md) to richer dynamics.
+  Preserve the release history and filtered states. Historical smoothed states may use future
   observations, so keep them out of realtime features. Use structural models such as
   DSGE or HANK for policy scenarios when their assumptions are justified.
 - **Econometrics.** Start with panel regressions, HAC and clustered inference,
