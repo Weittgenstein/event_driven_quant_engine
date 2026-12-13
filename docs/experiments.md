@@ -154,3 +154,16 @@ key = db.declare(panel, trials, search=search, hypothesis="短期量价排序",
 登记库检查生成的每个名称都有试验，记录语法版本、预算、窗口、复杂度上限和实际公式。
 预算超过可行集合会报错。复现使用归档公式，后续修改生成器不会静默替换候选。
 自适应 RL 搜索仍是后续规划。
+
+## Phase 13D · 训练段增量筛选
+
+`from quant_engine.experiments.screening import screen`。调用
+`screen(engine, names, baseline="REV_5", cutoff=train_end, horizon=5)`，只计算截至 cutoff
+已成熟的标签和相应信号。每个交易日、每个候选按候选值、基准、收益共同非缺失的样本
+重新排名，报告原始 Rank IC 和控制基准秩后的偏秩相关。基准或残差没有截面变化时，
+增量信息记为缺失。daily 保留全部候选与空日期。样本只有三只股票时，非退化残差
+相关只能取正负一，适合核对流程，无法支持稳定推断。
+
+优先保留预设基准。按共同可用日期上的日截面 Spearman 相关均值，排除与基准过近或重叠
+不足的因子。其余按训练段平均偏秩相关的绝对值降序复用 Phase 6 贪心筛选，平局按声明
+顺序处理。decisions 保存每个候选的统计量、剔除原因和参照因子，kept 按优先级返回结果。
