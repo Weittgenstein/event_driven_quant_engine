@@ -67,3 +67,31 @@
 2020Q2 的四次原始线性预测突破 −100% 下界。事后另报截断的 floor_forecast，
 全更新 MAE 为 3.924，仍高于基线。原始结果完整保留。种子 1401 的合成研究另有
 360 对预测，仅检验工作流。以上结果没有识别政策冲击，也没有检验交易收益。
+
+## 14C · 政策意外与状态依赖响应
+
+`quant_engine.economics.policy.policy_responses` 用[公告日历](real_data.md#eh--宏观数据利率与公告)
+和[局部投影](econometrics.md)估计条件响应。传入按真实收盘时刻索引的结果序列、
+单个政策序列的完整首次公告、预期快照及 14A 的 forecasts。示例见[合成检验](../tests/test_policy.py)。
+
+```python
+from quant_engine.economics.policy import policy_responses
+
+study = policy_responses(outcome, events, estimates, nowcast.forecasts,
+                         as_of=cutoff, max_horizon=5, lags=2, bandwidth=10,
+                         identification="Descriptive conditional responses only")
+```
+
+- 首个收盘仅建立初始状态。之后每个收盘用**前一收盘**已经可见的最近状态。
+  检查 sample.state_at 的时效性。提供者须保证整段公告、交易日与状态历史完整。
+  仅非公告日的意外默认为零。缺预期、精确发布时间缺失、预期污染、
+  同日多次发布或供应商延迟跨过首个受影响收盘均拒绝。
+- 公告值和预期都以基点给出。announcements 保存原值、公告前最后预期、时钟及来源。
+  responses 为意外上调 25 bp 对第 h 个会话结果水平的响应，沿用结果单位。
+  回归含状态截距差、冲击和交互项，以及共同的结果和冲击滞后项。
+  更换参照组直接取得两组斜率与 HAC 标准误。置信区间逐点计算。
+- **识别假设单独记录。** 若要作因果解释，须论证给定前定状态和控制变量后，
+  意外与潜在响应误差正交，无提前反应、预期测量偏差和同期混杂。
+  [央行信息效应](https://pubs.aeaweb.org/doi/10.1257/mac.20180090)可能使利率意外
+  同时包含经济前景新闻。默认研究解释为条件关联。当前只验证了合成冲击，
+  未将日期精度的 ALFRED 版本充作高频货币政策冲击。
