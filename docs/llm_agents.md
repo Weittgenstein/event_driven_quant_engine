@@ -2,9 +2,56 @@
 
 [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM11](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
-**设计阶段。** 当前可以运行 Python API、CLI 和[离线实验登记库](experiments.md)。
-下文定义拟建设的工具契约、外部适配和自研 Quant Agent Harness（QAH）。
+已实现 [LLM1 的本地研究工具](#本地研究工具)。当前 Python API 和 CLI 继续独立运行。
+外部适配和自研 Quant Agent Harness（QAH）仍在规划中。
 目前没有可调用的 Lab MCP 服务、QAH 命令或自主交易账户。
+
+## 本地研究工具
+
+使用 `.venv/bin/python -m pip install -e ".[tools]"` 安装可选依赖。
+宿主创建 `LabTools`，只向调用者提供 `describe()` 和 `call(payload)`。
+`describe()` 按任务与调用方授权的交集返回操作、权限、副作用、输入输出 JSON Schema 和资源上限。
+根目录、任务、身份及权限均由可信宿主传入。以下示例允许登记和查看。
+
+```python
+from quant_engine.lab import Caller, LabTools, Mission, VERSION
+
+grants = frozenset({"declare", "show"})
+tools = LabTools("outputs/lab",
+                 mission=Mission(mission_id="example", permissions=grants),
+                 caller=Caller(caller_id="researcher", permissions=grants))
+receipt = tools.call(dict(version=VERSION, operation="declare", request_id="call1",
+                          idempotency_key="family1", dataset="synthetic_42",
+                          hypothesis="短期反转与中长期动量对未来收益排序的解释力不同",
+                          factors=["REV_5", "MOM_20", "MOM_252_21"], horizons=[1, 5],
+                          embargo=2, round_trip_bps=10))
+print(receipt.model_dump_json())
+```
+
+| lab.v1 操作 | 参数及副作用 |
+| --- | --- |
+| `declare` | 按上例登记有序试验族。合成数据固定为 12 只股票、300 个工作日、种子 42，沿用 [CLI 的切分、标签成熟和费用规则](experiments.md#样本与指标)。仅归档前 240 日的观测。 |
+| `show` | 按任务内的 `experiment_id` 读取进度和所有尝试，保留失败与中断。 |
+| `run` | 按 ID 执行待完成项，可设正整数 `limit`。已完成的失败也计入完成数。 |
+| `replay` | 按 ID 重算完整试验族，返回原尝试 ID、逐项匹配和 `replay_matched`。未完成原试验族会返回 `incomplete`。 |
+
+每次请求带版本、操作和非敏感 `request_id`。除查询外还需任务内稳定的 `idempotency_key`。
+同键不同参数返回 `key_conflict`。同键重发先核权，再校验和返回原结果，最新进度用 `show` 查询。
+登记和执行调用只返回本批结果。回执的 `status` 表示工具执行状态，检查整组还要读
+`complete`、`pending`、`failed` 和复现匹配。截止日为 UTC 会话标签，期限和隔离期按会话计，
+成本以基点计。回执保留输入与实现摘要、尝试编号、结果和逐日表摘要。
+
+默认每项任务允许 32 次调用，每个试验族最多 6 项，累计最多 12 次计算尝试。
+每次请求都记入调用次数，包括拒绝和缓存命中。尝试在计算前原子扣减，失败和中断也消耗预算。
+60 秒为单次请求的启动时限，每次新计算前再次检查。已开始的单项计算可运行至结束。
+只有 `busy`、`timeout` 等可恢复错误适合用原键重试。预算不足时可在剩余调用次数内查询进度。
+预算、意图、回执和脱敏事件保存在任务目录的 `lab.sqlite3`，实验与[批次](experiments.md#可恢复的批次)
+保存在同目录的独立登记库。每次请求有一个事件，宿主可用 `events()` 核验。调用耗时以毫秒计，
+离线计算不调用模型，模型费用为零。
+
+`lab.v1` 不接受原始路径、替代数据集、任意可执行代码或分段覆盖。打开留出集和下单均拒绝。
+任务目录只供受信任的服务进程读写。此处验证的是工具接口权限。能够直接运行 Python、读文件
+或修改宿主配置的客户端仍需要单独隔离。合成行情可由公开种子重新生成，不能充当保密盲测集。
 
 ## 使用方式与职责
 

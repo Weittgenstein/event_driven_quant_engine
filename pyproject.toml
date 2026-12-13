@@ -14,7 +14,8 @@ econometrics = ["scipy>=1.10", "statsmodels>=0.14.6,<0.15", "linearmodels>=7.1,<
 ml = ["scikit-learn>=1.5,<2", "joblib>=1.4", "scipy>=1.10"]
 risk = ["scipy>=1.10"]
 research = ["pyarrow>=16", "exchange-calendars>=4.11,<5"]
-test = ["pytest>=8", "pyarrow>=16", "exchange-calendars>=4.11,<5"]
+tools = ["pyarrow>=16", "pydantic>=2.11,<3"]
+test = ["pytest>=8", "pydantic>=2.11,<3", "pyarrow>=16", "exchange-calendars>=4.11,<5"]
 database = ["psycopg[binary]>=3.2,<4", "tzdata>=2024.1", "exchange-calendars>=4.11,<5"]
 
 [tool.setuptools.package-data]
