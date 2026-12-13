@@ -155,3 +155,10 @@ def test_panel_bridge_refuses_to_silently_ignore_actions(make_config):
     panel = MarketPanel.from_csv(config.csv_dir, ("AAPL",))
     with pytest.raises(ValueError, match="corporate actions"):
         Session.from_panel(panel, panel.sessions[1])
+
+
+def test_panel_bridge_preserves_utc_day_across_local_midnight(make_config):
+    config = make_config()
+    panel = MarketPanel.from_csv(config.csv_dir, ("AAPL",))
+    stamp = panel.sessions[1]
+    assert Session.from_panel(panel, stamp.tz_convert("America/New_York")) == Session.from_panel(panel, stamp)

@@ -67,14 +67,19 @@ def _schedule(inputs, orders, cutoffs):
         seen.add(order.order_id)
         pending[day].append(order)
 
+    # Precompute the next observable boundary once for the whole venue calendar.
+    next_start = {}
+    boundary = None
+    for day in reversed(days):
+        next_start[day] = boundary
+        boundary = calendar.session(day).opens_at if day in calendar.sessions else calendar.settlements[day]
     for day in selected:
         cutoff = instant(cutoffs[day])
         session = calendar.sessions.get(day)
         lower = max(t for t in (session.closes_at if session else None,
                                 calendar.settlements.get(day)) if t is not None)
-        following = [s.opens_at for d, s in calendar.sessions.items() if d > day]
-        following.extend(t for d, t in calendar.settlements.items() if d > day)
-        if cutoff < lower or (following and cutoff >= min(following)):
+        following = next_start[day]
+        if cutoff < lower or (following is not None and cutoff >= following):
             raise ValueError(f"{day}: cutoff must follow close and mark and precede next open or mark")
         yield day, cutoff, pending[day]
 
@@ -177,11 +182,16 @@ def reconcile_futures(statements, inputs, orders, *, opens, cutoffs, capital, fe
         return _audit(statements, inputs, orders, opens, cutoffs, price(dollars(capital)), dollars(fee))
 
 
+def _cents(p, contract):
+    # Independent integer reference, with half ties up for positive prices.
+    return int(p * contract.multiplier * 100 + Decimal("0.5"))
+
+
 def _audit(statements, inputs, orders, opens, cutoffs, capital, fee):
     chain = inputs.chain
-    history, previous, requirements, last_marks = {}, {}, {}, {}
-    contracts = {}
+    basis, previous, requirements, last_marks, contracts = {}, {}, {}, {}, {}
     total_fees = ZERO
+    cash = capital
     schedules = _schedule(inputs, orders, cutoffs)
     for row, (day, cutoff, batch) in zip(statements, schedules, strict=True):
         check((row.day, row.as_of) == (day, cutoff), "date")
@@ -191,44 +201,49 @@ def _audit(statements, inputs, orders, opens, cutoffs, capital, fee):
         fees = sum((f.fee for f in expected), ZERO)
         check(row.fees == fees, "fees")
         total_fees += fees
+        sizes = {uid: qty for uid, (qty, _) in previous.items() if qty}
+        for uid in sizes:
+            prior = contracts[uid]
+            if day in chain.calendar.sessions and day <= prior.last_trade:
+                requirements[uid] = inputs.margin(uid, day)
+                contracts[uid] = chain.contract_on(uid, day)
+                check(contracts[uid].multiplier == prior.multiplier, "multiplier")
         for f in expected:
             uid = f.order.symbol
             term = chain.contract_on(uid, day)
             check(not (f.price % term.tick_size or f.quantity % term.lot_size), "terms")
-            history.setdefault(uid, []).append(f)
+            check(day in chain.settlement_days(uid), "clearing date")
+            contracts[uid] = term
+            requirements[uid] = inputs.margin(uid, day)
+            # Each trade retains its own unit value even after flattening and re-entry.
+            basis[uid] = basis.get(uid, 0) + f.signed * _cents(f.price, term)
+            old = sizes.get(uid, 0)
+            sizes[uid] = new = old + f.signed
+            cash -= f.fee
+            if abs(new) > abs(old) or old * new < 0:
+                check(cash >= sum(abs(q) * requirements[s].initial for s, q in sizes.items()),
+                      "opening margin")
 
         cumulative = initial = maintenance = variation = ZERO
         corrections, details = [], []
-        for uid, trades in sorted(history.items()):
-            entry = chain.contract_on(uid, trades[0].day)
-
-            # Integer cents, with half ties up for positive prices.
-            def cents(p):
-                return int(p * entry.multiplier * 100 + Decimal("0.5"))
-
+        for uid in sorted(basis):
+            terms = contracts[uid]
             carried, old_profit = previous.get(uid, (0, ZERO))
             change = ZERO
             if uid in last_marks:
                 last, qty = last_marks[uid]
                 revised = inputs.settlement(uid, last.day, as_of=cutoff)
                 if last != revised:
-                    change = Decimal(qty * (cents(revised.price) - cents(last.price))) / 100
+                    change = Decimal(qty * (_cents(revised.price, terms) - _cents(last.price, terms))) / 100
                     corrections.append(Correction(last, revised, qty, change))
                     last_marks[uid] = revised, qty
-            today = [t for t in trades if t.day == day]
-            remaining, profit = carried, old_profit + change
-            if carried or today:
-                if day <= entry.last_trade and day in chain.calendar.sessions:
-                    requirements[uid] = inputs.margin(uid, day)
-                    contracts[uid] = chain.contract_on(uid, day)
-                terms = contracts[uid]
-                check(terms.multiplier == entry.multiplier, "multiplier")
-                delta = sum(t.signed for t in today)
-                remaining += delta
+            remaining, profit = sizes.get(uid, 0), old_profit + change
+            if uid in sizes:
+                delta = remaining - carried
                 mark = None
                 if day in chain.settlement_days(uid):
                     mark = inputs.settlement(uid, day, as_of=cutoff)
-                    profit = Decimal(sum(t.signed * (cents(mark.price) - cents(t.price)) for t in trades)) / 100
+                    profit = Decimal(remaining * _cents(mark.price, terms) - basis[uid]) / 100
                     last_marks.pop(uid, None)
                     if remaining:
                         last_marks[uid] = mark, remaining

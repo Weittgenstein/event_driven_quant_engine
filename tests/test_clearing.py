@@ -94,3 +94,42 @@ def test_reject_bad_statements(field):
     rows[i] = replace(rows[i], **{field: () if isinstance(old, tuple) else old + 1})
     with pytest.raises(ValueError, match="mismatch"):
         reconcile_futures(rows, **s)
+
+
+def test_reentry_after_flat_uses_each_fills_effective_multiplier():
+    from quant_engine.futures import FuturesChain
+    from quant_engine.instruments import InstrumentRegistry
+
+    s = roll()
+    base = s["inputs"]
+    calendar = base.chain.calendar
+    entry, exit_order = s["orders"][:2]
+    uid = entry.symbol
+    original = base.chain.contract_on(uid, day(12))
+    amended = replace(original, multiplier=25, effective=day(14), revision="new")
+    chain = FuturesChain(InstrumentRegistry([original, amended]), calendar, "IDX")
+    s["inputs"] = FuturesInputs(chain, margins=[base.margin(uid, day(12))],
+                                settlements=[base.settlement(uid, day(i), as_of=s["cutoffs"][day(i)])
+                                             for i in (12, 13, 14)])
+    s["orders"] = (entry,)
+    with pytest.raises(ValueError, match="multiplier"):
+        clear_futures(**s)
+    close = replace(exit_order, datetime=calendar.session(day(12)).closes_at)
+    s["orders"] = (entry, close, replace(entry, order_id="reopen", datetime=exit_order.datetime))
+    s["opens"][day(13)] = {uid: 101}
+    s["opens"][day(14)] = {uid: 100}
+    rows = clear_futures(**s)
+    assert rows[-1].nav == 15000 + 2 * 50 + 2 * 2 * 25 - 12
+    assert reconcile_futures(rows, **s)
+
+
+def test_audit_rechecks_open_funding_before_banking_gains():
+    s = roll()
+    s["capital"] = 10000
+    s["orders"] = s["orders"][:1]
+    s["cutoffs"] = {day(12): s["cutoffs"][day(12)]}
+    row, = clear_futures(**dict(s, capital=10004))
+    # All closing balances reconcile, but the opening cash could not pay the fee.
+    row = replace(row, cash=row.cash - 4, nav=row.nav - 4, available=row.available - 4)
+    with pytest.raises(ValueError, match="opening margin"):
+        reconcile_futures([row], **s)

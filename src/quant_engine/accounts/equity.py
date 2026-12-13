@@ -10,6 +10,7 @@ import pandas as pd
 
 from ..datasets.models import identifier, price, session_date
 from ..event import OrderEvent
+from ..universe.membership import session_label
 from .common import CENT, ZERO, Execution, dollars, validate_order
 from .groups import Exposure, OrderGroup, exposure
 
@@ -44,10 +45,11 @@ class Session:
     @classmethod
     def from_panel(cls, panel, day, **limits):
         """Bridge fully tradable, action-free observations without rounding source quotes."""
+        day = session_label(day)
         data = panel.cross_section(day)
         if not data.tradable.all() or data.div_cash.ne(0).any() or data.split_factor.ne(1).any():
             raise ValueError("Require tradable raw quotes without corporate actions")
-        return cls(pd.Timestamp(day).date(), data.open.map(str).to_dict(), data.close.map(str).to_dict(),
+        return cls(day.date(), data.open.map(str).to_dict(), data.close.map(str).to_dict(),
                    **limits)
 
     def executable(self, symbol, quantity):
