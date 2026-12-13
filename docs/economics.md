@@ -1,5 +1,8 @@
 # Phase 14 · 宏观与微观经济学
 
+14A–14E 已在 Python 中实现。下文的[计算经济学工具选型](#计算经济学工具选型)
+用于规划结构模型研究。现有预测、政策响应和投资者需求研究均可独立运行，无需 Julia。
+
 ## 14A · 逐次发布的混频预测
 
 `quant_engine.economics.replay_nowcast` 接受[带版本的 Observation](real_data.md#eh--宏观数据利率与公告)、
@@ -158,3 +161,26 @@ prior=.5, informed=.4, as_of=cutoff)` 接受按可见时间严格递增的买卖
 无库存成本的报价者先按两个潜在方向各自的条件期望报价，随后才以实际方向更新信念。
 先验等概率时初始价差等于价值差乘以知情者比例。零知情比例给出零价差。
 这是[合成机制检验](../tests/test_information.py)，无真实订单簿、排队或成交假设。
+
+## 计算经济学工具选型
+
+Julia 已确定用于后续计算经济学研究。下表列出拟评估的库和参考实现，均未接入当前项目。
+具体任务和验收顺序见[路线图](roadmap.md#computational-economics-with-julia)。
+
+| 研究问题 | 可复用的工具或参考实现 | 项目负责的部分 |
+| --- | --- | --- |
+| 家庭储蓄与稳态分布 | QuantEcon 的 [Python 示例](https://python.quantecon.org/aiyagari.html)和使用 [QuantEcon.jl](https://julia.quantecon.org/multi_agent_models/aiyagari.html) 的 Aiyagari 示例 | 对齐收入过程、资产网格与借贷约束，独立核算资本供需和稳态利率 |
+| 连续时间最优控制 | [EconPDEs.jl](https://github.com/matthieugomez/EconPDEs.jl) 与 [Benjamin Moll 的数值示例](https://benjaminmoll.com/codes/) | 定义目标函数、状态约束和边界条件，核对分布演化与稳态 |
+| 动态随机一般均衡（DSGE） | [DSGE.jl](https://github.com/FRBNY-DSGE/DSGE.jl) | 声明政策规则、参数识别方法、冲击单位及观测方程 |
+| 异质主体新凯恩斯模型（HANK） | [Sequence-Jacobian](https://github.com/shade-econ/sequence-jacobian)、[SSJ.jl](https://github.com/FRBNY-DSGE/SSJ.jl) 和 [BASEforHANK](https://baseforhank.github.io/BASEtoolbox.jl/) | 区分序列空间响应分析与贝叶斯估计，检验家庭、企业和政府预算及市场出清 |
+
+以 14E 为例，`estimate_demand` 根据披露时间选择持仓，复用项目的 `iv_2sls` 调用外部估计器。
+在平衡面板上，将对数股数、对数价格和供给工具变量分别减去投资者与资产配对均值和
+日期均值，再加回总体均值。记处理后的变量为 `q`、`p`、`z`，可用 `(zᵀq)/(zᵀp)`
+独立核对单个排除工具下的价格弹性。[手工验证](roadmap.md#validation)只覆盖这个点估计。
+非平衡面板需重新求固定效应投影，聚类协方差也要单独验证。
+
+两个跨领域问题有不同的均衡条件。HANK 需要家庭最优决策与宏观市场出清相容。
+研究交易拥挤的平均场博弈（MFG）需要最优交易产生的总体订单流与参与者预期一致。
+两者可以共享[连续时间数值方法](architecture.md#structural-macroeconomics-and-mean-field-games)。
+14E 的二元价值报价模型只检验信息更新与条件零利润。订单排队、延迟和撮合留给 Phase 20。

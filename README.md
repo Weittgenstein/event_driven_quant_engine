@@ -40,7 +40,13 @@ Expect **100,798.70** in the CLI’s `final_equity` field and one fill in `fills
 
 For regression diagnostics and panel inference, install `.[econometrics]` and follow
 the [econometrics guide](docs/econometrics.md). The same extra supports
-[two-pass pricing and SDF tests](docs/asset_pricing.md).
+[two-pass pricing and SDF tests](docs/asset_pricing.md) and the
+[GDP nowcast study](docs/economics.md).
+
+All current workflows run in Python. We have selected Julia for
+[computational economics](docs/roadmap.md#computational-economics-with-julia)
+and plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
+Neither is required for these examples.
 
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.
 The distribution is `personal-quant-engine`. Python imports and both CLI entry

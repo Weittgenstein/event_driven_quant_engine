@@ -8,6 +8,9 @@
   is complete. The engine and tests do not require it.
 - Retain required third-party copyright notices. Do not apply a blanket license
   without establishing the rights to the included material.
+- For [reused libraries](architecture.md#library-reuse), distinguish a dependency
+  from source or examples distributed with the project. Record the upstream
+  version, license and any local modifications to redistributed material.
 
 ## Files to review
 
@@ -39,7 +42,7 @@ For a clean-install check, use a newly created Linux virtual environment and the
 Run the test suite, CLI demo, and example scripts. The buy-and-hold DEMO run should
 finish at 100,798.70 with a 1.30 commission.
 
-For the complete suite, install `.[database,ml,test]`. Ordinary tests use
+For the complete Python suite, install `.[database,econometrics,ml,test]`. Ordinary tests use
 synthetic provider responses and need no live credentials. PostgreSQL integration
 tests are opt-in: use only a separate disposable database named with the
 `quant_test_` prefix, following [the data guide](datasets.md). Never use the
@@ -64,5 +67,9 @@ relying only on deleting the current file.
 - Check the [validation record](roadmap.md#validation) against the current checkout.
   Record skipped integrations separately from successful tests. Automated cross-platform
   verification and a dependency lock remain pending.
+- When the [Julia integration](roadmap.md#computational-economics-with-julia)
+  lands, test the Python entry points without Julia and reproduce the Julia
+  benchmarks in a clean project environment. Check the manifest for local
+  paths and keep downloaded packages and compiled caches out of the release.
 - Back up private data and important experimental results separately; ignored
   files are not synchronized by Git.

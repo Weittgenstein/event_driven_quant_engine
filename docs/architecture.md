@@ -73,6 +73,68 @@ instrument and a policy surprise each need an explicit identification
 argument. The binary adverse-selection example models beliefs and quotes
 without interacting with account execution or a limit order book.
 
+## Languages and dependencies
+
+Python remains the public entry point. **Julia is the selected language for
+computational economics.** The [Julia integration](roadmap.md#computational-economics-with-julia)
+and Phase 19 native modules are planned. Existing Python imports, CLI commands,
+research studies and daily replay must run without Julia or a native build.
+
+| Language | Responsibility | Reason for the boundary |
+| --- | --- | --- |
+| Python | Data and vintage selection, econometrics, ML, experiment orchestration, reference calculations, execution rules, ledger checks and offline reports | Keep one definition of the information set and one way to audit an account. |
+| Julia | Structural macroeconomics, household and equilibrium solvers, continuous-time stochastic control and mean field games | Reuse economic model implementations and sparse numerical methods. Compare solvers on the same economic problem. |
+| C++20 | Optional kernels for order books, matching, event scheduling and other measured bottlenecks | Require a benchmark and agreement with the reference implementation before adopting a native path. |
+
+### Library reuse
+
+Prefer mature libraries for standard algorithms. For example, the shared
+[IV estimator](../src/quant_engine/econometrics/causal.py) checks sample
+alignment and rank, calls `linearmodels.iv.IV2SLS` and returns named diagnostics.
+The [investor demand study](../src/quant_engine/economics/demand.py) reuses that
+estimator to build a new capability. It selects dated holdings, defines fixed
+effects and records the researcher's identification argument. An
+[independent calculation](../tests/test_demand.py) checks the slope.
+
+| Decision | When to use it |
+| --- | --- |
+| Call a public API directly | A standard operation such as a sparse linear solve already has the required semantics. |
+| Add a small adapter | A specialist solver needs explicit units, timing, constraints, convergence checks or a common output for comparison. Keep library-specific objects inside the adapter. |
+| Implement a reference calculation | An analytic solution, independent formula or small numerical benchmark can expose mistakes in a critical result. Two wrappers around one solver provide limited evidence. |
+| Develop project logic | Specify the economic problem, information available at each decision, equilibrium conditions, scenario construction and translation into orders and reconciled accounts. |
+
+Evaluate assumptions, numerical accuracy, maintenance, license and version
+compatibility before adopting a dependency. Prefer documented extension points.
+Copying code or maintaining a fork needs a concrete gap, provenance,
+[redistribution review](publishing.md#scope-and-provenance) and a plan to track
+upstream changes. Recheck reference results when upgrading a solver.
+
+### Python and Julia process boundary
+
+Start with one Julia subprocess per batch of solves. Python selects the dated
+input snapshot and launches an explicit [Julia project](https://pkgdocs.julialang.org/v1/environments/).
+Keep its `Project.toml` and resolved `Manifest.toml` with the research application.
+Separate environment setup from offline execution. A missing Julia runtime
+should affect only a command that requests it.
+
+1. **Python prepares a batch.** Use a versioned JSON manifest with a request ID
+   and keyed tables. Declare the model, parameters and units, time step, grids,
+   constraints, solver tolerances and seed when relevant. Include input hashes,
+   the cutoff and source vintages for observed data. Start with CSV for small
+   fixtures and use Parquet for large tables.
+2. **Julia solves the model.** Return the request ID, solver status, residuals,
+   iteration counts and labeled estimates, policies, distributions or scenarios
+   as applicable. Record the code revision, runtime and package versions.
+   Distinguish probability masses from densities and model time from trading sessions.
+3. **Python verifies the results.** Check the schema, keys, units, finite values,
+   convergence and economic invariants. Record failures and reject partial or
+   mismatched output. Only validated results can enter a study. Trading still
+   goes through the existing forecast, decision and execution rules.
+
+Measure startup, compilation, data transfer and repeated solves separately.
+Consider in-process bindings only if the measurements justify the extra coupling.
+Keep language crossings outside the per-event replay loop.
+
 ## Target design
 
 Everything below describes planned interfaces and research directions. Keep existing
@@ -213,19 +275,45 @@ investment performance. Test any incremental information against a simpler
 forecast with the same investor, decision dates, data vintages and costs.
 Compare out-of-sample consumption equivalents and liability shortfalls after costs.
 
+### Structural macroeconomics and mean field games
+
+The [Phase 14 nowcast](economics.md) estimates a filtered state. Policy
+counterfactuals additionally need behavioral equations, a policy rule and a
+description of how markets clear. A dynamic stochastic general equilibrium
+(DSGE) model makes these assumptions explicit. A heterogeneous-agent New
+Keynesian (HANK) model also tracks the distribution of household states and
+includes nominal rigidities. Test its transmission mechanism separately from
+the forecasting performance of Phase 14.
+
+Share the numerical work where the equations coincide. In a continuous-time
+[heterogeneous-agent model](https://academic.oup.com/restud/article/89/1/45/6149490)
+without aggregate uncertainty, solve the household HJB backward given prices.
+Propagate the distribution forward with the Kolmogorov forward equation (KFE)
+under the resulting policy. With a row generator `A` and column vector of
+probability masses `m`, the discretized KFE is `dm/dt = Aᵀ m`. At stationarity check
+`Aᵀ m = 0`, nonnegative masses and unit total mass. Adjust prices until markets
+clear. Discrete-time HANK can instead use sequence-space Jacobians.
+
+A mean field game (MFG) couples each agent's best response to a population
+distribution or aggregate action. Verify that the induced population reproduces
+the one agents anticipated. In [trade crowding](https://arxiv.org/abs/1610.09904)
+the coupling can be aggregate trading speed through price impact. Specify that
+interaction separately from the market-clearing equations in HANK. With common
+shocks the relevant distribution is conditional on the shared history. The
+deterministic forward equation above covers the initial benchmark only.
+
 ### Economic research priorities
 
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,
   information asymmetry and adverse selection. Distinguish a measured proxy from
   a structural parameter. Document the identifying variation and competing mechanisms.
-- **Macroeconomics.** Extend the [single-factor nowcast](economics.md) to richer dynamics.
-  Preserve the release history and filtered states. Historical smoothed states may use future
-  observations, so keep them out of realtime features. Use structural models such as
-  DSGE or HANK for policy scenarios when their assumptions are justified.
-- **Econometrics.** Start with panel regressions, HAC and clustered inference,
-  Fama–MacBeth and GMM. Test serial dependence, overlapping labels and weak
-  identification. Later work can add local projections, IV, event studies,
-  volatility models and high-frequency estimators robust to noisy observations.
+- **Macroeconomics.** Preserve the release history and filtered states when
+  extending the nowcast. Historical smoothed states may use future observations,
+  so keep them out of realtime features. Compare [structural scenarios](roadmap.md#computational-economics-with-julia)
+  with reduced-form evidence on matched dates.
+- **Econometrics.** Reuse [existing estimators](econometrics.md) for panel,
+  time-series and causal studies. Test serial dependence, overlapping labels
+  and weak identification. Add estimators robust to noisy high-frequency observations.
 - **Discovery.** Register the hypothesis, sample, universe, transform, source versions,
   code revision, seeds and costs. Record the full trial family, including failures.
   Select on training and validation data, account for multiplicity and reserve an
@@ -284,16 +372,14 @@ scenario and a hand-priced contract before scaling up.
 
 ### Engineering constraints
 
-Python owns orchestration, statistics, training, CLI and reference implementations.
-Prefer optional **C++20** for measured bottlenecks such as book reconstruction,
-event scheduling and numerical kernels. Evaluate CMake, Python bindings and batch
-array interfaces with a small benchmark first. Keep ownership and lifetimes explicit.
+Follow the [language boundaries](#languages-and-dependencies). For native code,
+evaluate CMake, Python bindings and batch array interfaces with a small benchmark
+first. Keep ownership and lifetimes explicit.
 Test native code with sanitizers, differential replay and repeatable benchmarks.
 Report hardware, build flags, throughput, memory and tail latency. Avoid a Python
 callback for every tick on the native fast path. Rust is deferred.
 
 Keep PostgreSQL for structured state and provenance, and Parquet for research tables.
-Evaluate Arrow or memory-mapped replay formats against measured workloads. No new
-service, third language or GUI is required for the existing workflows. New commands
+Evaluate Arrow or memory-mapped replay formats against measured workloads. New commands
 should support unattended use, clear exit codes and machine-readable output.
 Keep paper execution isolated from live accounts.

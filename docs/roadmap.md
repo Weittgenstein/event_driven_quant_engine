@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 14** · **Next work: Phase 15** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 14** · **Next work: Phase 15** · [Julia research plan](#computational-economics-with-julia) · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -27,7 +27,9 @@ and the remaining Phase 15 scope [below](#research-and-engineering-sequence).
 ## Phase 14 — Macro and microeconomics (implemented)
 
 See the [economics guide](economics.md) for the offline study, dated inputs,
-estimator assumptions and limits on causal interpretation.
+estimator assumptions and limits on causal interpretation. The [structural models
+and mean field games](#computational-economics-with-julia) build on this work
+and remain planned.
 
 | Step | Implemented | Verification |
 | --- | --- | --- |
@@ -111,10 +113,39 @@ and brokerage work moves to Phase 22. The retired UI proposal stays out of scope
 | 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
 | 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
 
-The [architecture notes](architecture.md) define the model boundaries and first
-cross-domain experiments. Python stays the research language. Introduce C++20
-where measurements justify it. Existing Python workflows must remain runnable
-without compiling native extensions.
+The [language decisions](architecture.md#languages-and-dependencies) keep Python
+as the entry point, select Julia for computational economics and reserve C++20
+for measured bottlenecks. Test the existing Python workflows without Julia
+or compiled project extensions.
+
+### Computational economics with Julia
+
+**Planned.** Phase 15 remains next. Start this research track alongside the
+numerical work in Phase 16. Stock replay and individual portfolio benchmarks
+can proceed independently.
+
+First automate the [manual Phase 14E check](#validation) across the
+[Python and Julia process boundary](architecture.md#python-and-julia-process-boundary).
+Rebuild the isolated environment and run the [synthetic demand panel](../tests/test_demand.py)
+offline. Check row keys, units and cutoff, then match the IV slope using
+independent two-way demeaning within `1e-10` absolute error. Test missing Julia,
+incompatible output and failed solves without affecting Python-only commands.
+
+| Deliverable | Acceptance check |
+| --- | --- |
+| Discrete-time Aiyagari equilibrium | Compare a small Python reference with the QuantEcon Python and Julia examples under identical calibration, income transitions, grids and borrowing limits. Check household policies, stationary wealth distribution, capital, interest rate, Bellman residuals and market clearing. |
+| Continuous-time Huggett and Aiyagari | Share HJB methods with Phase 17D. Check the borrowing boundary, interior Euler errors, conservation of probability in the KFE and equilibrium residuals. Refine space and time grids separately. |
+| Structural macroeconomic benchmarks | Recover a real business cycle steady state and solve a small New Keynesian DSGE model. Compare linear impulse responses with small nonlinear perturbations under the same shock and policy rule. |
+| Heterogeneous-agent New Keynesian (HANK) policy experiments | Start with one asset, then two. Reconcile household budgets, the government budget and market clearing. Separate direct interest rate effects from income and fiscal feedback. |
+| Mean field games | Solve an execution game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing simulated traders in Phases 20–21. |
+
+For the economic benchmarks, predeclare residual norms and tolerances. Report
+accuracy alongside cold start, repeated solve time, transfer cost and peak
+memory on fixed inputs. A discrete-time and a continuous-time economy need
+consistent rate conventions and shock processes before comparing their limits.
+Measure discretization error separately from differences between languages.
+See [model and library choices](economics.md#计算经济学工具选型) and the
+[equilibrium conditions](architecture.md#structural-macroeconomics-and-mean-field-games).
 
 ### Shared stochastic analysis for Phases 16 and 17
 
@@ -151,8 +182,9 @@ can use these benchmarks later.
 
 ### Optional general equilibrium research
 
-Phase 14 can supply economic states and structural assumptions for
-[equilibrium pricing](architecture.md#general-equilibrium-asset-pricing).
+Phase 14 can supply dated states and empirical benchmarks. The
+[Julia research track](#computational-economics-with-julia) can supply structural
+scenarios for [equilibrium pricing](architecture.md#general-equilibrium-asset-pricing).
 Phase 17 can run independently with estimated P dynamics. In Phase 18, compare
 an equilibrium model's conditional premia or scenarios with a simple P baseline.
 Check market clearing and agent optimality, then use Phase 12 pricing diagnostics
@@ -191,6 +223,13 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-13 a manual check at `6a43650` compared the Python 3.12.3 Phase 14E
+IV slope with a separate Julia 1.13.0 calculation using only its standard
+library. On the balanced synthetic panel (2,016 rows, seed 1415) the absolute
+difference was `6.31e-14`. This checked a point estimate only. Automated Julia
+integration, cross-language covariance checks, Julia package compatibility
+and performance measurements remain open.
 
 On 2026-12-13 the Phase 14 suite passed **525 tests** with disposable PostgreSQL
 16. At `40fdc9f` the offline FRED study reproduced 264 paired forecasts across
