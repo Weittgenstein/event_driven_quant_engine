@@ -104,3 +104,39 @@ to damp the payoff kink. Four backward Euler half steps replace the first
 two full intervals. Crank–Nicolson covers the rest. Tests compare a small
 banded solve with dense equations whose coefficients come from matching
 the action of the generator on constant, linear and quadratic functions.
+
+## Reproduce the benchmark
+
+```bash
+.venv/bin/python examples/european_pricing.py --seed 160401
+```
+
+This offline study writes a fresh directory under `outputs/european-pricing`
+or `--output-dir` and prints the path to `summary.json`. The JSON records
+the inputs, random streams, code hashes, library versions, estimates and
+acceptance checks. A failed numerical check produces a nonzero exit.
+The scenario uses spot and strike of USD 100, one year to maturity, P drift
+8%, short rate 5%, volatility 20% and no dividends. All inputs are synthetic.
+The prices have no execution or settlement role.
+
+| Evidence | Controlled comparison |
+| --- | --- |
+| `covariance.csv` | Use 65,536 paths, four unequal intervals and two factors with correlation −0.4. Divide increments by √Δt. Check the full block covariance, including cross-interval entries, against Gaussian sampling errors. |
+| `moments.csv` | Compare P means and average squared deviations from the analytic means with their targets. Under Q check discounted levels and, after the first interval, average discounted changes conditional on the preceding discounted price being below or at least the initial spot. |
+| `monte_carlo.csv`, `replicates.csv` | Use 16 independent streams. Within each stream, use nested path counts from 4,096 to 262,144 in factors of four, sharing draws across calls and puts. Show the first stream's estimate and interval, the empirical RMSE across streams and the root mean square of their estimated standard errors. |
+| `finite_difference.csv` | Refine space from 80 to 640 intervals at 256 time steps. At 640 intervals compare 8 through 64 time steps with 1,024 steps on the same grid. Widen the domain from L=2 to L=3 at fixed Δlog y and Δt. Record both analytic and comparison errors. |
+
+Sampling diagnostics use a five-standard-error tolerance for standardized
+increment means, covariances, moment checks and the first stream's price
+errors. These are reproducibility checks on a fixed benchmark. Finite
+conditioning sets cannot establish the martingale property in general.
+The log–log slope of the RMS standard error against path count must lie
+between −0.55 and −0.45. Report the empirical RMSE slope separately.
+An individual realization's error need not fall at every refinement.
+
+For both options the absolute spatial error at 640 intervals must be below
+USD 0.001, the time comparison error at 64 steps below USD 0.0002 and
+both slopes against grid spacing between 1.9 and 2.1. The wider-domain
+price change must be under USD 1e-9 and put–call parity error under USD
+1e-10. These thresholds apply to this smooth, constant-coefficient example
+with the strike and valuation point on the refinement grids.
