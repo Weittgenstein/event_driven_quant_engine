@@ -1,10 +1,10 @@
 # Quant Research Lab · Roadmap
 
-**Phase 15 implemented** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 16 in progress** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
-daily US equities and synthetic USD futures through Python and the CLI, with offline reports.
-Phases 15A–15F and the LLM1 offline tools are complete. LLM2 adapters
+daily US equities, synthetic futures and European options through Python and the CLI.
+Phase 15, [Phase 16A](derivatives.md) and the LLM1 offline tools are complete. LLM2 adapters
 are implemented with [partial client coverage](llm_agents.md#外部客户端). CE1 is planned.
 
 | Track | Owns |
@@ -19,12 +19,13 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 16A — Stochastic analysis and European pricing
+### CE1 — Python and Julia integration
 
-Start the [shared numerical tools](#shared-stochastic-analysis-for-phases-16-and-17).
-Reproduce seeded Brownian increments and check covariance. Verify analytic P
-moments and the discounted Q martingale for geometric Brownian motion, then
-compare Monte Carlo and finite-difference European prices with Black–Scholes.
+Automate the [synthetic demand check](#computational-economics-with-julia)
+in a reproducible Julia environment. Validate the process boundary, including
+input keys, units, cutoffs and solver failures. Verify the IV slope by independent
+two-way demeaning to within `1e-10` absolute error. Keep Python-only commands
+operational without Julia.
 
 ## Execution sequence
 
@@ -155,7 +156,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**Planned.** Start CE1 alongside Phase 16. The numbers group related work.
+**CE1 is next.** The numbers group related work.
 CE4 precedes CE3 in the default schedule because discrete-time DSGE work
 can proceed while Phase 17 develops its continuous-time methods.
 
@@ -208,13 +209,13 @@ are independent of the self-developed Quant Agent Harness (QAH).
 
 ### Shared stochastic analysis for Phases 16 and 17
 
-**16A.** Introduce the [common numerical tools](architecture.md#shared-stochastic-analysis)
-with the first Phase 16 pricing example. Reproduce Brownian increments from
-fixed seeds and check their covariance. For a non-dividend-paying stock following
-geometric Brownian motion with constant coefficients and short rate, check
-analytic P moments and the discounted stock martingale under Q.
-Compare Monte Carlo and finite-difference European option prices with Black–Scholes.
-Vary path count and grid spacing separately. Phase 17 reuses these tools with
+**16A implemented.** The [offline European study](derivatives.md#reproduce-the-benchmark)
+uses the [shared numerical tools](architecture.md#shared-stochastic-analysis).
+It reproduces correlated Brownian increments, checks analytic P moments and
+tests the discounted stock martingale under Q. For a non-dividend-paying
+stock with constant coefficients it compares European Monte Carlo and
+finite-difference prices to Black–Scholes, varying path count, space and
+time resolution separately. Phase 17 will reuse the numerical tools with
 controlled wealth dynamics and its own objective.
 
 | Step | First acceptance check |
@@ -325,6 +326,26 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-14 at `14b6570`, **786 tests passed** with no skips, including
+17 on disposable PostgreSQL 16.16. Phase 16A added 86 tests. The
+[synthetic pricing study](derivatives.md#reproduce-the-benchmark) used seed
+160401, Python 3.12.3, NumPy 2.5.3, pandas 3.0.6 and SciPy 1.18.1.
+Two runs produced byte-identical JSON and CSV files. All 13 checks passed.
+The largest standardized covariance and P/Q moment errors were 2.384 and
+2.108 standard errors or less.
+
+| Claim | Black–Scholes | Monte Carlo, 262,144 paths | Sampling SE | PDE, 640 × 256 |
+| --- | ---: | ---: | ---: | ---: |
+| Call | 10.450584 | 10.432414 | 0.028735 | 10.449649 |
+| Put | 5.573526 | 5.584985 | 0.016919 | 5.572591 |
+
+For both claims, the RMS sampling standard error across 16 streams scaled
+with path count to the power −0.500 (rounded). The empirical RMSE slopes
+were −0.515 and −0.417 respectively. Spatial and temporal orders were
+2.000 and 2.005. The worst PDE parity error was below USD 1e-12.
+These are constant-coefficient model checks. Market calibration and exercise
+remain future work.
 
 On 2026-12-14 at `0b80c4c`, **700 tests passed** with no skips, including
 17 on disposable PostgreSQL 16.16. Phase 15C–15F added 88 tests. The runs
@@ -535,6 +556,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   with two expiries and a fixed-position variation margin check.
 - Phase 15C–15F [account replays](backtesting.md#futures-account) with dated futures clearing,
   equity financing and liquidation, order revisions, partial fills and linked orders.
+- Phase 16A [shared diffusions and European pricing](derivatives.md) with reproducible
+  increments, P/Q checks and separate Monte Carlo and finite-difference convergence studies.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

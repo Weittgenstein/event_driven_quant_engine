@@ -4,6 +4,8 @@
 
 Today, Quant Research Lab is a Python library and command-line toolkit for studying US equities.
 Separate account replays cover synthetic USD futures and equity margin.
+A [European pricing study](docs/derivatives.md) checks physical and risk-neutral
+stock dynamics and compares three option valuation methods.
 It connects historical data, cross-sectional factors, walk-forward forecasts and portfolio
 optimization to an event-driven simulator. You can trace a portfolio decision back to
 the filing version, model fit and market observations available at that close.
@@ -51,6 +53,11 @@ For regression diagnostics and panel inference, install `.[econometrics]` and fo
 the [econometrics guide](docs/econometrics.md). The same extra supports
 [two-pass pricing and SDF tests](docs/asset_pricing.md) and the
 [GDP nowcast study](docs/economics.md).
+
+For the synthetic pricing benchmark, install `.[pricing]` and run
+`.venv/bin/python examples/european_pricing.py`. It prints the path to a JSON
+summary with separate sampling and discretization checks. The same folder
+contains the convergence tables.
 
 All current workflows run in Python. We have selected Julia for
 [computational economics](docs/roadmap.md#computational-economics-with-julia)
@@ -103,6 +110,7 @@ The forecast archive and reference accounts are under `references/`.
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
+| How do European option prices converge to Black–Scholes? | `examples/european_pricing.py` with `.[pricing]` | [P/Q diagnostics and pricing errors](docs/derivatives.md#reproduce-the-benchmark) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
 | How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |
 | How are partial fills charged and cancelled? | `python -m examples.order_replay` | [Order revisions](docs/backtesting.md#order-changes-and-partial-fills) |
@@ -135,7 +143,7 @@ print(result.metrics["final_equity"])
   bars can preserve a valuation but cannot produce fills.
 - **Scope.** Historical constituent changes and consensus estimates are user inputs.
   The project does not supply a survivorship-free universe or delisting payouts.
-  The `hft` CSV adapter reads bars. Order-book simulation, derivatives pricing,
+  The `hft` CSV adapter reads bars. Order-book simulation, option calibration,
   [stochastic control and reinforcement learning](docs/architecture.md#stochastic-control-and-reinforcement-learning)
   and live brokerage are [future work](docs/roadmap.md).
 
@@ -143,6 +151,7 @@ print(result.metrics["final_equity"])
 
 - [Backtesting reference](docs/backtesting.md) · [CSV format](docs/backtesting.md#csv-data-and-date-ranges) · [Dividends and splits](docs/backtesting.md#daily-dividends-and-splits)
 - [Dated instruments](docs/backtesting.md#dated-instruments) · Optional equity checks and [futures sessions, settlement and margin inputs](docs/backtesting.md#futures-sessions). See the [USD futures roll](docs/backtesting.md#futures-account).
+- [Stochastic analysis and European option pricing](docs/derivatives.md) · Seeded paths, analytic prices, Monte Carlo and finite differences.
 - [Real-data study, SEC Company Facts, FRED vintages and Treasury inputs](docs/real_data.md)
 - [PostgreSQL and snapshots](docs/datasets.md) · [Tiingo ingestion](docs/tiingo.md) · [Historical financial statements](docs/fundamentals.md)
 - [Roadmap and validation](docs/roadmap.md) · [Architecture decisions](docs/architecture.md) · [Extension guide](docs/migration.md)

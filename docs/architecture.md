@@ -18,6 +18,7 @@ each account. A comparison creates independent accounts on matched dates.
 | Forecasts → targets | [Walk-forward models](../src/quant_engine/ml/rolling.py), [allocation](allocation.md), [risk](risk.md) | Fit only on mature data. At a rebalance use the actual marked account to constrain turnover. |
 | Instruments → replay | [Dated terms](backtesting.md#dated-instruments) | Resolve terms by stable ID before matching. The equity cash account rejects futures. |
 | Futures → clearing inputs | [Venue sessions and settlement versions](backtesting.md#futures-sessions) | Freeze terms and margin at the venue open. Select each mark by contract, clearing date and cutoff. Keep selection separate from execution. |
+| Model → European claim | [Constant-coefficient stock dynamics](derivatives.md) | Require Q and a money-market numeraire. Keep model values separate from market quotes and account marks. |
 | Targets → fills | [Backtest](../src/quant_engine/backtest.py), [execution](../src/quant_engine/execution.py) | An omitted symbol requests no action. Zero requests an exit. A close decision can fill only at a later open. |
 | Ledger → evidence | [Account checks](../src/quant_engine/comparison/audit.py), [risk attribution](../src/quant_engine/risk/study.py) | Reconcile positions, cash and P&L against source bars and transactions. Keep target and realized risk distinct. |
 
@@ -240,9 +241,17 @@ Never treat a risk-neutral probability as a physical forecast without an explici
 
 ### Shared stochastic analysis
 
-Phases 16 and 17 share correlated Brownian increments, Itô calculus, diffusion
-generators, time grids, path simulation and finite-difference operators. Each
-process declares its measure, state variables, drift, diffusion, units and clock.
+[Phase 16A](derivatives.md) provides correlated Brownian increments, exact
+geometric Brownian paths and a one-dimensional diffusion generator on
+nonuniform nodes. These [NumPy tools](../src/quant_engine/stochastic.py)
+can also support Phase 17. Itô's log correction belongs to the stock process.
+The [European solver](../src/quant_engine/derivatives/difference.py) owns
+the forward transformation, payoff, boundaries and time integration. It
+calls SciPy's banded linear solver through the optional pricing extra.
+This separation lets a wealth-control problem choose its own objective
+and time integrator without importing an option model.
+
+Each process declares its measure, state variables, drift, diffusion, units and clock.
 When linking P and Q diffusions via Girsanov's theorem, specify the market price
 of risk and verify the density process is a martingale. Keep the payoff, objective,
 boundary conditions and solver with each application.
