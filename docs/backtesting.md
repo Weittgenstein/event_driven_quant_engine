@@ -257,8 +257,41 @@ Supply every scheduled cutoff from entry through the last requested mark.
 Each cutoff must precede the next scheduled mark. Every basis after entry
 is the previous price frozen at its own cutoff. The March 12 correction
 arrives the next day and leaves that basis unchanged. This check does not
-book corrections, collateral, fees, transfers or rolls. Account reconciliation
-belongs to [Phase 15C](roadmap.md#phase-15--instruments-accounts-and-execution-in-progress).
+book corrections, collateral, fees, transfers or rolls.
+
+## Futures account
+
+Run `.venv/bin/python -m examples.futures_account` for the
+[synthetic roll](../examples/futures_account.py). The [clearing API](../src/quant_engine/accounts/clearing.py)
+accepts `clear_futures(inputs, orders, opens=..., cutoffs=..., capital=..., fee=...)`.
+Use unique `OrderEvent` IDs at the previous venue close and positive decimal
+open quotes keyed by session date and individual expiry ID. Include every
+trading or clearing date in the interval. Statement cutoffs start at the later
+of close and scheduled mark and precede the next open or mark. A trading fill
+requires same-day clearing. Positions can carry without a mark. Final cash
+settlement extinguishes inventory and releases collateral.
+
+Orders fill in input order at the next open. Close the old leg first to release
+collateral. Charge USD per contract per side. Reject the replay if a trade
+increasing or reversing exposure cannot fund gross initial requirements from
+banked cash after fees. No credit for pending gains, spread discounts or
+continuous prices. At each cutoff, bank the change in rounded contract value
+on carried lots plus the change from each fill to the mark. Earmark full
+[initial margin](https://www.cmegroup.com/education/courses/introduction-to-futures/margin-know-what-is-needed)
+within cash. NAV equals settled cash. Report any maintenance shortfall separately.
+
+A changed last mark books the signed prior quantity times its value change
+on the first statement that sees it. Use the revised endpoint for the next
+variation. Revisions to an already superseded endpoint net to zero across
+adjacent flows. Final marks remain correctable after expiry. Earlier statements
+stay frozen. Pass the statements and original inputs to `reconcile_futures` to
+revalue all historical fills independently in integer cents.
+
+Buying two March contracts at 100, rolling at 102 into June at 112 and closing
+at 112.25 earns USD 225 gross. Eight contract sides cost USD 16. Starting at
+USD 15,000 the four cash balances are 15,121, 15,046, 15,188 and 15,209.
+The second includes a +25 correction and −100 variation. The 10-point
+cross-expiry price gap produces no P&L.
 
 ## Result files
 
