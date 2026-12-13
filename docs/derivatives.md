@@ -40,3 +40,29 @@ short rate r with the money-market account as numeraire. Discounted prices
 are martingales under Q. The two processes specify separate laws.
 Sharing shocks is a numerical coupling. No likelihood ratio or empirical
 forecast is inferred. See the [P/Q boundary](architecture.md#shared-state-and-the-pq-boundary).
+
+## European claims
+
+```python
+from quant_engine.derivatives import EuropeanOption, black_scholes, monte_carlo
+
+option = EuropeanOption(kind="call", strike=100, maturity=1)
+analytic = black_scholes(pricing, option)
+estimate = monte_carlo(pricing, option, paths=100_000, seed=1604)
+```
+
+All pricers require Q and value the payoff on one share in today's currency.
+For a [European option under Black–Scholes](https://ocw.mit.edu/courses/18-642-topics-in-mathematics-with-applications-in-finance-fall-2024/resources/18642-lecture-21-version-2_mp4/),
+the value is the expectation of the terminal payoff discounted by `exp(−rT)`.
+Both `call` and `put` accept zero remaining time, zero volatility and negative
+rates. In deterministic cases apply the payoff sign to spot minus discounted
+strike, floored at zero. For stochastic claims the analytic reference
+uses the normal tail function and put–call parity. Tests also integrate
+each discounted payoff directly against the normal density.
+
+Monte Carlo uses one exact step and independent paths. The reported standard
+error is the sample standard deviation of discounted payoffs divided by the
+square root of the path count. The 95% interval uses a normal approximation.
+Inspect `positive_payoffs`. Rare events can make this approximation poor.
+A stochastic sample with no measured dispersion reports unavailable error
+and interval (`None`). Only deterministic values have a known zero error.

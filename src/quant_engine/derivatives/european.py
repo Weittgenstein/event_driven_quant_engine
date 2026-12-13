@@ -1,0 +1,92 @@
+"""European payoffs under a constant-rate money-market numeraire."""
+
+from dataclasses import dataclass
+from math import erfc, exp, isfinite, log, sqrt
+from typing import Literal
+
+import numpy as np
+
+from ..stochastic import GBM, _real, brownian_increments
+
+
+@dataclass(frozen=True, kw_only=True)
+class EuropeanOption:
+    """One share, no dividends. Maturity is remaining time in model years."""
+
+    kind: Literal["call", "put"]
+    strike: float
+    maturity: float
+
+    def __post_init__(self):
+        for key in ("strike", "maturity"):
+            object.__setattr__(self, key, _real(getattr(self, key), key))
+        if self.kind not in ("call", "put") or self.strike <= 0 or self.maturity < 0:
+            raise ValueError("Expected call or put, positive strike and nonnegative maturity")
+
+    @property
+    def sign(self):
+        return 1 if self.kind == "call" else -1
+
+    def payoff(self, terminal):
+        return np.maximum(self.sign * (terminal - self.strike), 0.0)
+
+
+def _discounted_strike(model, option):
+    value = option.strike * exp(-model.rate * option.maturity)
+    if not 0 < value < float("inf"):
+        raise FloatingPointError("Unrepresentable discounted strike")
+    return value
+
+
+def _cdf(x):
+    return .5 * erfc(-x / sqrt(2))
+
+
+def black_scholes(model: GBM, option: EuropeanOption) -> float:
+    """Analytic value. Evaluate the out-of-the-money side and use parity for intrinsic value."""
+    pv = _discounted_strike(model, option)
+    intrinsic = max(option.sign * (model.spot - pv), 0.)
+    vol = model.volatility * sqrt(option.maturity)
+    if vol == 0:
+        return intrinsic
+    d1 = (log(model.spot) - log(pv)) / vol + .5 * vol
+    d2 = d1 - vol
+    if model.spot <= pv:
+        premium = model.spot * _cdf(d1) - pv * _cdf(d2)
+    else:
+        premium = pv * _cdf(-d2) - model.spot * _cdf(-d1)
+    return intrinsic + max(0., premium)
+
+
+@dataclass(frozen=True)
+class Estimate:
+    price: float
+    standard_error: float | None
+    interval_95: tuple[float, float] | None
+    paths: int
+    seed: int
+    positive_payoffs: int
+
+
+def monte_carlo(model: GBM, option: EuropeanOption, *, paths: int, seed: int) -> Estimate:
+    """IID discounted payoffs from the exact Q terminal law. No path discretization."""
+    if type(paths) is not int or paths < 2 or type(seed) is not int or seed < 0:
+        raise ValueError("Expected at least two independent paths and a nonnegative integer seed")
+    pv = _discounted_strike(model, option)
+    if option.maturity == 0 or model.volatility == 0:
+        value = max(option.sign * (model.spot - pv), 0.)
+        return Estimate(value, 0., (value, value), paths, seed, paths if value else 0)
+    grid = (0., option.maturity)
+    dw = brownian_increments(grid, paths=paths, seed=seed)
+    terminal = model.paths(grid, dw[:, :, 0])[:, -1]
+    samples = exp(-model.rate * option.maturity) * option.payoff(terminal)
+    count = int(np.count_nonzero(samples))
+    value = float(samples.mean())
+    se = float(samples.std(ddof=1) / sqrt(paths))
+    if not isfinite(value) or not isfinite(se):
+        raise FloatingPointError("Nonfinite Monte Carlo estimate")
+    if se == 0:
+        # No observed variation (e.g. no tail hits) cannot certify a stochastic value.
+        return Estimate(value, None, None, paths, seed, count)
+    half = 1.959963984540054 * se
+    return Estimate(value, se, (value - half, value + half), paths, seed, count)
