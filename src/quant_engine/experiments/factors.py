@@ -8,6 +8,7 @@ from ..factors import FactorEngine, compile_expression, preprocess
 from ..research import chronological_split, daily_metrics, forward_returns, summarize
 from ..universe import MarketPanel
 from ..universe.membership import session_label
+from .search import SearchSpace
 
 
 @dataclass(frozen=True)
@@ -32,7 +33,7 @@ class TrialFailure(ValueError):
 
 def prepare(panel, trials, *, hypothesis, train_end, validation_end, embargo=0, groups=3,
             minimum=3, min_days=5, round_trip_bps=0., data_seed=None, source_kind="panel",
-            expressions=None):
+            expressions=None, search=None):
     """Freeze the inputs before computing any candidate scores or forward labels."""
     trials = tuple(trials)
     if not trials or not all(isinstance(t, FactorTrial) for t in trials):
@@ -57,6 +58,10 @@ def prepare(panel, trials, *, hypothesis, train_end, validation_end, embargo=0, 
     if train not in days or end not in days or not train < end < days[-1]:
         raise ValueError("Require ordered session boundaries with a reserved test period")
     registry = FactorEngine(panel).registry
+    if search is not None:
+        if not isinstance(search, SearchSpace) or expressions is not None:
+            raise ValueError("Supply either a SearchSpace or explicit expressions")
+        expressions = search.propose()
     if expressions is not None:
         if not isinstance(expressions, dict) or expressions.keys() - {t.factor for t in trials}:
             raise ValueError("Supply expressions only for declared trials")
@@ -80,6 +85,8 @@ def prepare(panel, trials, *, hypothesis, train_end, validation_end, embargo=0, 
         costs=dict(round_trip_bps=float(round_trip_bps), applies_to="top_group"),
         trials=[asdict(t) for t in trials],
     )
+    if search is not None:
+        settings["search"] = search.declaration()
     return settings, prefix
 
 

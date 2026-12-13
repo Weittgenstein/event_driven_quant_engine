@@ -135,3 +135,22 @@ values = engine.compute(["SKIP"], as_of=train_end)
   例如上述 SKIP 需要 26 根连续行情。原始价格的 returns 函数不调整拆股或分红。
 - 只接受至多 2048 个 ASCII 字符、192 个 AST 节点、16 层矩阵运算和 4096 根历史。
   数值常量仅用于窗口。操作数与时序定义见[算子说明](factors.md#factor-operators)。
+
+## Phase 13C · 有限候选搜索
+
+`declare --hypothesis '量价组合能否改善排序' --budget 12 --search-seed 13`
+用独立种子从固定语法中不放回抽取 12 个不同的公式，随后才展开各期限和变换。
+可用 --factors 另加内置基准。--expression 与 --budget 互斥。生成器不读取面板或评分。
+
+```python
+from quant_engine.experiments import SearchSpace
+
+search = SearchSpace(budget=8, seed=13, windows=(3, 5, 10), max_operators=3, max_history=20)
+trials = [FactorTrial(name, 1) for name in search.propose()]
+key = db.declare(panel, trials, search=search, hypothesis="短期量价排序",
+                 train_end=train_end, validation_end=validation_end)
+```
+
+登记库检查生成的每个名称都有试验，记录语法版本、预算、窗口、复杂度上限和实际公式。
+预算超过可行集合会报错。复现使用归档公式，后续修改生成器不会静默替换候选。
+自适应 RL 搜索仍是后续规划。

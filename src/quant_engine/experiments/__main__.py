@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from ..research.demo import demo
 from ..universe import MarketPanel
-from . import FactorTrial, Registry
+from . import FactorTrial, Registry, SearchSpace
 
 
 def _parser():
@@ -23,6 +23,8 @@ def _parser():
     plan.add_argument("--factors", nargs="+")
     plan.add_argument("--expression", action="append", metavar="NAME=FORMULA", default=[],
                       help="Add a typed expression to the trial family (repeatable)")
+    plan.add_argument("--budget", type=int, help="Number of generated factor formulas")
+    plan.add_argument("--search-seed", type=int, default=13)
     plan.add_argument("--horizons", type=int, nargs="+", default=[5])
     plan.add_argument("--scales", choices=["none", "zscore", "rank"], nargs="+", default=["zscore"])
     plan.add_argument("--clip", choices=["none", "mad"], default="mad")
@@ -60,12 +62,17 @@ def _declare(registry, args):
         if not separator or name in expressions:
             raise ValueError("Expected distinct NAME=FORMULA declarations")
         expressions[name] = source
-    names = [*(args.factors or []), *expressions] or ["MOM_20", "REV_5"]
+    search = None if args.budget is None else SearchSpace(args.budget, args.search_seed)
+    if search and expressions:
+        raise ValueError("Choose --budget or --expression")
+    names = [*(args.factors or []), *(search.propose() if search else expressions)]
+    names = names or ["MOM_20", "REV_5"]
     trials = [FactorTrial(name, h, None if scale == "none" else scale,
                           None if args.clip == "none" else args.clip)
               for name, h, scale in product(names, args.horizons, args.scales)]
     return registry.declare(
-        panel, trials, hypothesis=args.hypothesis, data_seed=seed, expressions=expressions,
+        panel, trials, hypothesis=args.hypothesis, data_seed=seed, expressions=expressions or None,
+        search=search,
         source_kind="snapshot" if args.snapshot else "synthetic",
         train_end=args.train_end or days[int(.6 * len(days)) - 1],
         validation_end=args.validation_end or days[int(.8 * len(days)) - 1],
