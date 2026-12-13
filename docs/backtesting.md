@@ -24,6 +24,7 @@ src/quant_engine/
   event.py          Events and order-status notifications
   config.py         Validated configuration and UTC timestamps
   instruments.py    Versioned contract terms and daily equity validation
+  futures.py        Overnight sessions and individual futures selection
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
   research/         Forward labels, sample splits, diagnostics and offline reports
@@ -132,10 +133,11 @@ version. Python callers can pass a sequence of contracts to `InstrumentRegistry`
 - Specify `asset_type` (`equity` or `future`), `venue`, `calendar`, a three-letter
   `settlement_currency`, positive `multiplier` and `tick_size` as decimal strings
   or integers, and a positive integer `lot_size`. Equities have unit multiplier.
-  Only futures take an `expiry`. The synthetic futures calendar is a label.
+  Only futures take an `expiry`. For the [futures chain](#futures-sessions)
+  also supply `product`, `last_trade` and `final_settlement` together.
 - Supply the `effective` date, timezone-aware `published_at` and `available_at`,
-  a nonsecret `source` and a `revision`. Both timestamps must precede the
-  UTC-midnight session label. Among eligible versions effective by that day,
+  a nonsecret `source` and a `revision`. For `InstrumentRegistry.as_of` both
+  timestamps must precede UTC midnight. Among eligible versions effective by that day,
   the latest effective date wins, then the latest publication. Ties fail.
 
 With the registry enabled, the daily account accepts USD equities on XNYS,
@@ -151,6 +153,37 @@ checks the day's terms. Strategy callbacks can read `self.bars.current_contracts
 a read-only mapping by ID. The summary records each applied version with
 `first_used` and omits unused instruments and future revisions. Futures orders,
 margin, settlement and continuous series are outside this account.
+
+## Futures sessions
+
+The [synthetic IDX example](../examples/futures_inputs.py) uses two quarterly
+expiries. Its hours, closures and lifecycle dates are fixture assumptions.
+The venue code does not imply exchange coverage.
+
+```python
+from examples.futures_inputs import demo_chain
+
+chain = demo_chain()
+stamp = "2024-03-13T22:00Z"  # Wednesday evening in Chicago
+print(chain.calendar.session_at(stamp).day)                # 2024-03-14
+print(chain.front(stamp).instrument_id)                     # IDXMAR24
+print(chain.front(stamp, roll_sessions=1).instrument_id)    # IDXJUN24
+```
+
+Supply a fixed `FuturesCalendar` with one explicit [open, close) interval
+per trading date and a separate map of clearing dates to mark times. The dates
+label the venue-local close or mark. All instants require time zones. Include
+shortened sessions, omit holidays and cover the entire lifecycle through final
+settlement. Times outside a trading interval fail lookup.
+
+`FuturesChain.contracts_on(day)` takes a venue date. It selects the latest
+effective version of each expiry with **both clocks strictly before the actual
+open**, including for a session that starts the prior evening. Product,
+last trading date, expiry and final settlement date are fixed per ID. Trading
+ends at the close of `last_trade`. `front(when, roll_sessions=N)` chooses the
+nearest remaining expiry after excluding each contract's last N trading
+sessions. An empty chain raises an error. Selection neither closes a holding
+nor opens the next one.
 
 ## Result files
 

@@ -13,8 +13,7 @@ from types import MappingProxyType
 import pandas as pd
 
 from .datasets.calendar import US_EXCHANGES, expected_sessions
-from .datasets.models import identifier, price, session_date
-from .fundamentals.statements import _instant
+from .datasets.models import identifier, instant, price, session_date
 from .universe.membership import session_label
 
 
@@ -36,6 +35,9 @@ class Contract:
     source: str
     revision: str
     expiry: date | None = None
+    product: str | None = None
+    last_trade: date | None = None
+    final_settlement: date | None = None
 
     def __post_init__(self):
         for value in (self.instrument_id, self.venue, self.calendar):
@@ -56,8 +58,15 @@ class Contract:
                 raise ValueError("Expected individual future with expiry on or after effective")
         else:
             raise ValueError("Expected equity or individual future")
+        if any(x is not None for x in (self.product, self.last_trade, self.final_settlement)):
+            if self.asset_type != "future":
+                raise ValueError("Only individual futures have a product and lifecycle")
+            identifier(self.product)
+            if not (self.effective <= session_date(self.last_trade) <= self.expiry
+                    <= session_date(self.final_settlement)):
+                raise ValueError("Expected effective <= last_trade <= expiry <= final_settlement")
         for key in ("published_at", "available_at"):
-            object.__setattr__(self, key, _instant(getattr(self, key)))
+            object.__setattr__(self, key, instant(getattr(self, key)))
         if any(not isinstance(v, str) or not v.strip() for v in (self.source, self.revision)):
             raise ValueError("Expected contract source and revision")
 
@@ -75,19 +84,24 @@ class Contract:
 
     def to_dict(self):
         row = asdict(self)
-        for key in ("effective", "published_at", "available_at", "expiry"):
+        for key in ("effective", "published_at", "available_at", "expiry",
+                    "last_trade", "final_settlement"):
             if row[key] is not None:
                 row[key] = row[key].isoformat()
+        if self.product is None:
+            for key in ("product", "last_trade", "final_settlement"):
+                del row[key]
         for key in ("multiplier", "tick_size"):
             row[key] = str(row[key])
         return row
 
 
 class InstrumentRegistry:
-    """Index only changes to the winning (effective, publication) pair per ID."""
+    """Index daily winners and retain full publication histories for overnight opens."""
 
     def __init__(self, contracts):
         self._history = {}
+        self._futures = {}
         seen = set()
         for row in sorted(contracts, key=lambda c: (c.first, c.effective, c.published_at)):
             uid = row.instrument_id
@@ -95,11 +109,16 @@ class InstrumentRegistry:
             if key in seen:
                 raise ValueError(f"{uid}: ambiguous contract revision")
             seen.add(key)
+            if row.product is not None:
+                self._futures.setdefault(row.product, {}).setdefault(uid, []).append(row)
             history = self._history.setdefault(uid, [])
             if history:
                 prev = history[-1]
                 if (prev.asset_type, prev.expiry) != (row.asset_type, row.expiry):
                     raise ValueError(f"{uid}: instrument ID cannot change asset type or expiry")
+                if (prev.product, prev.last_trade, prev.final_settlement) != (
+                        row.product, row.last_trade, row.final_settlement):
+                    raise ValueError(f"{uid}: instrument ID cannot change product or lifecycle")
                 if (row.effective, row.published_at) < (prev.effective, prev.published_at):
                     continue  # A late correction to superseded terms.
             history.append(row)
@@ -114,16 +133,18 @@ class InstrumentRegistry:
         contracts = []
         for i, row in enumerate(rows, 1):
             try:
-                row["effective"] = date.fromisoformat(row["effective"])
-                if row.get("expiry") is not None:
-                    row["expiry"] = date.fromisoformat(row["expiry"])
+                if not isinstance(row, dict):
+                    raise ValueError("Expected an object")
+                for key in ("effective", "expiry", "last_trade", "final_settlement"):
+                    if row.get(key) is not None:
+                        row[key] = date.fromisoformat(row[key])
                 contracts.append(Contract(**row))
             except (KeyError, TypeError, ValueError) as exc:
                 raise ValueError(f"Invalid contract row {i}: {exc}") from exc
         return cls(contracts)
 
     def as_of(self, instrument_id, day) -> Contract:
-        """Resolve before the session opens, including the expiry date."""
+        """Resolve before UTC midnight, including expiry. No intraday trading check."""
         if type(day) is not date:
             day = session_label(day).date()
         history = self._history.get(instrument_id, ())
@@ -134,6 +155,26 @@ class InstrumentRegistry:
         if row.expiry is not None and day > row.expiry:
             raise ValueError(f"{instrument_id}: expired on {row.expiry}")
         return row
+
+    def futures_at_open(self, product, day, opens_at) -> tuple[Contract, ...]:
+        """Active expiries with terms known strictly before the venue open."""
+        day, cutoff = session_date(day), instant(opens_at)
+        active = []
+        for versions in self._futures.get(identifier(product), {}).values():
+            if day <= versions[0].last_trade:
+                row = effective_before(versions, day, cutoff)
+                if row is not None:
+                    active.append(row)
+        if len({row.expiry for row in active}) != len(active):
+            raise ValueError(f"{product}: ambiguous expiry on {day}")
+        return tuple(sorted(active, key=lambda row: row.expiry))
+
+
+def effective_before(versions, day, cutoff):
+    """Latest effective terms, breaking ties by publication, never receipt order."""
+    visible = (v for v in versions if v.effective <= day and
+               max(v.published_at, v.available_at) < cutoff)
+    return max(visible, key=lambda v: (v.effective, v.published_at), default=None)
 
 
 @lru_cache(maxsize=32)

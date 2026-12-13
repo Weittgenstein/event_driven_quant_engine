@@ -10,12 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-
-def _instant(value):
-    stamp = pd.Timestamp(value)
-    if pd.isna(stamp) or stamp.tzinfo is None or stamp.nanosecond:
-        raise ValueError("Expected timezone-aware disclosure and availability, up to microseconds")
-    return stamp.tz_convert("UTC")
+from ..datasets.models import instant as _instant
 
 
 @dataclass(frozen=True)

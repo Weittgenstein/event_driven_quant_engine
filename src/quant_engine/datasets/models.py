@@ -1,9 +1,11 @@
-"""Raw daily bars: explicit session dates, exact decimals, no automatic repair."""
+"""Raw daily bars and shared validation of identifiers, dates, instants and prices."""
 
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 import re
+
+import pandas as pd
 
 
 def identifier(value):
@@ -22,6 +24,14 @@ def session_date(value):
     if type(value) is not date:
         raise ValueError("Use a datetime.date trading-session label, not a timestamp")
     return value
+
+
+def instant(value) -> pd.Timestamp:
+    """Require an explicit timezone and preserve the database's microsecond precision."""
+    stamp = pd.Timestamp(value)
+    if pd.isna(stamp) or stamp.tzinfo is None or stamp.nanosecond:
+        raise ValueError("Expected timezone-aware timestamp, up to microseconds")
+    return stamp.tz_convert("UTC")
 
 
 def price(value, *, allow_zero=False):
