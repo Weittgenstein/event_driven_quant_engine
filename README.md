@@ -97,6 +97,7 @@ The forecast archive and reference accounts are under `references/`.
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
+| How do settlement revisions affect long and short futures positions? | `examples/futures_inputs.py` | [Synthetic USD variation margin](docs/backtesting.md#variation-margin-check) |
 | What did rebalancing cost? | `examples/compare_portfolios.py` | [Allocation](docs/allocation.md) · [Comparison](docs/comparison.md) |
 | How did positions contribute to volatility? | `examples/compare_models.py --risk` | [Risk and optimization](docs/risk.md) |
 
@@ -131,7 +132,7 @@ print(result.metrics["final_equity"])
 ## Documentation
 
 - [Backtesting reference](docs/backtesting.md) · [CSV format](docs/backtesting.md#csv-data-and-date-ranges) · [Dividends and splits](docs/backtesting.md#daily-dividends-and-splits)
-- [Dated instruments](docs/backtesting.md#dated-instruments) · Optional equity checks and individual futures contract lookup. Execution remains limited to USD equities.
+- [Dated instruments](docs/backtesting.md#dated-instruments) · Optional equity checks and [futures sessions, settlement and margin inputs](docs/backtesting.md#futures-sessions). Execution remains limited to USD equities.
 - [Real-data study, SEC Company Facts, FRED vintages and Treasury inputs](docs/real_data.md)
 - [PostgreSQL and snapshots](docs/datasets.md) · [Tiingo ingestion](docs/tiingo.md) · [Historical financial statements](docs/fundamentals.md)
 - [Roadmap and validation](docs/roadmap.md) · [Architecture decisions](docs/architecture.md) · [Extension guide](docs/migration.md)

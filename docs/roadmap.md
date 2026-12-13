@@ -4,7 +4,7 @@
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities in USD through Python and the CLI, with offline reports.
-Phase 15A is complete. The two additional tracks are planned.
+Phases 15A and 15B are complete. The two additional tracks are planned.
 
 | Track | Owns |
 | --- | --- |
@@ -18,15 +18,13 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 15B — Futures sessions and settlement inputs
+### LLM1 — Lab tools
 
-Start with one synthetic USD futures product and two consecutive expiries.
-Map overnight trading to venue session dates and distinguish last trade,
-expiry and final settlement. Store settlement prices separately from closes
-with publication and availability times. Add dated initial and maintenance
-margin requirements. Verify holiday boundaries, missing settlements, late
-corrections and contract selection across the roll. Check a hand-computed
-long and short variation margin schedule before connecting the futures ledger.
+Define typed, versioned operations for the [six-trial offline experiment](llm_agents.md#首个验收任务).
+Specify errors, permissions, side effects, budgets and evidence. Match the
+existing CLI when declaring the family, running two trials, resuming the
+remaining four and replaying all six. Verify four successes and two expected
+history failures. Record a denied holdout request without disclosing data.
 
 ## Execution sequence
 
@@ -55,8 +53,9 @@ unavailable clients explicitly and keep independent local work runnable.
 | Step | Implemented | Verification |
 | --- | --- | --- |
 | 15A | [Stable IDs and dated terms](backtesting.md#dated-instruments) for equities and individual futures, optional equity replay validation | Test publication and receipt delays, ticker changes and expiry. Compare orders, fills, positions, fees, cash and NAV exactly, then reconcile independently. |
+| 15B | [Overnight trading and clearing calendars](backtesting.md#futures-sessions), separate last trade, expiry and final marks, dated USD settlement prices and margin requirements | Check holiday boundaries, shortened sessions, daylight saving, pre-open terms, roll selection, missing marks, delayed revisions and long and short variation margin. |
 
-Execution remains limited to the equity cash account. After 15B, extend
+Execution remains limited to the equity cash account. After LLM1–2, extend
 [accounts and execution](architecture.md#assets-and-simulation) in four steps.
 
 | Step | First acceptance check |
@@ -333,6 +332,16 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-13 the Phase 15B suite passed **576 tests**, including 17 on
+disposable PostgreSQL 16.16, with no skips. The [synthetic IDX check](../examples/futures_inputs.py)
+at `6a8a33c` used Python 3.12.3 and pandas 3.0.6. The front contract changed
+from March to June while the [separate four-mark schedule](backtesting.md#variation-margin-check)
+kept the March position through final settlement. Long two and short three
+matched the hand totals of USD +175.00 and −262.50 exactly. An independent
+integer-cent calculation matched all 1,000 seeded cases (seed 151502).
+This verifies synthetic inputs and arithmetic only. Real venue schedules,
+futures fills, collateral and ledger reconciliation remain unverified.
+
 On 2026-12-13 at `12b1d76`, the existing CLI reproduced the
 [synthetic baseline for LLM1](llm_agents.md#首个验收任务). Two calls ran
 two and four trials respectively. Replay matched all four successes and
@@ -485,6 +494,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   policy responses, firm margins, investor demand and information asymmetry.
 - Phase 15A [dated instruments](backtesting.md#dated-instruments) with point-in-time
   contract lookup and a checked daily equity replay.
+- Phase 15B [synthetic USD futures](backtesting.md#settlement-and-margin-inputs)
+  with two expiries and a fixed-position variation margin check.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

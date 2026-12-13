@@ -17,6 +17,7 @@ each account. A comparison creates independent accounts on matched dates.
 | Features → research | [Labels](../src/quant_engine/research/labels.py), [ML datasets](ml.md) | Align by UTC session and symbol. Purge crossing labels and separate unlabeled prediction inputs. |
 | Forecasts → targets | [Walk-forward models](../src/quant_engine/ml/rolling.py), [allocation](allocation.md), [risk](risk.md) | Fit only on mature data. At a rebalance use the actual marked account to constrain turnover. |
 | Instruments → replay | [Dated terms](backtesting.md#dated-instruments) | Resolve terms by stable ID before matching. The equity cash account rejects futures. |
+| Futures → clearing inputs | [Venue sessions and settlement versions](backtesting.md#futures-sessions) | Freeze terms and margin at the venue open. Select each mark by contract, clearing date and cutoff. Keep selection separate from execution. |
 | Targets → fills | [Backtest](../src/quant_engine/backtest.py), [execution](../src/quant_engine/execution.py) | An omitted symbol requests no action. Zero requests an exit. A close decision can fill only at a later open. |
 | Ledger → evidence | [Account checks](../src/quant_engine/comparison/audit.py), [risk attribution](../src/quant_engine/risk/study.py) | Reconcile positions, cash and P&L against source bars and transactions. Keep target and realized risk distinct. |
 
@@ -425,11 +426,16 @@ scenario and a hand-priced contract before scaling up.
   before the open. Passing the registry separately from strategy configuration
   keeps future revisions out of callbacks and run summaries. Existing symbol-only
   runs retain their supplied timeline.
-- **Settlement and lifecycle.** Futures currently support term lookup only.
-  Add explicit trading and settlement calendars, margin requirements and dated
-  settlement prices before booking rolls against individual contracts. Continuous
-  futures series remain research inputs. For options, distinguish exercise style,
-  assignment, adjusted deliverables and cash versus physical settlement.
+- **Settlement and lifecycle.** [Futures inputs](backtesting.md#settlement-and-margin-inputs)
+  use explicit trading intervals and a separate clearing calendar. An overnight
+  open can precede the UTC session label, so a daily contract lookup could
+  include later information. Preserve all dated versions for pre-open selection.
+  Resolve the final mark against the last tradable terms, even after expiry.
+  The fixed-position variation check freezes each price at its own cutoff.
+  Phase 15C must reconcile actual fills, margin, fees and corrections on
+  individual contracts. Continuous futures series remain research inputs.
+  For options, distinguish exercise style, assignment, adjusted deliverables
+  and cash versus physical settlement.
 - **Daily replay.** Preserve the existing open/close contract. Expand accounting
   through instrument-specific rules with regression tests for the current cash book.
   Add order revisions and partial fills with quantity, reservation and fee invariants.
