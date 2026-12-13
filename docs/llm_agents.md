@@ -3,8 +3,7 @@
 [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM11](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
 已实现 [LLM1 的本地研究工具](#本地研究工具)。当前 Python API 和 CLI 继续独立运行。
-外部适配和自研 Quant Agent Harness（QAH）仍在规划中。
-目前没有可调用的 Lab MCP 服务、QAH 命令或自主交易账户。
+LLM2 提供[本地 MCP 服务](#本地-mcp-服务)。自研 Quant Agent Harness（QAH）和自主交易账户仍在规划中。
 
 ## 本地研究工具
 
@@ -99,6 +98,25 @@ LLM1 用 [Pydantic 严格模式](https://docs.pydantic.dev/latest/concepts/stric
 从现有 CLI 和 Python API 提取共享操作。CLI、[MCP 工具](https://modelcontextprotocol.io/specification/latest/server/tools)
 和 QAH 使用同一组参数校验与领域规则。Skills 说明何时选用工具、如何核验结果，
 授权由执行端检查。客户端适配只负责协议、能力发现和交互差异。
+
+### 本地 MCP 服务
+
+安装 `.venv/bin/python -m pip install -e ".[mcp]"`，由客户端启动
+`.venv/bin/python -I -m quant_engine.lab.mcp_server --root outputs/lab-demo`。
+服务仅通过标准输入输出通信。与 `quant_engine.lab` 使用相同根目录时，两者可以接续同一合成任务。
+可选 `--read-only` 只公布 `lab_show`，直接请求写操作也会被拒绝。
+
+适配器使用 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) 的
+`Server`、`Client` 和标准传输，实测 2.3.0（MIT）。SDK 负责协议协商与消息编解码，
+Lab 负责校验与权限。选择低层回调可复用现有严格模式，避免额外的类型转换。
+仅安装基础包或 `.[tools]` 时无需加载 MCP 及其网络服务依赖。
+
+工具名为 `lab_declare`、`lab_show`、`lab_run`、`lab_replay`。
+传入对应的 [lab.v1 参数](#本地研究工具)，省略由适配器绑定的 `operation` 和 `version`。
+响应的 `structuredContent` 和文本 JSON 对应同一回执。
+`isError` 表示调用失败。计算完成后仍需检查研究结果和复现匹配。
+
+### 外部客户端
 
 | 接入对象 | 官方接口参考 | 验证重点 |
 | --- | --- | --- |

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from . import Caller, LabTools, Mission
+from . import synthetic_tools
 
 
 def _distinct(pairs):
@@ -20,9 +20,7 @@ def main():
     parser.add_argument("--describe", action="store_true", help="Print the available operations and JSON Schemas")
     parser.add_argument("--read-only", action="store_true", help="Allow only show and audit each call")
     args = parser.parse_args()
-    grants = frozenset({"show", "declare", "run", "replay"})
-    caller = Caller(caller_id="cli", permissions=frozenset({"show"}) if args.read_only else grants)
-    tools = LabTools(args.root, mission=Mission(mission_id="synthetic", permissions=grants), caller=caller)
+    tools = synthetic_tools(args.root, caller_id="cli", read_only=args.read_only)
     if args.describe:
         print(json.dumps(tools.describe(), allow_nan=False))
         return 0
