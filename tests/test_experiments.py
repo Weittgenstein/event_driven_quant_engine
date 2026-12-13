@@ -223,3 +223,52 @@ def test_drift_or_corruption_blocks_replay_before_new_attempt(study, monkeypatch
         db.replay(key)
     with sqlite3.connect(db.root / "registry.sqlite3") as connection:
         assert connection.execute("SELECT count(*) FROM runs").fetchone()[0] == 1
+
+
+def test_limited_batch_retains_original_numbers_across_restarts(study):
+    db, panel, options = study
+    key = db.declare(panel, FAMILY, **options)
+    calls = 0
+
+    def guard():
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise TimeoutError
+
+    with pytest.raises(TimeoutError):
+        db.run_batch(key, "first", limit=2, before_attempt=guard)
+    assert len(db.history(key)) == 1
+    resumed = Registry(db.root).run_batch(key, "first", limit=2)
+    assert [r["number"] for r in resumed] == [1, 2]
+    assert db.run_batch(key, "first", limit=2) == resumed == db.history(key)
+    with pytest.raises(ValueError, match="different parameters"):
+        db.run_batch(key, "first", limit=1)
+    assert [r["number"] for r in db.run_batch(key, "rest")] == [3]
+    assert db.run_batch(key, "first", limit=2) == resumed
+    with pytest.raises(ValueError, match="full family"):
+        db.run_batch(key, "partial", replay=True, limit=1)
+
+
+def test_replay_batch_reconciles_interruption_and_lost_result(study, monkeypatch):
+    db, panel, options = study
+    key = db.declare(panel, FAMILY, **options)
+    original = db.run(key)
+    evaluate = factors.evaluate
+
+    def stop(engine, spec, trial):
+        if trial == FAMILY[1]:
+            raise KeyboardInterrupt
+        return evaluate(engine, spec, trial)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(factors, "evaluate", stop)
+        with pytest.raises(KeyboardInterrupt):
+            db.run_batch(key, "verify", replay=True)
+    assert [r["status"] for r in db.history(key)[3:]] == ["succeeded", "interrupted"]
+    result = Registry(db.root).run_batch(key, "verify", replay=True)
+    assert [r["reference_id"] for r in result] == [r["id"] for r in original]
+    assert all(r["matched"] for r in result)
+    assert db.run_batch(key, "verify", replay=True) == result
+    assert len(db.history(key)) == 7
+    assert len(db.replay(key)) == 3

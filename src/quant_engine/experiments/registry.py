@@ -33,11 +33,23 @@ CREATE TABLE IF NOT EXISTS runs (
     FOREIGN KEY (experiment_id, number) REFERENCES trials(experiment_id, number)
 );
 CREATE INDEX IF NOT EXISTS by_experiment ON runs(experiment_id, id);
+CREATE TABLE IF NOT EXISTS batches (
+    id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL REFERENCES experiments(id),
+    settings TEXT NOT NULL, numbers TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS batch_runs (
+    run_id INTEGER PRIMARY KEY REFERENCES runs(id), batch_id TEXT NOT NULL REFERENCES batches(id)
+);
+CREATE INDEX IF NOT EXISTS by_batch ON batch_runs(batch_id);
 """
 
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
+
+
+class ExperimentBusy(RuntimeError):
+    """Another worker owns the experiment lock."""
 
 
 @contextmanager
@@ -48,7 +60,7 @@ def _exclusive(path):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise RuntimeError("Experiment already running") from exc
+            raise ExperimentBusy("Experiment already running") from exc
         yield
 
 
@@ -171,7 +183,30 @@ class Registry:
         """Recompute all trials, including failures, and compare with the original outcomes."""
         return self._execute(key, limit=None, retry_failed=False, replay=True)
 
-    def _execute(self, key, *, limit, retry_failed, replay):
+    def run_batch(self, key, batch_id, *, replay=False, limit=None, before_attempt=None):
+        """Resume a bounded logical operation, returning all its completed attempts.
+
+        The batch owns a fixed set of trial numbers. A guard may stop execution
+        before the next attempt. Interrupted attempts remain in the history.
+        """
+        if not isinstance(batch_id, str) or not batch_id.strip():
+            raise ValueError("Expected a nonempty batch ID")
+        if type(replay) is not bool or (replay and limit is not None):
+            raise ValueError("Replay requires the full family")
+        return self._execute(key, limit=limit, retry_failed=False, replay=replay,
+                             batch_id=batch_id, before_attempt=before_attempt)
+
+    def _batch(self, key, batch_id, settings, numbers):
+        with self._db() as db:
+            db.execute("INSERT INTO batches VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
+                       (batch_id, key, canonical(settings), canonical(numbers)))
+            batch = db.execute("SELECT * FROM batches WHERE id=?", (batch_id,)).fetchone()
+            if batch["experiment_id"] != key or batch["settings"] != canonical(settings):
+                raise ValueError("Batch ID already bound to different parameters")
+            ids = {r[0] for r in db.execute("SELECT run_id FROM batch_runs WHERE batch_id=?", (batch_id,))}
+            return json.loads(batch["numbers"]), ids
+
+    def _execute(self, key, *, limit, retry_failed, replay, batch_id=None, before_attempt=None):
         if limit is not None and (type(limit) is not int or limit < 1):
             raise ValueError("Expected a positive trial limit")
         spec = self.describe(key)
@@ -179,7 +214,8 @@ class Registry:
             with self._db() as db:
                 db.execute("""UPDATE runs SET status='interrupted', finished_at=?
                               WHERE experiment_id=? AND status='running'""", (_now(), key))
-            first, latest = _results(self.history(key))
+            history = self.history(key)
+            first, latest = _results(history)
             if replay and len(first) != len(spec["trials"]):
                 raise ValueError("Complete the declared family before replay")
             current = revision()
@@ -188,23 +224,34 @@ class Registry:
                 for run in first.values():
                     if run["status"] == "succeeded":
                         verify_table(self.root / "daily", run["outcome"]["daily_sha256"])
-            completed = set()
-            for i, config in enumerate(spec["trials"], 1):
-                if not replay and i in latest and not (retry_failed and latest[i]["status"] == "failed"):
+            numbers = [i for i in range(1, len(spec["trials"]) + 1)
+                       if replay or i not in latest or (retry_failed and latest[i]["status"] == "failed")]
+            numbers = numbers[:limit]
+            completed = {}
+            if batch_id is not None:
+                numbers, ids = self._batch(key, batch_id, dict(replay=replay, limit=limit), numbers)
+                completed = {r["number"]: r["id"] for r in history
+                             if r["id"] in ids and r["status"] in ("succeeded", "failed")}
+            for i in numbers:
+                if i in completed or (batch_id is not None and not replay and i in latest):
                     continue
+                if before_attempt is not None:
+                    before_attempt()
+                config = spec["trials"][i - 1]
                 mode = "replay" if replay else "retry" if i in first else "run"
-                run_id = self._attempt(key, i, mode, current, first.get(i), engine, spec, config)
-                completed.add(run_id)
-                if len(completed) == limit:
-                    break
-            return [run for run in self.history(key) if run["id"] in completed]
+                completed[i] = self._attempt(key, i, mode, current, first.get(i), engine, spec, config,
+                                             batch_id=batch_id)
+            selected = set(completed.values())
+            return [run for run in self.history(key) if run["id"] in selected]
 
-    def _attempt(self, key, number, mode, current, reference, engine, spec, config):
+    def _attempt(self, key, number, mode, current, reference, engine, spec, config, *, batch_id):
         with self._db() as db:
             run_id = db.execute("""
                 INSERT INTO runs(experiment_id, number, started_at, revision, mode, reference_id, status)
                 VALUES (?, ?, ?, ?, ?, ?, 'running')""", (
                     key, number, _now(), canonical(current), mode, reference and reference["id"])).lastrowid
+            if batch_id is not None:
+                db.execute("INSERT INTO batch_runs VALUES (?, ?)", (run_id, batch_id))
         try:
             try:
                 metrics, daily = factors.evaluate(engine, spec, factors.FactorTrial(**config))

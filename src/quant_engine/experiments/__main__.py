@@ -1,14 +1,10 @@
 """Declare, execute and independently replay a local family of factor trials."""
 import argparse
-from itertools import product
 import json
 from pathlib import Path
 import sqlite3
-from tempfile import TemporaryDirectory
 
-from ..research.demo import demo
-from ..universe import MarketPanel
-from . import FactorTrial, Registry, SearchSpace
+from . import Registry, declare_family
 
 
 def _parser():
@@ -47,47 +43,14 @@ def _parser():
     return parser
 
 
-def _declare(registry, args):
-    seed = None
-    if args.snapshot:
-        panel = MarketPanel.from_snapshot(args.snapshot)
-    else:
-        seed = 42 if args.seed is None else args.seed
-        with TemporaryDirectory() as tmp:
-            panel = demo(Path(tmp), seed=seed, periods=300, count=12)
-    days = panel.sessions
-    expressions = {}
-    for item in args.expression:
-        name, separator, source = item.partition("=")
-        if not separator or name in expressions:
-            raise ValueError("Expected distinct NAME=FORMULA declarations")
-        expressions[name] = source
-    search = None if args.budget is None else SearchSpace(args.budget, args.search_seed)
-    if search and expressions:
-        raise ValueError("Choose --budget or --expression")
-    names = [*(args.factors or []), *(search.propose() if search else expressions)]
-    names = names or ["MOM_20", "REV_5"]
-    trials = [FactorTrial(name, h, None if scale == "none" else scale,
-                          None if args.clip == "none" else args.clip)
-              for name, h, scale in product(names, args.horizons, args.scales)]
-    return registry.declare(
-        panel, trials, hypothesis=args.hypothesis, data_seed=seed, expressions=expressions or None,
-        search=search,
-        source_kind="snapshot" if args.snapshot else "synthetic",
-        train_end=args.train_end or days[int(.6 * len(days)) - 1],
-        validation_end=args.validation_end or days[int(.8 * len(days)) - 1],
-        embargo=args.embargo, groups=args.groups, minimum=args.minimum,
-        min_days=args.min_days, round_trip_bps=args.round_trip_bps,
-    )
-
-
 def main():
     parser = _parser()
     args = parser.parse_args()
     try:
         registry = Registry(args.root)
         if args.command == "declare":
-            print(_declare(registry, args))
+            options = {k: v for k, v in vars(args).items() if k not in ("command", "root")}
+            print(declare_family(registry, **options))
         elif args.command == "list":
             print(json.dumps(registry.catalog(), ensure_ascii=False))
         elif args.command == "show":
