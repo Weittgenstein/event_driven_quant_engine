@@ -95,3 +95,28 @@ study = policy_responses(outcome, events, estimates, nowcast.forecasts,
   [央行信息效应](https://pubs.aeaweb.org/doi/10.1257/mac.20180090)可能使利率意外
   同时包含经济前景新闻。默认研究解释为条件关联。当前只验证了合成冲击，
   未将日期精度的 ALFRED 版本充作高频货币政策冲击。
+
+## 14D · 企业定价能力的会计代理
+
+沿用 [SEC 示例](real_data.md#bd--证券历史sec-与估值)的实际财季边界、归档与原始行情面板。
+
+```python
+from quant_engine.datasets.providers.sec import fiscal_year
+from quant_engine.economics.firms import firm_margins
+
+rows, trace = fiscal_year(path, "AAPL", 2023, date(2022, 9, 25), ends, include_margins=True)
+margins = firm_margins(panel, rows, trace, as_of=panel.sessions[-1])
+```
+
+可合并多财年的 rows 和 trace。显式开启后，USD 流量额外解析 GrossProfit 和
+CostOfGoodsAndServicesSold，仍以披露时已知的季度金额拆分累计值。收入与销售成本
+同时可得时按差额核对或推算毛利。矛盾则报错。原有 Statement、CSV 和数据库结构保持兼容。
+按证券和 accession 对应财报，以[历史可得版本](fundamentals.md)计算单季毛利率、
+连续四季合计毛利除以合计收入、单季毛利率同比差值，均用小数。保留各季版本号。
+非正收入、缺项或过期时相关指标为空。季度毛利率上升可能来自产品组合、投入成本、
+规模或存货核算变化。仅凭此不能识别价格对边际成本的加成或成本转嫁率。
+
+2026-12-13 离线复用了 AAPL SEC 归档与三股 Tiingo 日历。FY2023 四季毛利之和
+与 10-K 年度值一致，2023-11-06 首次显示四季毛利率 44.13%。单财年不足以做同比。
+另用原有 real_data_study 核对 753 个会话、3 笔成交和 25 条公司行为，
+最大净值误差低于 1e−9 美元。该账户仅验证执行兼容性，研究指标没有驱动订单。
