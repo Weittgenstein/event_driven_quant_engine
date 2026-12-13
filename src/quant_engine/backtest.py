@@ -4,6 +4,7 @@ from dataclasses import asdict
 import logging
 from queue import Empty, Queue
 import time
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -16,13 +17,17 @@ from .portfolio import Portfolio
 from .result import BacktestResult
 from .strategies import BuyAndHoldStrategy
 
+if TYPE_CHECKING:
+    from .instruments import InstrumentRegistry
+
 logger = logging.getLogger(__name__)
 
 
 class Backtest:
     def __init__(self, config: BacktestConfig, data_handler=None,
                  execution_handler=SimulatedExecutionHandler, portfolio=Portfolio,
-                 strategy=BuyAndHoldStrategy, strat_params_dict=None):
+                 strategy=BuyAndHoldStrategy, strat_params_dict=None, *,
+                 instruments: "InstrumentRegistry | None" = None):
         self.config = config
         self.events = Queue()
         self.data_handler_cls = data_handler or (
@@ -38,10 +43,17 @@ class Backtest:
         self._update_records = []
         self._has_run = False
         self._phase = "idle"
+        self._contracts = None
+        if instruments is not None:
+            from .instruments import EquityContracts
+
+            self._contracts = EquityContracts(instruments, config)
         self._generate_trading_instances()
 
     def _generate_trading_instances(self):
         self.data_handler = self.data_handler_cls(self.events, self.config)
+        if self._contracts is not None:
+            self.data_handler.current_contracts = self._contracts.current
         self.strategy = self.strategy_cls(self.data_handler, self.events, **self.strat_params_dict)
         self.portfolio = self.portfolio_cls(self.data_handler, self.events, self.config)
         self.execution_handler = self.execution_handler_cls(
@@ -65,6 +77,9 @@ class Backtest:
             raise ValueError("strategy notification callbacks must not enqueue events")
 
     def _handle_market(self, event):
+        if self._contracts is not None:
+            observed = getattr(self.data_handler, "observed", self.config.symbol_list)
+            self.data_handler.current_contracts = self._contracts.advance(event.datetime, observed)
         if not self.data_handler.trading_enabled:
             self._phase = "warmup"
             self.strategy.calculate_signals(event)
@@ -181,6 +196,11 @@ class Backtest:
                 "account": "single-currency long-only cash; no borrow model",
             },
         }
+        if self._contracts is not None:
+            from importlib.metadata import version
+
+            metadata["instruments"] = self._contracts.records
+            metadata["library_versions"]["exchange_calendars"] = version("exchange-calendars")
         signal_columns = ["strategy_id", "symbol", "datetime", "signal_type", "strength"]
         if any("target_weight" in row for row in self._signal_records):
             signal_columns.append("target_weight")

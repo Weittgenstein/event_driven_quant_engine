@@ -1,0 +1,33 @@
+[
+  {
+    "instrument_id": "DEMO",
+    "asset_type": "equity",
+    "venue": "XNAS",
+    "calendar": "XNYS",
+    "settlement_currency": "USD",
+    "multiplier": "1",
+    "tick_size": "0.01",
+    "lot_size": 1,
+    "effective": "2024-01-02",
+    "published_at": "2023-12-28T12:00:00Z",
+    "available_at": "2023-12-29T13:00:00Z",
+    "source": "synthetic example",
+    "revision": "1"
+  },
+  {
+    "instrument_id": "IDXMAR24",
+    "asset_type": "future",
+    "venue": "XCME",
+    "calendar": "INDEX_FUT",
+    "settlement_currency": "USD",
+    "multiplier": "50",
+    "tick_size": "0.25",
+    "lot_size": 1,
+    "effective": "2024-01-02",
+    "published_at": "2023-12-28T12:00:00Z",
+    "available_at": "2023-12-29T13:00:00Z",
+    "expiry": "2024-03-15",
+    "source": "synthetic example",
+    "revision": "1"
+  }
+]

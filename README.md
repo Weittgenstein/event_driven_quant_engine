@@ -126,6 +126,7 @@ print(result.metrics["final_equity"])
 ## Documentation
 
 - [Backtesting reference](docs/backtesting.md) · [CSV format](docs/backtesting.md#csv-data-and-date-ranges) · [Dividends and splits](docs/backtesting.md#daily-dividends-and-splits)
+- [Dated instruments](docs/backtesting.md#dated-instruments) · Optional equity checks and individual futures contract lookup. Execution remains limited to USD equities.
 - [Real-data study, SEC Company Facts, FRED vintages and Treasury inputs](docs/real_data.md)
 - [PostgreSQL and snapshots](docs/datasets.md) · [Tiingo ingestion](docs/tiingo.md) · [Historical financial statements](docs/fundamentals.md)
 - [Roadmap and validation](docs/roadmap.md) · [Architecture decisions](docs/architecture.md) · [Extension guide](docs/migration.md)

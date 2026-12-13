@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 14** · **Next work: Phase 15** · [Julia research plan](#computational-economics-with-julia) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 15 in progress** · **Next work: 15B** · [Julia research plan](#computational-economics-with-julia) · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -15,13 +15,23 @@ by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5
 
 ## Next milestone
 
-### Phase 15 — Instruments, accounts and execution
+### Phase 15B — Futures sessions and settlement inputs
 
-Start with stable instrument IDs and dated contract definitions for equities and
-individual futures. Specify venue calendar, settlement currency and multiplier.
-Keep symbol-based stock configurations working. Compare orders, fills, positions,
-fees, cash and NAV against the current daily equity replay before introducing
-margin or variation settlement. See [assets and simulation](architecture.md#assets-and-simulation)
+Start with one synthetic USD futures product and two consecutive expiries.
+Map overnight trading to venue session dates and distinguish last trade,
+expiry and final settlement. Store settlement prices separately from closes
+with publication and availability times. Add dated initial and maintenance
+margin requirements. Verify holiday boundaries, missing settlements, late
+corrections and contract selection across the roll. Check a hand-computed
+long and short variation margin schedule before connecting the futures ledger.
+
+## Phase 15 — Instruments, accounts and execution (in progress)
+
+| Step | Implemented | Verification |
+| --- | --- | --- |
+| 15A | [Stable IDs and dated terms](backtesting.md#dated-instruments) for equities and individual futures, optional equity replay validation | Test publication and receipt delays, ticker changes and expiry. Compare orders, fills, positions, fees, cash and NAV exactly, then reconcile independently. |
+
+Execution remains limited to the equity cash account. See [assets and simulation](architecture.md#assets-and-simulation)
 and the remaining Phase 15 scope [below](#research-and-engineering-sequence).
 
 ## Phase 14 — Macro and microeconomics (implemented)
@@ -120,7 +130,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**Planned.** Phase 15 remains next. Start this research track alongside the
+**Planned.** Phase 15 is in progress. Start this research track alongside the
 numerical work in Phase 16. Stock replay and individual portfolio benchmarks
 can proceed independently.
 
@@ -223,6 +233,14 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-13 the Phase 15A suite passed **556 tests** with disposable PostgreSQL
+16. We paired the original and contract-aware replays on the local three-stock
+Tiingo snapshot (753 sessions in 2022–2024,
+25 corporate actions). The terms were synthetic. With 5 bp slippage, both
+buy-and-hold and targets rotating 15%, 30% and 45% weights every 21 sessions
+matched exactly across orders, fills, positions, fees, cash and NAV.
+Independent ledger reconstruction differed by at most USD `2.91e-11`.
 
 On 2026-12-13 a manual check at `6a43650` compared the Python 3.12.3 Phase 14E
 IV slope with a separate Julia 1.13.0 calculation using only its standard
@@ -360,6 +378,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   multiple testing, rolling validation and frozen holdout replay.
 - Phase 14 [economic research](economics.md) with vintage nowcasts, state-dependent
   policy responses, firm margins, investor demand and information asymmetry.
+- Phase 15A [dated instruments](backtesting.md#dated-instruments) with point-in-time
+  contract lookup and a checked daily equity replay.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

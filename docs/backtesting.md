@@ -23,6 +23,7 @@ For a minimal buy-and-hold example see the [quickstart](../README.md#quickstart)
 src/quant_engine/
   event.py          Events and order-status notifications
   config.py         Validated configuration and UTC timestamps
+  instruments.py    Versioned contract terms and daily equity validation
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
   research/         Forward labels, sample splits, diagnostics and offline reports
@@ -40,7 +41,7 @@ src/quant_engine/
   performance.py    Returns, Sharpe ratio, drawdowns
   result.py         Structured results and exports
   optimisation.py   Independent sequential parameter experiments
-  datasets/         Optional offline data preparation, separate from replay
+  datasets/         Offline storage, shared identifiers and session calendars
     __main__.py     Data CLI entry point
     config.py       PostgreSQL connection settings
     models.py       Validated DailyBar contract
@@ -92,6 +93,64 @@ output_path = result.save("outputs")
 `simulate_trading()` returns a `BacktestResult`. Each `Backtest` runs only once.
 Create a fresh instance for another experiment to isolate iterators, queues,
 positions, and strategy state.
+
+## Dated instruments
+
+Use the optional [contract history](../examples/data/instruments.json) to check
+which terms apply before each open. Install the `research` extra for exchange
+calendars. The original symbol-only API and CLI still work without this extra.
+
+```bash
+.venv/bin/python -m quant_engine --csv-dir examples/data --symbols DEMO \
+    --instruments examples/data/instruments.json --end 2024-01-12
+```
+
+This run ends at USD 100,398.70 after nine bars. The ten-bar quickstart
+includes a synthetic observation on 2024-01-15. Calendar validation rejects
+that observation because the exchange was closed.
+
+```python
+from quant_engine import Backtest, BacktestConfig
+from quant_engine.instruments import InstrumentRegistry
+
+terms = InstrumentRegistry.read("examples/data/instruments.json")
+future = terms.as_of("IDXMAR24", "2024-01-03")
+print(future.tick_value)  # 0.25 × 50 = 12.50 USD per contract
+config = BacktestConfig("examples/data", ("DEMO",), end_date="2024-01-12")
+result = Backtest(config, instruments=terms).simulate_trading()
+print(result.metadata["instruments"])
+```
+
+Each JSON array entry is one complete [Contract](../src/quant_engine/instruments.py)
+version. Python callers can pass a sequence of contracts to `InstrumentRegistry`.
+
+- Use the same stable `instrument_id` for the CSV stem, `symbol_list`, orders and
+  holdings. Keep ticker changes in [security history](../src/quant_engine/datasets/history.py).
+  IDs, venues and calendar codes follow the uppercase dataset identifier rules.
+  Each futures expiry needs its own ID. Lookup includes the expiry date and
+  makes no claim about tradable hours or final settlement.
+- Specify `asset_type` (`equity` or `future`), `venue`, `calendar`, a three-letter
+  `settlement_currency`, positive `multiplier` and `tick_size` as decimal strings
+  or integers, and a positive integer `lot_size`. Equities have unit multiplier.
+  Only futures take an `expiry`. The synthetic futures calendar is a label.
+- Supply the `effective` date, timezone-aware `published_at` and `available_at`,
+  a nonsecret `source` and a `revision`. Both timestamps must precede the
+  UTC-midnight session label. Among eligible versions effective by that day,
+  the latest effective date wins, then the latest publication. Ties fail.
+
+With the registry enabled, the daily account accepts USD equities on XNYS,
+XNAS, ARCX and XASE using the shared XNYS session dates. It checks observed
+bars against the calendar and requires the configured lot (`--lot-size`) to be
+a multiple of the contract lot. Sizing, odd-lot exits, execution prices and
+fees retain the [cash account rules](#account-and-cost-assumptions). Tick size
+describes the contract. It does not round raw bars or simulated fills.
+
+Each ID needs known terms from its first observed bar, including warmup.
+On a union timeline a later missing bar retains its prior mark and still
+checks the day's terms. Strategy callbacks can read `self.bars.current_contracts`,
+a read-only mapping by ID. The summary records each applied version with
+`first_used` and omits unused instruments and future revisions. Futures orders,
+margin, settlement and continuous series are outside this account.
 
 ## Result files
 

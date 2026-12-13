@@ -16,6 +16,7 @@ each account. A comparison creates independent accounts on matched dates.
 | Panel → features | [Factor engine](factors.md) | Keep the full session grid through rolling calculations. Apply eligibility before cross-sectional transforms. |
 | Features → research | [Labels](../src/quant_engine/research/labels.py), [ML datasets](ml.md) | Align by UTC session and symbol. Purge crossing labels and separate unlabeled prediction inputs. |
 | Forecasts → targets | [Walk-forward models](../src/quant_engine/ml/rolling.py), [allocation](allocation.md), [risk](risk.md) | Fit only on mature data. At a rebalance use the actual marked account to constrain turnover. |
+| Instruments → replay | [Dated terms](backtesting.md#dated-instruments) | Resolve terms by stable ID before matching. The equity cash account rejects futures. |
 | Targets → fills | [Backtest](../src/quant_engine/backtest.py), [execution](../src/quant_engine/execution.py) | An omitted symbol requests no action. Zero requests an exit. A close decision can fill only at a later open. |
 | Ledger → evidence | [Account checks](../src/quant_engine/comparison/audit.py), [risk attribution](../src/quant_engine/risk/study.py) | Reconcile positions, cash and P&L against source bars and transactions. Keep target and realized risk distinct. |
 
@@ -352,11 +353,18 @@ scenario and a hand-priced contract before scaling up.
 
 ### Assets and simulation
 
-- **Shared contracts.** Introduce stable instrument and venue IDs, versioned terms,
-  tick and lot sizes, multipliers, currencies, margin, expiry and settlement.
-  Preserve symbol-based equity adapters. Continuous futures series are research
-  inputs. Book trades and rolls against actual contracts. For options, distinguish
-  exercise style, assignment, adjusted deliverables and cash versus physical settlement.
+- **Shared contracts.** The [registry](../src/quant_engine/instruments.py)
+  identifies an equity across ticker changes and distinguishes individual futures
+  expiries. Each version specifies venue, calendar, currency, tick, lot and
+  multiplier. The optional replay adapter checks effective and known terms
+  before the open. Passing the registry separately from strategy configuration
+  keeps future revisions out of callbacks and run summaries. Existing symbol-only
+  runs retain their supplied timeline.
+- **Settlement and lifecycle.** Futures currently support term lookup only.
+  Add explicit trading and settlement calendars, margin requirements and dated
+  settlement prices before booking rolls against individual contracts. Continuous
+  futures series remain research inputs. For options, distinguish exercise style,
+  assignment, adjusted deliverables and cash versus physical settlement.
 - **Daily replay.** Preserve the existing open/close contract. Expand accounting
   through instrument-specific rules with regression tests for the current cash book.
   Add order revisions and partial fills with quantity, reservation and fee invariants.

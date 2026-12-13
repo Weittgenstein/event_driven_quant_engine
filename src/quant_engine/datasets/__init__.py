@@ -1,4 +1,4 @@
-"""Optional offline market-data storage; never imported by the backtest loop."""
+"""Offline market-data storage, shared identifiers and session validation."""
 
 from .config import DatabaseConfig
 from .models import DailyBar
