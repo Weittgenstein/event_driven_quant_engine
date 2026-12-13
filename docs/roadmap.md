@@ -4,7 +4,8 @@
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities in USD through Python and the CLI, with offline reports.
-Phases 15A and 15B and the LLM1 offline tools are complete. CE1 is planned.
+Phases 15A and 15B and the LLM1 offline tools are complete. LLM2 adapters
+are implemented with [partial client coverage](llm_agents.md#外部客户端). CE1 is planned.
 
 | Track | Owns |
 | --- | --- |
@@ -18,14 +19,13 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM2 — External harnesses
+### Phase 15C — Futures accounts and a two-contract roll
 
-Expose the [lab.v1 operations](llm_agents.md#本地研究工具) through thin CLI,
-MCP and skill adapters for Codex, Claude Code and Antigravity (`agy`).
-For each client verify discovery, execution, recovery, replay and denial on
-the [six-trial task](llm_agents.md#首个验收任务). Record versions and evidence
-per path. Distinguish actual client runs, adapter tests and unavailable paths.
-Check filesystem and shell isolation separately from tool permissions.
+Use [dated settlement and margin inputs](backtesting.md#settlement-and-margin-inputs)
+to reconcile a synthetic USD futures account through a roll between two expiries.
+Reconstruct fills, positions, collateral, fees, variation margin, cash and NAV
+independently. Apply corrections when available and preserve earlier statements.
+Keep continuous prices out of the ledger and retain daily equity replay parity.
 
 ## Execution sequence
 
@@ -56,7 +56,7 @@ unavailable clients explicitly and keep independent local work runnable.
 | 15A | [Stable IDs and dated terms](backtesting.md#dated-instruments) for equities and individual futures, optional equity replay validation | Test publication and receipt delays, ticker changes and expiry. Compare orders, fills, positions, fees, cash and NAV exactly, then reconcile independently. |
 | 15B | [Overnight trading and clearing calendars](backtesting.md#futures-sessions), separate last trade, expiry and final marks, dated USD settlement prices and margin requirements | Check holiday boundaries, shortened sessions, daylight saving, pre-open terms, roll selection, missing marks, delayed revisions and long and short variation margin. |
 
-Execution remains limited to the equity cash account. After LLM2, extend
+Execution remains limited to the equity cash account. Extend
 [accounts and execution](architecture.md#assets-and-simulation) in four steps.
 
 | Step | First acceptance check |
@@ -193,7 +193,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1 and LLM2 adapters implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -202,7 +202,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | Step | Inputs | Deliverable and acceptance check |
 | --- | --- | --- |
 | LLM1 · Lab tools | 13 | [Implemented](llm_agents.md#本地研究工具). Typed operations, permissions, budgets, recovery and audit. Match six synthetic trials, including two expected failures. Reject holdout access. |
-| LLM2 · External harnesses | LLM1 | Expose CLI, MCP and skills to Codex, Claude Code and Antigravity (`agy`). Test discovery, execution, replay and denial per client. Record versions and evidence for each path. |
+| LLM2 · External harnesses | LLM1 | [CLI, MCP and skills implemented](llm_agents.md#外部客户端). Discovery, execution, recovery, replay and denial verified via three SDK profiles and Codex App Server. Actual Claude Code and Antigravity clients unavailable. |
 | LLM3 · Independent runtime | LLM1 | Own the model adapter, task loop, action validation and budgets. Solve a bounded mission with a scripted model and no external harness. Verify a model-backed run separately. |
 | LLM4 · Context and memory | LLM3 | Compare retrieval and compaction with a fixed context baseline. Preserve source IDs, disconfirming evidence and task limits. Test future and cross-mission leakage. |
 | LLM5 · Durable missions | LLM3–4 | Persist events and checkpoints. Interrupt before and after a tool effect, recover the same mission and reconcile attempts without duplicating the effect. Test cancellation, expiry and client reconnection by mission ID. |
@@ -332,6 +332,19 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-14 at `8c62f1e`, **612 tests passed** with no skips, including 17 on
+disposable PostgreSQL 16.16. The [LLM2 benchmark](../examples/lab_clients.py)
+matched the original CLI experiment ID and all 12 attempts on four paths.
+Each resumed after two trials, preserved four successes and two expected failures,
+matched six replays and denied one holdout request. The three MCP SDK 2.3.0
+profiles took 3.22 s (Codex), 3.09 s (Claude Code) and 3.54 s (Antigravity).
+The installed Codex 0.177.3 App Server discovered the skill and four tools
+and completed the same task in 6.37 s. These are single local timings with
+different startup costs. No model calls were made. Neither `claude` nor `agy`
+was installed on PATH. [Separate isolation checks](llm_agents.md#外部客户端)
+confirmed that same-user file access remained possible after tool denial
+and blocked both probes under the tested bubblewrap mounts.
 
 On 2026-12-14 at `01a5cc0`, **605 tests passed** with no skips, including 17 on
 disposable PostgreSQL 16.16. The [LLM1 benchmark](../examples/lab_tools.py) matched
@@ -510,6 +523,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   with two expiries and a fixed-position variation margin check.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
+- LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,
+  one skill, restart and denial checks and separate filesystem controls.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

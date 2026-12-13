@@ -3,7 +3,8 @@
 [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM11](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
 已实现 [LLM1 的本地研究工具](#本地研究工具)。当前 Python API 和 CLI 继续独立运行。
-LLM2 提供[本地 MCP 服务](#本地-mcp-服务)。自研 Quant Agent Harness（QAH）和自主交易账户仍在规划中。
+LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
+自研 Quant Agent Harness（QAH）和自主交易账户仍在规划中。
 
 ## 本地研究工具
 
@@ -73,7 +74,7 @@ print(receipt.model_dump_json())
 LLM1 用 [Pydantic 严格模式](https://docs.pydantic.dev/latest/concepts/strict_mode/) 和
 [JSON Schema 生成](https://docs.pydantic.dev/latest/concepts/json_schema/) 共用一份类型定义，减少手写校验与
 独立模式文件之间的偏差。实测 Pydantic 2.14.4（MIT），代价是工具环境增加 Pydantic 及其二进制核心依赖。
-基础回测和原登记库无需导入该库。协议转换与外部客户端验证留给 LLM2。
+基础回测和原登记库无需导入该库。LLM2 在传输层复用同一套模式和回执。
 
 以 [Stanford CS329Z · Engineering AI Agents，2026 秋季](https://cs329z.stanford.edu/)
 为工程能力最低基准，采用其[课程项目](https://cs329z.stanford.edu/project.html)强调的早期评估、
@@ -118,15 +119,46 @@ Lab 负责校验与权限。选择低层回调可复用现有严格模式，避�
 
 ### 外部客户端
 
-| 接入对象 | 官方接口参考 | 验证重点 |
-| --- | --- | --- |
-| Codex | [MCP](https://developers.openai.com/codex/mcp/) · [非交互执行](https://developers.openai.com/codex/noninteractive/) | 发现工具、提交实验、按 ID 读取历史 |
-| Claude Code | [MCP](https://code.claude.com/docs/en/mcp) · [程序化调用](https://code.claude.com/docs/en/headless) | 相同输入产生等价的领域记录，错误能区分拒绝和可重试失败 |
-| Antigravity | [CLI](https://antigravity.google/docs/cli/reference/) · [无交互运行](https://antigravity.google/docs/cli/headless/) | 解析结构化结果，中断后查询任务和剩余工作 |
+用 `.[mcp]` 环境运行以下命令，按需将 `codex` 换成 `claude` 或 `agy`。
 
-LLM2 先让三个客户端直接执行同一离线实验，覆盖发现、执行、复现和拒绝访问。
-LLM5 再接入长期任务的提交、状态查询与恢复。按客户端、版本、入口、模型及权限记录实测结果，
-区分模拟适配、真实客户端和未验证路径。基础测试无需安装外部产品或在线凭据。
+```bash
+.venv/bin/python -m quant_engine.lab.profiles codex --root outputs/client-demo
+outputs/client-demo/codex/workspace/lab --describe
+.venv/bin/python -m examples.lab_clients
+```
+
+第一条命令在新目录中生成工作区，拒绝覆盖已有客户端目录。以打印的 `workspace`
+为客户端的工作目录，检查本地命令后按客户端的项目授权流程启用 `quant_lab`。
+配置绑定当前环境的 Python 绝对路径和同级的 `state`，移动环境后需重新生成。
+第二条命令检查 CLI 发现。配置生成时指定 `--read-only` 可同时限制两个入口。
+技能 `quant-lab` 说明[六项实验](#首个验收任务)的声明、恢复与证据要求。
+
+| 客户端与官方参考 | MCP 配置与技能目录 | 2026-12-14 本机验证 |
+| --- | --- | --- |
+| Codex [MCP](https://developers.openai.com/codex/mcp/) · [Skills](https://developers.openai.com/codex/skills/) | `.codex/config.toml`、`.agents/skills` | SDK 适配器通过。另用 Codex CLI 0.177.3 的 App Server 实测技能发现和工具调用。 |
+| Claude Code [MCP](https://code.claude.com/docs/en/mcp) · [Skills](https://code.claude.com/docs/en/skills) | `.mcp.json`、`.claude/skills` | SDK 适配器通过。未找到 `claude`，客户端未验证。 |
+| Antigravity [MCP](https://antigravity.google/docs/mcp/?tab=cli) · [Skills](https://antigravity.google/docs/skills/) | `.agents/mcp_config.json`、`.agents/skills` | SDK 适配器通过。未找到 `agy`，客户端未验证。 |
+
+第三条命令运行[适配器评分器](../examples/lab_clients.py)。它从各配置读取启动命令，
+校验技能示例，用 SDK 2.3.0 发现并调用工具，第二次登记走工作区 CLI。
+执行两项后关闭连接，重连后查询并补齐余下四项。结果保存在
+`outputs/lab-clients/<id>/summary.json`，含各次连接版本、审计、耗时和原始尝试。
+SDK 默认协商 2026-07-28。另有 2025-11-25 兼容测试。若环境禁止本地
+`socketpair` 写入，pytest 会明确跳过依赖 asyncio 唤醒的 MCP 测试。
+
+在 Linux 的可编辑安装、标准 Git 检出和可用的 bubblewrap 环境中，追加 `--with-codex`
+可运行[真实 App Server 适配检查](../examples/lab_codex.py)。它使用临时 HOME，
+隔离网络，只读挂载工作区、源码、虚拟环境及版本元数据，允许写入合成实验状态。
+使用 [App Server](https://developers.openai.com/codex/app-server/) 的临时作用域调用
+`skills/list`、`mcpServerStatus/list` 和 `mcpServer/tool/call`。八次请求全走 MCP。
+隔离挂载跨文件系统，显式允许 Git 跨挂载点查找修订号，否则实验 ID 会与基准不同。
+流程不启动模型轮次，未评估自主规划、技能触发率或真实模型成本。LLM5 再接入长期任务。
+
+另运行 `.venv/bin/python -m examples.lab_isolation` 检查文件权限。
+[对照实验](../examples/lab_isolation.py)在临时目录创建合成留出文件和工具审计库。
+按两个文件各自的读、写打开权限记录四位结果。工具拒绝越权后，同用户的 Shell 和 Python
+均为 `1111`。bubblewrap 0.9.0 仅挂载运行依赖和公开对照文件后，两者均为 `0000`，
+公开文件仍可读。此检查只覆盖这组挂载和进程。生成工作区不会为外部客户端自动添加沙箱。
 
 | 工具契约 | 最少应说明的内容 |
 | --- | --- |
