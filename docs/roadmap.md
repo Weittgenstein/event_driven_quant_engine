@@ -4,7 +4,7 @@
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities in USD through Python and the CLI, with offline reports.
-Phases 15A and 15B are complete. The two additional tracks are planned.
+Phases 15A and 15B and the LLM1 offline tools are complete. CE1 is planned.
 
 | Track | Owns |
 | --- | --- |
@@ -18,13 +18,14 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM1 — Lab tools
+### LLM2 — External harnesses
 
-Define typed, versioned operations for the [six-trial offline experiment](llm_agents.md#首个验收任务).
-Specify errors, permissions, side effects, budgets and evidence. Match the
-existing CLI when declaring the family, running two trials, resuming the
-remaining four and replaying all six. Verify four successes and two expected
-history failures. Record a denied holdout request without disclosing data.
+Expose the [lab.v1 operations](llm_agents.md#本地研究工具) through thin CLI,
+MCP and skill adapters for Codex, Claude Code and Antigravity (`agy`).
+For each client verify discovery, execution, recovery, replay and denial on
+the [six-trial task](llm_agents.md#首个验收任务). Record versions and evidence
+per path. Distinguish actual client runs, adapter tests and unavailable paths.
+Check filesystem and shell isolation separately from tool permissions.
 
 ## Execution sequence
 
@@ -55,7 +56,7 @@ unavailable clients explicitly and keep independent local work runnable.
 | 15A | [Stable IDs and dated terms](backtesting.md#dated-instruments) for equities and individual futures, optional equity replay validation | Test publication and receipt delays, ticker changes and expiry. Compare orders, fills, positions, fees, cash and NAV exactly, then reconcile independently. |
 | 15B | [Overnight trading and clearing calendars](backtesting.md#futures-sessions), separate last trade, expiry and final marks, dated USD settlement prices and margin requirements | Check holiday boundaries, shortened sessions, daylight saving, pre-open terms, roll selection, missing marks, delayed revisions and long and short variation margin. |
 
-Execution remains limited to the equity cash account. After LLM1–2, extend
+Execution remains limited to the equity cash account. After LLM2, extend
 [accounts and execution](architecture.md#assets-and-simulation) in four steps.
 
 | Step | First acceptance check |
@@ -192,15 +193,15 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**Planned.** The [engineering guide](llm_agents.md) defines the mission,
-evaluation tasks and permissions. Begin with Phase 13's synthetic experiment.
+**LLM1 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
 are independent of the self-developed Quant Agent Harness (QAH).
 
 | Step | Inputs | Deliverable and acceptance check |
 | --- | --- | --- |
-| LLM1 · Lab tools | 13 | Define typed operations, errors and side effects. Match the existing CLI on all six synthetic trials, including the two expected failures. Reject access to withheld data. |
+| LLM1 · Lab tools | 13 | [Implemented](llm_agents.md#本地研究工具). Typed operations, permissions, budgets, recovery and audit. Match six synthetic trials, including two expected failures. Reject holdout access. |
 | LLM2 · External harnesses | LLM1 | Expose CLI, MCP and skills to Codex, Claude Code and Antigravity (`agy`). Test discovery, execution, replay and denial per client. Record versions and evidence for each path. |
 | LLM3 · Independent runtime | LLM1 | Own the model adapter, task loop, action validation and budgets. Solve a bounded mission with a scripted model and no external harness. Verify a model-backed run separately. |
 | LLM4 · Context and memory | LLM3 | Compare retrieval and compaction with a fixed context baseline. Preserve source IDs, disconfirming evidence and task limits. Test future and cross-mission leakage. |
@@ -332,6 +333,17 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-14 at `01a5cc0`, **605 tests passed** with no skips, including 17 on
+disposable PostgreSQL 16.16. The [LLM1 benchmark](../examples/lab_tools.py) matched
+the CLI declaration, four successes, two insufficient-history failures and
+all six replays. The input digest and all 12 outcome hashes also matched a
+pre-change run at `8cd53de`. One unauthorized request produced a denial event
+with no result or attempt. On Python 3.12.3, NumPy 2.5.3, pandas 3.0.6,
+PyArrow 26.0.1 and Pydantic 2.14.4 the five CLI processes took 3.29 s and
+the eight tool requests took 5.31 s in one local run. Model cost was zero.
+These were synthetic subprocess checks. No external client or autonomous
+model participated.
+
 On 2026-12-13 the Phase 15B suite passed **576 tests**, including 17 on
 disposable PostgreSQL 16.16, with no skips. The [synthetic IDX check](../examples/futures_inputs.py)
 at `6a8a33c` used Python 3.12.3 and pandas 3.0.6. The front contract changed
@@ -346,7 +358,7 @@ On 2026-12-13 at `12b1d76`, the existing CLI reproduced the
 [synthetic baseline for LLM1](llm_agents.md#首个验收任务). Two calls ran
 two and four trials respectively. Replay matched all four successes and
 both insufficient-history failures. This checks the offline benchmark only.
-External clients, the tool contract and QAH remain planned.
+At that revision external clients, the tool contract and QAH were still planned.
 
 On 2026-12-13 the Phase 15A suite passed **556 tests** with disposable PostgreSQL
 16. We paired the original and contract-aware replays on the local three-stock
@@ -496,6 +508,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   contract lookup and a checked daily equity replay.
 - Phase 15B [synthetic USD futures](backtesting.md#settlement-and-margin-inputs)
   with two expiries and a fixed-position variation margin check.
+- LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
+  scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

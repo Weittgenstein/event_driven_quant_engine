@@ -7,9 +7,10 @@ It connects historical data, cross-sectional factors, walk-forward forecasts and
 optimization to an event-driven simulator. You can trace a portfolio decision back to
 the filing version, model fit and market observations available at that close.
 
-The [roadmap](docs/roadmap.md#execution-sequence) adds computational economics,
-tools for external LLM agents and an independent [Quant Agent Harness](docs/llm_agents.md)
-for long-running research and paper trading. These integrations are planned.
+The [local lab.v1 tools](docs/llm_agents.md#本地研究工具) expose a bounded synthetic
+experiment through Python and a JSON CLI. The [roadmap](docs/roadmap.md#execution-sequence)
+adds computational economics, external clients and an independent
+[Quant Agent Harness](docs/llm_agents.md) for long-running research and paper trading.
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 
 [Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
@@ -92,6 +93,7 @@ The forecast archive and reference accounts are under `references/`.
 | Did future data change a historical signal? | `examples/research_factors.py` | [Factors and audits](docs/factors.md) |
 | How do 30 market factors and 11 financial factors compare? | `examples/evaluate_factors.py --demo-statements` | [Evaluation](docs/research.md) · [Filings](docs/fundamentals.md) |
 | Can I reproduce every factor trial, including failures? | `-m quant_engine.experiments --help` | [Experiment registry](docs/experiments.md) |
+| Can a tool resume the same six trials and deny holdout access? | `examples/lab_tools.py` with `.[tools]` | [Offline benchmark](docs/llm_agents.md#首个验收任务) |
 | Does a bounded search improve on a fixed factor? | `examples/discover_factors.py` | [Rolling selection and frozen holdout](docs/experiments.md#phase-13g--冻结留出与账本核对) |
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |

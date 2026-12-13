@@ -51,6 +51,16 @@ The archive contains the split calendar but no panel observations beyond the
 validation close. Trials use the existing factor and label engines. Retries
 and replays append attempts, with the first outcome as the permanent reference.
 
+The [local lab.v1 contract](llm_agents.md#本地研究工具) exposes a synthetic subset
+of those operations. The host binds permissions and budgets to a mission.
+Both CLIs use the same declaration and registry. The tool journal records
+request events and logical actions separately. The registry fixes each
+batch's trial numbers and links attempts transactionally. After a lost
+response the same key recovers completed work, including failed trials.
+The journal can reconstruct the tool result from those attempts. Access
+controls apply at the tool boundary. External processes with filesystem
+access need separate isolation.
+
 [Factor discovery](experiments.md) compiles a restricted expression grammar into
 ordinary factors. The seeded generator has no access to market data or scores.
 Screening uses mature training labels and measures incremental rank information
@@ -84,7 +94,7 @@ research studies and daily replay must run without Julia or a native build.
 
 | Language | Responsibility | Reason for the boundary |
 | --- | --- | --- |
-| Python | Data and vintage selection, econometrics, ML, experiment orchestration, reference calculations, execution rules, ledger checks and offline reports. Planned tool adapters and mission runtime. | Keep one definition of the information set and one way to audit an account. |
+| Python | Data and vintage selection, econometrics, ML, experiment orchestration, local tools, reference calculations, execution rules, ledger checks and offline reports. Planned external adapters and mission runtime. | Keep one definition of the information set and one way to audit an account. |
 | Julia | Structural macroeconomics, household and equilibrium solvers, continuous-time stochastic control and mean field games | Reuse economic model implementations and sparse numerical methods. Compare solvers on the same economic problem. |
 | C++20 | Optional kernels for order books, matching, event scheduling and other measured bottlenecks | Require a benchmark and agreement with the reference implementation before adopting a native path. |
 

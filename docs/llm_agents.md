@@ -70,6 +70,12 @@ print(receipt.model_dump_json())
 
 ## 技术基准与复用边界
 
+2026-12-14 核对下列课程、Codex 与 [MCP 工具规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)。
+LLM1 用 [Pydantic 严格模式](https://docs.pydantic.dev/latest/concepts/strict_mode/) 和
+[JSON Schema 生成](https://docs.pydantic.dev/latest/concepts/json_schema/) 共用一份类型定义，减少手写校验与
+独立模式文件之间的偏差。实测 Pydantic 2.14.4（MIT），代价是工具环境增加 Pydantic 及其二进制核心依赖。
+基础回测和原登记库无需导入该库。协议转换与外部客户端验证留给 LLM2。
+
 以 [Stanford CS329Z · Engineering AI Agents，2026 秋季](https://cs329z.stanford.edu/)
 为工程能力最低基准，采用其[课程项目](https://cs329z.stanford.edu/project.html)强调的早期评估、
 基线比较、失败分析与可复现性。下面是 Lab 的工程选择和验收要求。
