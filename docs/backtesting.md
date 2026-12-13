@@ -24,6 +24,7 @@ src/quant_engine/
   event.py          Events and order-status notifications
   config.py         Validated configuration and UTC timestamps
   instruments.py    Versioned contract terms and daily equity validation
+  accounts/         Opt-in futures clearing, margin and multi-fill equity order ledgers
   futures.py        Individual expiries, dated settlement prices and margin requirements
   data.py           DataHandler and standard/HFT CSV adapters
   universe/         Daily research panels and membership changes
@@ -354,6 +355,53 @@ unpaid fee, floored at zero. Release on termination. In `OrderState`,
 The example buys 3, 4 and 2 shares, increases the original 10 to 12 and
 cancels 3. Total fees are USD 1.80 and final cash is 98.20.
 
+### Paired and linked orders
+
+Run `.venv/bin/python -m examples.paired_orders` to compare two non-atomic
+execution paths. Pass [OrderGroup](../src/quant_engine/accounts/groups.py)
+objects alongside ordinary orders and revisions in `replay_equities`.
+
+```python
+from quant_engine.accounts.groups import OrderGroup
+from quant_engine.event import OrderEvent
+
+long = OrderEvent("buy", "spread", "A", "2024-03-04", "MKT", 10, "BUY")
+short = OrderEvent("sell", "spread", "B", "2024-03-04", "MKT", 5, "SELL")
+pair = OrderGroup("spread", long, short, mode="pair")
+```
+
+- `pair` submits both legs on distinct symbols at the same close. Match in
+  declaration order. An earlier fill stands if the later leg fails.
+- `linked` waits for the parent to fill completely. Submit the child at that
+  day's close with a fresh risk check. The earliest possible fill is the
+  following open. The child may close the parent's symbol.
+- Use unique group and order IDs. Rejection or cancellation (including a
+  user cancellation) fails the group and cancels the outstanding peer. An
+  unsuccessful amendment leaves the group live. Any corrective trade needs
+  its own instruction. There is no rollback or implicit hedge.
+
+Statements mark cumulative executions attributable to each group at every
+close. Signed leg values give gross and net exposure. For positive target
+sizes `n,m` and filled magnitudes `x,y`, remove the matched fraction
+`min(x/n, y/m)` of each leg at its current revision. The remaining signed
+quantities can be fractional and are reported exactly. The audit checks them
+independently via `x*m - y*n`. At prices 10 and 20, fills of +10 and −2
+against targets +10 and −5 leave six unmatched A shares worth USD 60.
+A linked child that never fills leaves all ten worth USD 100. Group
+attribution excludes unrelated and later liquidation trades. Use account
+positions for current holdings. Matching the ratio does not ensure market neutrality.
+
+### Daily stock parity
+
+`.venv/bin/python -m examples.account_parity` runs the original cash book and
+replays its orders in the new ledger with full funding, zero slippage, no
+shorts and unlimited capacity. Add `--snapshot PATH` for the first five
+sessions of a checked raw snapshot. `Session.from_panel(panel, day)` requires
+fully tradable observations, cent quotes and no corporate actions. Never
+round a fractional-cent source quote silently. The example checks each fill,
+cumulative commission, positions, reservations, cash and NAV, including both
+independent audits. The original simulator retains corporate-action handling.
+
 ## Result files
 
 Each save creates a unique directory containing `equity.csv`, `positions.csv`,
@@ -460,6 +508,10 @@ The daily return is `(close * split_factor + div_cash) / prior_close - 1`.
 event in the window. Raw bars and earlier account snapshots remain unchanged.
 
 ## Account and cost assumptions
+
+These rules describe the default `Backtest` cash account. The opt-in
+[futures](#futures-account) and [margin](#equity-margin-account) replays have
+separate execution and funding policies.
 
 - Matching and valuation always use raw OHLC. The built-in moving average
   uses closes adjusted for events published so far. Provider `adj_close` remains

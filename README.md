@@ -3,6 +3,7 @@
 **Programmable quantitative research and trading infrastructure for human researchers and LLM agents.**
 
 Today, Quant Research Lab is a Python library and command-line toolkit for studying US equities.
+Separate account replays cover synthetic USD futures and equity margin.
 It connects historical data, cross-sectional factors, walk-forward forecasts and portfolio
 optimization to an event-driven simulator. You can trace a portfolio decision back to
 the filing version, model fit and market observations available at that close.
@@ -102,6 +103,10 @@ The forecast archive and reference accounts are under `references/`.
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
+| How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
+| How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |
+| How are partial fills charged and cancelled? | `python -m examples.order_replay` | [Order revisions](docs/backtesting.md#order-changes-and-partial-fills) |
+| What exposure remains after a failed leg? | `python -m examples.paired_orders` | [Paired and linked orders](docs/backtesting.md#paired-and-linked-orders) |
 | How do settlement revisions affect long and short futures positions? | `examples/futures_inputs.py` | [Synthetic USD variation margin](docs/backtesting.md#variation-margin-check) |
 | What did rebalancing cost? | `examples/compare_portfolios.py` | [Allocation](docs/allocation.md) · [Comparison](docs/comparison.md) |
 | How did positions contribute to volatility? | `examples/compare_models.py --risk` | [Risk and optimization](docs/risk.md) |
@@ -125,7 +130,7 @@ print(result.metrics["final_equity"])
 - **Prediction timing.** A signal at close *t* uses features available at that close.
   A label for horizon *h* runs from open *t+1* to open *t+1+h*. Training requires
   mature labels. Prediction candidates do not depend on future tradability.
-- **Execution.** Daily replay supports long-only USD cash accounts, whole shares,
+- **Execution.** The default replay supports long-only USD cash accounts, whole shares,
   market orders and full fills at a later open. Gaps can cause rejection. Missing
   bars can preserve a valuation but cannot produce fills.
 - **Scope.** Historical constituent changes and consensus estimates are user inputs.
@@ -137,7 +142,7 @@ print(result.metrics["final_equity"])
 ## Documentation
 
 - [Backtesting reference](docs/backtesting.md) · [CSV format](docs/backtesting.md#csv-data-and-date-ranges) · [Dividends and splits](docs/backtesting.md#daily-dividends-and-splits)
-- [Dated instruments](docs/backtesting.md#dated-instruments) · Optional equity checks and [futures sessions, settlement and margin inputs](docs/backtesting.md#futures-sessions). Execution remains limited to USD equities.
+- [Dated instruments](docs/backtesting.md#dated-instruments) · Optional equity checks and [futures sessions, settlement and margin inputs](docs/backtesting.md#futures-sessions). See the [USD futures roll](docs/backtesting.md#futures-account).
 - [Real-data study, SEC Company Facts, FRED vintages and Treasury inputs](docs/real_data.md)
 - [PostgreSQL and snapshots](docs/datasets.md) · [Tiingo ingestion](docs/tiingo.md) · [Historical financial statements](docs/fundamentals.md)
 - [Roadmap and validation](docs/roadmap.md) · [Architecture decisions](docs/architecture.md) · [Extension guide](docs/migration.md)

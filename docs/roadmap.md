@@ -1,10 +1,10 @@
 # Quant Research Lab · Roadmap
 
-**Phase 15 in progress** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 15 implemented** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities in USD through Python and the CLI, with offline reports.
-Phases 15A–15E and the LLM1 offline tools are complete. LLM2 adapters
+Phases 15A–15F and the LLM1 offline tools are complete. LLM2 adapters
 are implemented with [partial client coverage](llm_agents.md#外部客户端). CE1 is planned.
 
 | Track | Owns |
@@ -19,10 +19,12 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 15F — Paired and linked orders
+### Phase 16A — Stochastic analysis and European pricing
 
-Replay a failed leg, reconcile actual residual exposure and preserve daily
-stock parity.
+Start the [shared numerical tools](#shared-stochastic-analysis-for-phases-16-and-17).
+Reproduce seeded Brownian increments and check covariance. Verify analytic P
+moments and the discounted Q martingale for geometric Brownian motion, then
+compare Monte Carlo and finite-difference European prices with Black–Scholes.
 
 ## Execution sequence
 
@@ -46,7 +48,7 @@ Ranges include all intermediate steps. For Phase 19, document the benchmark
 decision even if no native kernel is justified. For external integrations, record
 unavailable clients explicitly and keep independent local work runnable.
 
-## Phase 15 — Instruments, accounts and execution (in progress)
+## Phase 15 — Instruments, accounts and execution (implemented)
 
 | Step | Implemented | Verification |
 | --- | --- | --- |
@@ -55,6 +57,7 @@ unavailable clients explicitly and keep independent local work runnable.
 | 15C | [USD futures account](backtesting.md#futures-account) with dated fills, corrections and collateral | Reconcile a two-expiry roll against integer cents, including fees, cash, margin and NAV. |
 | 15D | [Equity margin account](backtesting.md#equity-margin-account) with cash and stock loans | Reconstruct weekend accrual, deficits, loan recalls and forced exits through missing opens. |
 | 15E | [Revisions and partial fills](backtesting.md#order-changes-and-partial-fills) with cancellation | Verify cumulative shares, fees and reservations through fragmented fills, rejected changes and gaps. |
+| 15F | [Paired and linked orders](backtesting.md#paired-and-linked-orders) with failure propagation | Audit residual exposure without rolling back fills and compare daily stock ledgers. |
 
 ## Phase 14 — Macro and microeconomics (implemented)
 
@@ -355,7 +358,7 @@ kept the March position through final settlement. Long two and short three
 matched the hand totals of USD +175.00 and −262.50 exactly. An independent
 integer-cent calculation matched all 1,000 seeded cases (seed 151502).
 This verifies synthetic inputs and arithmetic only. Real venue schedules,
-futures fills, collateral and ledger reconciliation remain unverified.
+futures fills, collateral and ledger reconciliation were outside that input check.
 
 On 2026-12-13 at `12b1d76`, the existing CLI reproduced the
 [synthetic baseline for LLM1](llm_agents.md#首个验收任务). Two calls ran
@@ -511,6 +514,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   contract lookup and a checked daily equity replay.
 - Phase 15B [synthetic USD futures](backtesting.md#settlement-and-margin-inputs)
   with two expiries and a fixed-position variation margin check.
+- Phase 15C–15F [account replays](backtesting.md#futures-account) with dated futures clearing,
+  equity financing and liquidation, order revisions, partial fills and linked orders.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

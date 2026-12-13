@@ -11,6 +11,7 @@ import pandas as pd
 from ..datasets.models import identifier, price, session_date
 from ..event import OrderEvent
 from .common import CENT, ZERO, Execution, dollars, validate_order
+from .groups import Exposure, OrderGroup, exposure
 
 
 def _label(day):
@@ -39,6 +40,15 @@ class Session:
             if not limits.keys() <= self.closes.keys() or any(type(n) is not int or n < 0 for n in limits.values()):
                 raise ValueError(f"Invalid {key}")
             object.__setattr__(self, key, MappingProxyType(limits))
+
+    @classmethod
+    def from_panel(cls, panel, day, **limits):
+        """Bridge fully tradable, action-free observations without rounding source quotes."""
+        data = panel.cross_section(day)
+        if not data.tradable.all() or data.div_cash.ne(0).any() or data.split_factor.ne(1).any():
+            raise ValueError("Require tradable raw quotes without corporate actions")
+        return cls(pd.Timestamp(day).date(), data.open.map(str).to_dict(), data.close.map(str).to_dict(),
+                   **limits)
 
     def executable(self, symbol, quantity):
         if symbol not in self.opens:
@@ -127,7 +137,7 @@ class OrderState:
 
     @property
     def leaves(self):
-        return 0 if self.status in {"FILLED", "CANCELLED", "REJECTED"} else self.remaining
+        return 0 if self.status in {"FILLED", "CANCELLED", "REJECTED", "WAITING"} else self.remaining
 
 
 @dataclass(frozen=True)
@@ -144,6 +154,7 @@ class EquityStatement:
     available: Decimal
     liquidating: bool
     working: tuple[OrderState, ...]
+    groups: tuple[Exposure, ...]
 
 
 def _balance(cash, positions, marks, policy):
@@ -172,6 +183,9 @@ class _Account:
         self.cash = capital
         self.positions = {}
         self.pending = {}
+        self.groups = []
+        self.peers = {}
+        self.legs = {}
         self.previous = None
 
     def _update(self, state):
@@ -181,6 +195,34 @@ class _Account:
         else:
             self.pending.pop(key, None)
         self.updates.append(state)
+        if key in self.peers:
+            self.legs[key] = state
+            if state.status in {"CANCELLED", "REJECTED"}:
+                peer = self.legs[self.peers[key]]
+                if peer.leaves or peer.status == "WAITING":
+                    self._cancel(peer, f"leg failed: {key}")
+
+    def _group(self, group, session, liquidating):
+        self.groups.append(group)
+        for leg, peer in ((group.first, group.second), (group.second, group.first)):
+            if leg.symbol not in session.closes:
+                raise ValueError("Group leg outside session universe")
+            self.peers[leg.order_id] = peer.order_id
+            self.legs[leg.order_id] = OrderState(leg, "WAITING")
+        self._submit(group.first, session, liquidating)
+        if group.mode == "pair" and self.legs[group.second.order_id].status == "WAITING":
+            self._submit(group.second, session, liquidating)
+
+    def _activate(self, session, liquidating):
+        # A child can only be submitted at the close after the parent finishes.
+        for group in self.groups:
+            if (group.mode == "linked" and self.legs[group.first.order_id].status == "FILLED"
+                    and self.legs[group.second.order_id].status == "WAITING"):
+                self._submit(replace(group.second, datetime=_label(session.day)), session, liquidating)
+
+    def _exposures(self, session):
+        return tuple(exposure(group, self.legs[group.first.order_id], self.legs[group.second.order_id],
+                              session.closes) for group in self.groups)
 
     def _reserved(self, exclude=None):
         return sum((v.reserved for k, v in self.pending.items() if k != exclude), ZERO)
@@ -220,6 +262,10 @@ class _Account:
 
     def _change(self, command, session):
         state = self.pending.get(command.order_id)
+        if state is None and isinstance(command, Cancel):
+            waiting = self.legs.get(command.order_id)
+            if waiting and waiting.status == "WAITING":
+                state = waiting
         if state is None or command.revision != state.revision:
             raise ValueError("Unknown, terminal or stale order revision")
         if isinstance(command, Cancel):
@@ -285,7 +331,10 @@ class _Account:
                 self._fill(state, session, marks, size)
 
     def _refresh(self, session, liquidating):
-        for state in list(self.pending.values()):
+        for key in tuple(self.pending):
+            state = self.pending.get(key)
+            if state is None:
+                continue  # Peer cancellation already released this order.
             reserve, reason = self._risk(state, session.closes, session.short_limits)
             if liquidating or reason:
                 self._cancel(state, "liquidation" if liquidating else reason)
@@ -307,8 +356,11 @@ class _Account:
         liquidating = bool(balance.deficit or recalled or
                            (self.previous and self.previous.liquidating and any(self.positions.values())))
         self._refresh(session, liquidating)
+        self._activate(session, liquidating)
         for command in commands:
-            if isinstance(command, (Cancel, Amend)):
+            if isinstance(command, OrderGroup):
+                self._group(command, session, liquidating)
+            elif isinstance(command, (Cancel, Amend)):
                 self._change(command, session)
             else:
                 self._submit(command, session, liquidating)
@@ -317,7 +369,8 @@ class _Account:
             session.day, tuple(self.updates), tuple(self.fills), interest, borrow,
             sum((f.fee for f in self.fills), ZERO),
             tuple(sorted((s, q) for s, q in self.positions.items() if q)), balance, reserved,
-            balance.nav - balance.initial - reserved, liquidating, tuple(self.pending.values()))
+            balance.nav - balance.initial - reserved, liquidating, tuple(self.pending.values()),
+            self._exposures(session))
         return self.previous
 
 
@@ -331,7 +384,7 @@ def _schedule(sessions, orders):
         previous = session
     if not timeline:
         raise ValueError("Expected at least one session")
-    seen = set()
+    seen, groups = set(), set()
     for order in orders:
         if isinstance(order, (Cancel, Amend)):
             label = _label(order.day)
@@ -339,13 +392,21 @@ def _schedule(sessions, orders):
                 raise ValueError("Change outside supplied sessions")
             timeline[label][1].append(order)
             continue
-        validate_order(order)
-        if order.datetime not in timeline:
-            raise ValueError("Use a supplied close label")
-        if order.order_id in seen or order.order_id.startswith("forced-"):
-            raise ValueError("Duplicate or reserved order ID")
-        seen.add(order.order_id)
-        timeline[order.datetime][1].append(order)
+        if isinstance(order, OrderGroup):
+            if order.group_id in groups:
+                raise ValueError("Duplicate group ID")
+            groups.add(order.group_id)
+            legs = order.first, order.second
+        else:
+            legs = (order,)
+        for leg in legs:
+            validate_order(leg)
+            if leg.datetime not in timeline:
+                raise ValueError("Use a supplied close label")
+            if leg.order_id in seen or leg.order_id.startswith("forced-"):
+                raise ValueError("Duplicate or reserved order ID")
+            seen.add(leg.order_id)
+        timeline[legs[0].datetime][1].append(order)
     return timeline.values()
 
 

@@ -445,13 +445,18 @@ scenario and a hand-priced contract before scaling up.
   include later information. Preserve all dated versions for pre-open selection.
   Resolve the final mark against the last tradable terms, even after expiry.
   The fixed-position variation check freezes each price at its own cutoff.
-  Phase 15C must reconcile actual fills, margin, fees and corrections on
-  individual contracts. Continuous futures series remain research inputs.
+  The [futures account](backtesting.md#futures-account) banks corrections
+  when observed and reconciles each dated fill against the latest endpoint. Continuous futures series remain research inputs.
   For options, distinguish exercise style, assignment, adjusted deliverables
   and cash versus physical settlement.
-- **Daily replay.** Preserve the existing open/close contract. Expand accounting
-  through instrument-specific rules with regression tests for the current cash book.
-  Add order revisions and partial fills with quantity, reservation and fee invariants.
+- **Daily replay.** Retain the existing cash book and full-fill callbacks for
+  strategy compatibility. The opt-in [accounts](../src/quant_engine/accounts)
+  consume the same close-time `OrderEvent`. Their decimal execution records
+  retain each fill sequence and fee. The equity margin ledger owns stock
+  loans, forced exits, working orders and [group exposure](backtesting.md#paired-and-linked-orders).
+  These finite input replays accept explicit opening capacity. Market simulation
+  will model how that capacity arises. The two account types have separate
+  funding and reconciliation rules. They do not cross-margin positions.
 - **Separate microstructure simulator.** Start with recorded trades and best quotes,
   then price-level depth (MBP) and order-level messages (MBO). Record exchange time,
   receive time, sequence, order arrival, execution and response. Keep exchange state

@@ -6,6 +6,7 @@ from math import ceil
 
 from .common import ZERO, check, dollars
 from .equity import Policy, _schedule, replay_equities
+from .groups import OrderGroup
 
 
 def _interest(principal, rate, days):
@@ -22,6 +23,7 @@ def reconcile_equities(statements, sessions, orders, *, capital, policy=Policy()
         for row, ref in zip(statements, expected, strict=True):
             check(row.updates == ref.updates and row.fills == ref.fills and
                   row.working == ref.working, "order replay")
+            check(row.groups == ref.groups, "group replay")
         _rebuild(statements, sessions, orders, dollars(capital), policy)
     return True
 
@@ -29,9 +31,10 @@ def reconcile_equities(statements, sessions, orders, *, capital, policy=Policy()
 def _rebuild(statements, sessions, orders, capital, policy):
     cash = Fraction(capital)
     holdings, quantities, counts, paid = {}, {}, {}, {}
+    groups = []
     previous = None
     forced = False
-    for row, (session, _) in zip(statements, _schedule(sessions, orders), strict=True):
+    for row, (session, commands) in zip(statements, _schedule(sessions, orders), strict=True):
         check(row.day == session.day, "session")
         interest = borrow = Fraction(0)
         if previous:
@@ -100,4 +103,22 @@ def _rebuild(statements, sessions, orders, capital, policy):
             check(state.reserved == need, "order reservation")
             reserved += need
         check(row.reserved == reserved, "reservation")
+        groups.extend(c for c in commands if isinstance(c, OrderGroup))
+        for group, report in zip(groups, row.groups, strict=True):
+            _check_group(group, report, quantities, session.closes)
         previous = session
+
+
+def _check_group(group, report, quantities, marks):
+    """Recover unmatched shares via the signed cross product of fills and target sizes."""
+    a, b = group.first, group.second
+    n, m = report.targets
+    x, y = quantities.get(a.order_id, 0), quantities.get(b.order_id, 0)
+    sa, sb = (1 if leg.direction == "BUY" else -1 for leg in (a, b))
+    va, vb = marks[a.symbol], marks[b.symbol]
+    spread = x * m - y * n
+    u, v = Fraction(max(spread, 0), m) * sa, Fraction(max(-spread, 0), n) * sb
+    check(report.signed == (x * sa, y * sb) and report.unmatched == (u, v), "unmatched shares")
+    check(report.marked == (x * sa * va, y * sb * vb)
+          and report.gross == x * va + y * vb and report.net == x * sa * va + y * sb * vb
+          and report.residual_gross == abs(u) * Fraction(va) + abs(v) * Fraction(vb), "group exposure")
