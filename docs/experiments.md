@@ -167,3 +167,26 @@ key = db.declare(panel, trials, search=search, hypothesis="短期量价排序",
 优先保留预设基准。按共同可用日期上的日截面 Spearman 相关均值，排除与基准过近或重叠
 不足的因子。其余按训练段平均偏秩相关的绝对值降序复用 Phase 6 贪心筛选，平局按声明
 顺序处理。decisions 保存每个候选的统计量、剔除原因和参照因子，kept 按优先级返回结果。
+
+## Phase 13E · 整组多重检验
+
+```python
+from quant_engine.experiments.multiplicity import block_tests, noise_study
+
+tests = block_tests(result.daily, block_size=10)  # result 为上一步的 Screen
+false_counts = noise_study(trials=500, seed=42)
+print(false_counts.gt(0).mean())  # 每次模拟至少一次误拒的频率
+```
+
+对所有预先声明的候选同步翻转连续时间块的符号，空日期不压缩。各列统计量为块和的总和
+绝对值除以块和向量的二范数。每次抽样对所有列使用同一组符号，保留块内时间相关和同日
+候选间的相关。p_value 用单列，p_max 用当次全组最大统计量。均按
+[加一规则](https://arxiv.org/abs/1603.05766)统计包含平局的双侧尾部频率。
+p_holm 对单列 p 值按全体假设数做 Holm 逐步校正。历史不足、仅有一个有效块或零范数的列
+保留在分母中，p 取 1。不要只传入筛选后幸存的列。
+
+检验依赖零假设下各时间块可以独立翻转符号的假设。联合最大值检验考察全局零假设。
+真实数据的重叠标签可能跨块，增加块长不能保证独立性，应检查不同块长下的敏感性。
+noise_study 在已知零假设下模拟含块内持续性和共同冲击的统计量，默认每组 12 列、
+20 块、每块 5 日、999 次抽样、显著性水平 5%。种子 42 的 500 组中，原始检验、
+Holm、最大值校正各有 159、21、26 组至少一次误拒。该校准只覆盖上述噪声设计。
