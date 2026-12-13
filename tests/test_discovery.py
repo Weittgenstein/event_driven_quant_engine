@@ -90,3 +90,94 @@ def test_no_survivor_retains_baseline_and_protocol_is_required(setup):
     for options in (dict(minimum=2), dict(block_size=1), dict(max_features=0), dict(ridge=-1)):
         with pytest.raises(ValueError):
             replace(plan, **options)
+
+
+def test_frozen_selection_replays_without_searching_again(setup, tmp_path, monkeypatch):
+    import json
+
+    from quant_engine.experiments.holdout import freeze, open_holdout
+    from quant_engine.ml.archive import load_forecast
+
+    panel, db, plan, search, args = setup
+    key = plan.declare(db, panel, search, **args)
+    with pytest.raises(ValueError, match="Freeze validation"):
+        open_holdout(db, key, panel, tmp_path)
+    with monkeypatch.context() as m:
+        original = MarketPanel.history
+
+        def guard(self, field, *, as_of):
+            assert as_of <= args["validation_end"]
+            return original(self, field, as_of=as_of)
+
+        m.setattr(MarketPanel, "history", guard)
+        folder = freeze(db, key)
+    frozen = json.loads((folder / "summary.json").read_text())
+    assert len(db.history(key)) == 2 * (search.budget + 1)
+    assert frozen["audit"]["status"] == "PASS"
+    assert len(frozen["models"]["augmented"]) > 1
+    assert frozen["winner"] == pd.read_csv(folder / "validation.csv", index_col=0).mse.idxmin()
+    monkeypatch.setattr(DiscoveryPlan, "select", lambda *a: pytest.fail("unexpected reselection"))
+    assert freeze(db, key) == folder
+    report = open_holdout(db, key, panel, tmp_path)
+    summary = json.loads((report / "summary.json").read_text())
+    assert summary["winner"] == frozen["winner"]
+    assert summary["experiment_id"] == key
+    for label in ("baseline", "augmented"):
+        account = report / label
+        assert pd.read_csv(account / "audit.csv").equity_error.abs().max() < 1e-8
+        run = load_forecast(account / "forecast", trusted=True)
+        assert run.features.names == tuple(frozen["models"][label])
+        assert run.sessions.equals(panel.sessions[96:])
+        assert (run.folds.maturity <= run.folds.cutoff).all()
+        assert (run.folds.cutoff < run.folds["first"]).all()
+        assert run.predictions.index.get_level_values("datetime").max() == panel.sessions[-1]
+        orders = pd.read_csv(account / "orders.csv", index_col="order_id")
+        fills = pd.read_csv(account / "fills.csv", index_col="order_id")
+        assert not fills.empty and (orders.loc[fills.index, "datetime"] < fills.timeindex).all()
+    assert pd.read_csv(report / "paired.csv").actual.tail(len(panel.symbols)).isna().all()
+
+
+def test_holdout_rejects_changed_source_and_tampering(setup, tmp_path):
+    from quant_engine.experiments.holdout import freeze, open_holdout
+
+    panel, db, plan, search, args = setup
+    key = plan.declare(db, panel, search, **args)
+    folder = freeze(db, key)
+    panel.metadata["min_history"] += 1
+    with pytest.raises(ValueError, match="source differs"):
+        open_holdout(db, key, panel, tmp_path)
+    panel.metadata["min_history"] -= 1
+    (folder / "summary.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="checksum"):
+        open_holdout(db, key, panel, tmp_path)
+    assert not (db.root / "holdouts").exists()
+
+
+def test_snapshot_second_resolution_matches_microsecond_archive(setup, tmp_path):
+    from quant_engine.experiments.holdout import _bind_panel
+
+    panel, db, plan, search, args = setup
+    source = MarketPanel.from_csv(tmp_path, panel.symbols, sessions=panel.sessions.as_unit("s"))
+    key = plan.declare(db, source, search, **args)
+    spec, archived = db.inputs(key)
+    assert archived.panel.sessions.unit == "us"
+    _bind_panel(source, spec, archived.panel, (plan.baseline, *search.propose()))
+    source._fields["tradable"].iloc[10, 0] = False
+    with pytest.raises(ValueError, match="prefix changed"):
+        _bind_panel(source, spec, archived.panel, (plan.baseline,))
+
+
+def test_discovery_cli_default_stops_before_holdout(tmp_path):
+    import json
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    command = [sys.executable, "examples/discover_factors.py", "--output-dir", str(tmp_path),
+               "--budget", "2", "--refit-every", "60"]
+    output = subprocess.run(command, check=True, text=True, capture_output=True)
+    path = Path(output.stdout.strip())
+    assert path.name == "summary.json"
+    assert json.loads(path.read_text())["declaration"]["source_kind"] == "synthetic"
+    assert (path.parent / "tests.csv").exists()
+    assert not (tmp_path / "holdouts").exists()

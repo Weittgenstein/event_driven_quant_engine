@@ -216,3 +216,34 @@ t−1−embargo，信号不得晚于该截止日之前 h+1 个会话。较早的
 和仅拟合训练段的标准化器。预测时不检查未来成交条件。按共同有效标签比较逐股合并 MSE
 和等权日均 Rank IC，MSE 低者获选，平局保留基准。最后在验证截止日按同一规则重选一次，
 形成待冻结的特征列表。单因子 run 的成败不会按验证表现预先删掉候选。
+
+## Phase 13G · 冻结、留出与账本核对
+
+```bash
+# 合成行情，默认只完成验证和冻结
+.venv/bin/python examples/discover_factors.py
+# 相同声明复用已冻结结果，显式打开测试段
+.venv/bin/python examples/discover_factors.py --open-holdout
+# 本地行情快照示例。小样本降低最低配对数仅用于检查流程
+.venv/bin/python examples/discover_factors.py --snapshot "$SNAPSHOT" --minimum 3 --open-holdout
+```
+
+默认目录为 outputs/discovery。合成样本为 12 股、300 个工作日，按 60% 和 80% 切分。
+默认使用 12 个候选和 REV_5 基准，预测 5 期，隔离 2 日，每 20 日重新拟合。
+脚本沿用登记库，先运行并重放全组单因子试验，检查已知失败也可复现，再执行滚动验证。
+源文件在加载时会做整份校验，验证代码只接触截至验证末日的归档数据和完整日历。
+
+- `selections/<实验 ID>/` 保存声明、前缀审计、试验状态、初次筛选与全组校正、
+  逐折选择、验证预测、最终筛选、两个固定模型的特征及验证胜者。manifest.json 校验
+  所有 CSV 和 summary.json，已有结果不覆盖。内容摘要用于检测损坏，不能替代访问控制。
+- `--open-holdout` 在冻结后重新核对来源、历史字段、日历和定义。只滚动重估模型系数
+  与标准化参数，禁止再筛因子。两个账户各用自身可用的完整特征行，使用相同交易日历、
+  周频 Top-2、5% 现金预留、5 bps 滑点和默认佣金。收盘形成目标，后续开盘执行。
+  账户按各自预测交易。事后只用两者都有预测的样本比较误差，未到期的尾部仍保留预测。
+- `holdouts/<运行 ID>/` 的 accounts.csv 和 metrics.csv 分别记录交易结果与预测指标。
+  各账户目录包含预测归档、逐日目标、订单、成交、持仓、现金和 audit.csv。
+  对账失败会中止发布。留出期结果不改变已选模型。重复查看同一期数据不产生新的独立检验。
+
+Python 中先调用 `from quant_engine.experiments.holdout import freeze, open_holdout`，
+再用 `freeze(db, key)` 和 `open_holdout(db, key, panel, directory)`。directory 要指向与
+面板同源的 CSV，使用历史成分时传入相同的 changes。该流程默认不调用外部行情服务。

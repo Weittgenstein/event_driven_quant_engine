@@ -6,7 +6,7 @@ from hashlib import sha256
 import pandas as pd
 
 from ..factors import audit_factors, builtin
-from ..research import forward_returns
+from ..research import chronological_split, forward_returns
 from .dataset import build_dataset
 from .features import FeatureSpec
 from .models import FittedModel, evaluate, fit_model, select_model
@@ -47,7 +47,6 @@ def walk_forward(engine, features, candidates, *, train_end, validation_end, hor
         raise ValueError("Expected a positive refit interval")
     if window is not None and (type(window) is not int or window < 1):
         raise ValueError("Expected a positive training window")
-    panel = engine.panel
     custom = [n for n in features.names
               if getattr(engine.registry.get(n).formula, "__module__", None) != builtin.__name__]
     if custom and audit_factors(engine, custom)["status"] != "PASS":
@@ -56,9 +55,24 @@ def walk_forward(engine, features, candidates, *, train_end, validation_end, hor
                          horizons=[horizon], embargo=embargo)
     selection = select_model(data, candidates, horizon=horizon, minimum=minimum,
                              min_samples=min_samples)
+    return refit_frozen(engine, features, selection.model.spec, train_end=train_end,
+                        validation_end=validation_end, known_through=selection.known_through,
+                        validation=selection.validation, horizon=horizon, refit_every=refit_every,
+                        window=window, embargo=embargo, min_samples=min_samples, minimum=minimum)
+
+
+def refit_frozen(engine, features, spec, *, train_end, validation_end, known_through,
+                 validation, horizon, refit_every, embargo, window=None, min_samples=2, minimum=5):
+    """Refit one already selected specification without re-running validation."""
+    panel = engine.panel
     days = panel.sessions
-    first = days.get_loc(data.split[data.split == "test"].index[0])
-    spec = selection.model.spec
+    split = chronological_split(days, train_end=train_end, validation_end=validation_end,
+                                horizon=horizon, embargo=embargo)
+    first = days.get_loc(split.index[split.eq("test")][0])
+    if (days[first - embargo - 1] != known_through or type(refit_every) is not int
+            or refit_every < 1 or type(min_samples) is not int or min_samples < 1
+            or (window is not None and (type(window) is not int or window < 1))):
+        raise ValueError("Invalid frozen forecast calendar")
     predictions, folds, models = [], [], []
     for start in range(first, len(days), refit_every):
         fold = len(models)
@@ -77,7 +91,7 @@ def walk_forward(engine, features, candidates, *, train_end, validation_end, hor
         models.append(model)
         signal = x.index.get_level_values("datetime")
         folds.append(dict(fold=fold, train_start=signal.min(), train_end=signal.max(),
-                          maturity=data.maturity.at[signal.max(), horizon], cutoff=cutoff,
+                          maturity=days[days.get_loc(signal.max()) + horizon + 1], cutoff=cutoff,
                           samples=len(x), first=block[0], last=block[-1]))
         for day in block:
             today = features.predict_input(engine, as_of=day)
@@ -85,8 +99,8 @@ def walk_forward(engine, features, candidates, *, train_end, validation_end, hor
     settings = dict(train_end=str(train_end), validation_end=str(validation_end),
                     selected=asdict(spec), horizon=horizon, refit_every=refit_every,
                     embargo=embargo, window=window, min_samples=min_samples, minimum=minimum,
-                    known_through=selection.known_through.isoformat(),
+                    known_through=known_through.isoformat(),
                     factors=[engine.registry.get(n).metadata() for n in features.names],
                     panel=panel_signature(panel))
     return Forecast(features, models, pd.DataFrame(folds).set_index("fold"),
-                    pd.concat(predictions), days[first:], selection.validation, settings)
+                    pd.concat(predictions), days[first:], validation, settings)
