@@ -446,7 +446,8 @@ scenario and a hand-priced contract before scaling up.
   Resolve the final mark against the last tradable terms, even after expiry.
   The fixed-position variation check freezes each price at its own cutoff.
   The [futures account](backtesting.md#futures-account) banks corrections
-  when observed and reconciles each dated fill against the latest endpoint. Continuous futures series remain research inputs.
+  when observed and reconciles each dated fill against the latest endpoint.
+  Continuous futures series remain research inputs.
   For options, distinguish exercise style, assignment, adjusted deliverables
   and cash versus physical settlement.
 - **Daily replay.** Retain the existing cash book and full-fill callbacks for

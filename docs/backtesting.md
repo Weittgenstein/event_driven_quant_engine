@@ -286,7 +286,10 @@ on the first statement that sees it. Use the revised endpoint for the next
 variation. Revisions to an already superseded endpoint net to zero across
 adjacent flows. Final marks remain correctable after expiry. Earlier statements
 stay frozen. Pass the statements and original inputs to `reconcile_futures` to
-revalue all historical fills independently in integer cents.
+revalue all historical fills independently in integer cents. The audit
+rechecks opening funds before applying gains. Carrying inventory through a
+multiplier change fails. After flattening, a new position uses the next
+effective terms while old fills retain their original multipliers.
 
 Buying two March contracts at 100, rolling at 102 into June at 112 and closing
 at 112.25 earns USD 225 gross. Eight contract sides cost USD 16. Starting at
@@ -397,7 +400,8 @@ positions for current holdings. Matching the ratio does not ensure market neutra
 replays its orders in the new ledger with full funding, zero slippage, no
 shorts and unlimited capacity. Add `--snapshot PATH` for the first five
 sessions of a checked raw snapshot. `Session.from_panel(panel, day)` requires
-fully tradable observations, cent quotes and no corporate actions. Never
+fully tradable observations, cent quotes and no corporate actions. Resolve
+the panel day at UTC midnight even when passed a different zone's timestamp. Never
 round a fractional-cent source quote silently. The example checks each fill,
 cumulative commission, positions, reservations, cash and NAV, including both
 independent audits. The original simulator retains corporate-action handling.

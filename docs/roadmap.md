@@ -3,7 +3,7 @@
 **Phase 15 implemented** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
-daily US equities in USD through Python and the CLI, with offline reports.
+daily US equities and synthetic USD futures through Python and the CLI, with offline reports.
 Phases 15A–15F and the LLM1 offline tools are complete. LLM2 adapters
 are implemented with [partial client coverage](llm_agents.md#外部客户端). CE1 is planned.
 
@@ -137,7 +137,7 @@ The table defines scope. Use the [execution sequence](#execution-sequence)
 for the order across tracks. Phase 13 owns factor discovery, Phase 15 owns
 account mechanics and Phase 22 owns paper brokerage.
 
-| Phase | Planned scope | First verifiable result |
+| Phase | Scope | First verifiable result |
 | --- | --- | --- |
 | 15 · Instruments, accounts and execution | Stable instrument IDs, venue calendars, currencies, multipliers, margin, borrowing, liquidation, pairs, linked orders and partial fills | Keep stock replay unchanged. Reconcile a futures roll, variation margin and an order with multiple fills and a cancellation. |
 | 16 · Q pricing and derivatives | Shared stochastic analysis, curves, futures, options, calibration, implied volatility surfaces, Greeks, exercise, assignment and settlement | Verify parity, bounds, analytic benchmarks, repricing errors and a complete option lifecycle. |
@@ -325,6 +325,25 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-14 at `0b80c4c`, **700 tests passed** with no skips, including
+17 on disposable PostgreSQL 16.16. Phase 15C–15F added 88 tests. The runs
+used Python 3.12.3, pandas 3.0.6 and NumPy 2.5.3.
+
+- The [synthetic futures roll](../examples/futures_account.py) ended at
+  USD 15,209 after USD 16 in fees. Integer-cent reconciliation was exact.
+- [Equity financing](../examples/margin_account.py) produced a USD 874.70
+  maintenance deficit. After delayed liquidation, NAV was USD 3,150.95.
+  The [order change](../examples/order_replay.py) filled 3, 4 and 2 shares
+  before cancellation, charging USD 1.80 in total. The [failed second
+  leg](../examples/paired_orders.py) left USD 60 of unmatched exposure in
+  concurrent mode and USD 100 in linked mode. These are synthetic rules.
+- [Cash parity](../examples/account_parity.py) was exact on the synthetic
+  round trip. On the local three-stock snapshot, 2022-01-03 through
+  2022-01-07, six fills and daily positions matched. The maximum absolute
+  monetary difference was USD 7.28e-12. This offline check used cent
+  prices and no corporate actions. It does not validate broker rules or
+  real futures execution.
 
 On 2026-12-14 at `8c62f1e`, **612 tests passed** with no skips, including 17 on
 disposable PostgreSQL 16.16. The [LLM2 benchmark](../examples/lab_clients.py)
