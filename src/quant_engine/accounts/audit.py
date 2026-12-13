@@ -20,14 +20,15 @@ def reconcile_equities(statements, sessions, orders, *, capital, policy=Policy()
         sessions, orders, statements = tuple(sessions), tuple(orders), tuple(statements)
         expected = replay_equities(sessions, orders, capital=capital, policy=policy)
         for row, ref in zip(statements, expected, strict=True):
-            check(row.updates == ref.updates and row.fills == ref.fills, "order replay")
+            check(row.updates == ref.updates and row.fills == ref.fills and
+                  row.working == ref.working, "order replay")
         _rebuild(statements, sessions, orders, dollars(capital), policy)
     return True
 
 
 def _rebuild(statements, sessions, orders, capital, policy):
     cash = Fraction(capital)
-    holdings = {}
+    holdings, quantities, counts, paid = {}, {}, {}, {}
     previous = None
     forced = False
     for row, (session, _) in zip(statements, _schedule(sessions, orders), strict=True):
@@ -42,17 +43,29 @@ def _rebuild(statements, sessions, orders, capital, policy):
         cash -= interest + borrow
 
         if forced:
-            required = {s: -q for s, q in holdings.items() if q and s in session.opens}
+            required = {}
+            for s, q in holdings.items():
+                size = min(abs(q), session.capacity.get(s, abs(q)))
+                if size and s in session.opens:
+                    required[s] = -size if q > 0 else size
             check(len(row.fills) == len(required) and
                   {f.order.symbol: f.signed for f in row.fills} == required, "forced quantities")
         fees = ZERO
+        volume = {}
         for fill in row.fills:
             order = fill.order
             s = order.symbol
             check(order.order_id.startswith("forced-") == forced, "forced order")
             check(fill.day == session.day and order.datetime.date() < fill.day and
                   fill.price == session.opens[s], "open")
-            check(fill.fee == max(policy.minimum, policy.per_share * fill.quantity), "commission")
+            key = order.order_id
+            volume[s] = volume.get(s, 0) + fill.quantity
+            counts[key] = counts.get(key, 0) + 1
+            quantities[key] = quantities.get(key, 0) + fill.quantity
+            paid[key] = paid.get(key, ZERO) + fill.fee
+            check(0 < fill.quantity and volume[s] <= session.capacity.get(s, volume[s]), "capacity")
+            check(fill.sequence == counts[key] and quantities[key] <= order.quantity, "fill sequence")
+            check(paid[key] == max(policy.minimum, policy.per_share * quantities[key]), "commission")
             fees += fill.fee
             holdings[s] = holdings.get(s, 0) + fill.signed
             cash -= Fraction(fill.price) * fill.signed + Fraction(fill.fee)
@@ -73,6 +86,18 @@ def _rebuild(statements, sessions, orders, capital, policy):
               "balance")
         check(row.liquidating == forced and row.available == nav - initial - Fraction(row.reserved),
               "risk state")
-        check(row.reserved == sum(u.reserved for u in row.updates if u.status == "SUBMITTED"),
-              "reservation")
+        reserved = Fraction(0)
+        for state in row.working:
+            order = state.order
+            key, s = order.order_id, order.symbol
+            check(state.leaves > 0 and state.leaves + quantities.get(key, 0) == order.quantity
+                  and state.paid == paid.get(key, ZERO), "leaves")
+            old = holdings.get(s, 0)
+            new = old + (state.leaves if order.direction == "BUY" else -state.leaves)
+            change = (abs(new) - abs(old)) * Fraction(session.closes[s]) * Fraction(policy.initial)
+            fees_left = max(policy.minimum, order.quantity * policy.per_share) - state.paid
+            need = max(0, Fraction(ceil(change * 100), 100) + Fraction(fees_left))
+            check(state.reserved == need, "order reservation")
+            reserved += need
+        check(row.reserved == reserved, "reservation")
         previous = session

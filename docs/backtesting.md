@@ -325,6 +325,35 @@ NAV is 3,150.95 after 4.00 in commissions and 5.05 in financing costs.
 deterministic replay, then rebuilds the account independently using rational
 arithmetic, source opens, marks and the reported executions.
 
+### Order changes and partial fills
+
+Run `.venv/bin/python -m examples.order_replay`. Mix `OrderEvent` with
+`Amend(day, order_id, revision, quantity)` and `Cancel(day, order_id, revision)`
+at session closes in `replay_equities`. Orders start at revision 1. In the
+[FIX quantity convention](https://www.fixtrading.org/wp-content/uploads/download-manager-files/Order-State-Changes.pdf),
+the replacement quantity includes every earlier execution. Keep side, symbol,
+ID and cumulative fills fixed. An accepted change increments the revision.
+An unfunded amendment leaves the original order working. Invalid references,
+stale revisions and amended totals at or below executed shares fail the replay.
+
+Supply optional integer `Session.capacity` per symbol at the open. This is
+exogenous executable size, independent of future daily volume. Omitted caps
+are unlimited. Zero retains a working order. A missing open cancels ordinary
+orders. Forced exits retry until flat, using a new order for each tradable
+slice. Only one ordinary order per symbol can be live. A gap, loss of borrow
+or maintenance breach can terminate the remainder. Filled shares stay booked.
+The final statement retains working orders for prefix comparisons. Submit
+an explicit cancellation to release a reservation at the final close.
+
+Execution IDs pair order ID with fill sequence. Charge the increase in
+`max(minimum, cumulative shares × per_share)` across all revisions, starting
+at zero before any fill. Reprice reservations at each close for the change
+in absolute exposure times initial fraction, rounded up to cents, plus the
+unpaid fee, floored at zero. Release on termination. In `OrderState`,
+`remaining` includes abandoned shares and `leaves` counts only active shares.
+The example buys 3, 4 and 2 shares, increases the original 10 to 12 and
+cancels 3. Total fees are USD 1.80 and final cash is 98.20.
+
 ## Result files
 
 Each save creates a unique directory containing `equity.csv`, `positions.csv`,

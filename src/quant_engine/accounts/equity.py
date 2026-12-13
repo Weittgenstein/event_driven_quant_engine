@@ -25,6 +25,7 @@ class Session:
     opens: Mapping[str, Decimal]
     closes: Mapping[str, Decimal]
     short_limits: Mapping[str, int] = field(default_factory=dict)
+    capacity: Mapping[str, int] = field(default_factory=dict)
 
     def __post_init__(self):
         session_date(self.day)
@@ -33,10 +34,45 @@ class Session:
             object.__setattr__(self, key, MappingProxyType(quotes))
         if not self.closes or not self.opens.keys() <= self.closes.keys():
             raise ValueError("Require closing marks for all symbols")
-        limits = dict(self.short_limits)
-        if not limits.keys() <= self.closes.keys() or any(type(n) is not int or n < 0 for n in limits.values()):
-            raise ValueError("Invalid short limits")
-        object.__setattr__(self, "short_limits", MappingProxyType(limits))
+        for key in ("short_limits", "capacity"):
+            limits = dict(getattr(self, key))
+            if not limits.keys() <= self.closes.keys() or any(type(n) is not int or n < 0 for n in limits.values()):
+                raise ValueError(f"Invalid {key}")
+            object.__setattr__(self, key, MappingProxyType(limits))
+
+    def executable(self, symbol, quantity):
+        if symbol not in self.opens:
+            return 0
+        return min(quantity, self.capacity.get(symbol, quantity))
+
+
+@dataclass(frozen=True)
+class _Change:
+    day: date
+    order_id: str
+    revision: int
+
+    def __post_init__(self):
+        session_date(self.day)
+        if not isinstance(self.order_id, str) or not self.order_id or type(self.revision) is not int or self.revision < 1:
+            raise ValueError("Expected order ID and positive revision")
+
+
+@dataclass(frozen=True)
+class Cancel(_Change):
+    """Cancel unfilled shares at this close."""
+
+
+@dataclass(frozen=True)
+class Amend(_Change):
+    """Replace the total desired quantity, retaining prior executions on the same ID."""
+
+    quantity: int
+
+    def __post_init__(self):
+        super().__post_init__()
+        if type(self.quantity) is not int or self.quantity < 1:
+            raise ValueError("Expected positive amended quantity")
 
 
 @dataclass(frozen=True)
@@ -82,6 +118,16 @@ class OrderState:
     paid: Decimal = ZERO
     reserved: Decimal = ZERO
     reason: str = ""
+    revision: int = 1
+    executions: int = 0
+
+    @property
+    def remaining(self):
+        return self.order.quantity - self.filled
+
+    @property
+    def leaves(self):
+        return 0 if self.status in {"FILLED", "CANCELLED", "REJECTED"} else self.remaining
 
 
 @dataclass(frozen=True)
@@ -97,6 +143,7 @@ class EquityStatement:
     reserved: Decimal
     available: Decimal
     liquidating: bool
+    working: tuple[OrderState, ...]
 
 
 def _balance(cash, positions, marks, policy):
@@ -129,7 +176,7 @@ class _Account:
 
     def _update(self, state):
         key = state.order.order_id
-        if state.status == "SUBMITTED":
+        if state.leaves:
             self.pending[key] = state
         else:
             self.pending.pop(key, None)
@@ -138,19 +185,22 @@ class _Account:
     def _reserved(self, exclude=None):
         return sum((v.reserved for k, v in self.pending.items() if k != exclude), ZERO)
 
-    def _risk(self, order, marks, limits):
+    def _risk(self, state, marks, limits, quantity=None):
+        order = state.order
+        quantity = state.remaining if quantity is None else quantity
         symbol = order.symbol
         if symbol not in marks:
             return ZERO, "unknown symbol"
         old = self.positions.get(symbol, 0)
-        new = old + (order.quantity if order.direction == "BUY" else -order.quantity)
+        new = old + (quantity if order.direction == "BUY" else -quantity)
         if new < min(old, 0) and -new > limits.get(symbol, 0):
             return ZERO, "stock loan unavailable"
         before = _balance(self.cash, self.positions, marks, self.policy)
-        after = _balance(self.cash, {**self.positions, symbol: new}, marks, self.policy)
-        fee = self.policy.commission(order.quantity)
-        reserve = max(ZERO, after.initial - before.initial + fee)
-        if before.nav - self._reserved(order.order_id) < after.initial + fee:
+        fee = self.policy.commission(state.filled + quantity) - state.paid
+        change = (abs(new) - abs(old)) * marks[symbol] * self.policy.initial
+        required = change.quantize(CENT, ROUND_CEILING) + fee
+        reserve = max(ZERO, required)
+        if before.nav - before.initial - self._reserved(order.order_id) < required:
             # Permit strictly risk-reducing exits through a gap.
             if self.policy.initial == 1 or abs(new) >= abs(old) or old * new < 0:
                 return ZERO, "initial margin"
@@ -162,40 +212,85 @@ class _Account:
         elif any(s.order.symbol == order.symbol for s in self.pending.values()):
             reason = "symbol pending"
         else:
-            reserve, reason = self._risk(order, session.closes, session.short_limits)
+            reserve, reason = self._risk(OrderState(order, "SUBMITTED"), session.closes, session.short_limits)
         if reason:
             self._update(OrderState(order, "REJECTED", reason=reason))
         else:
             self._update(OrderState(order, "SUBMITTED", reserved=reserve))
 
-    def _fill(self, state, session):
+    def _change(self, command, session):
+        state = self.pending.get(command.order_id)
+        if state is None or command.revision != state.revision:
+            raise ValueError("Unknown, terminal or stale order revision")
+        if isinstance(command, Cancel):
+            self._cancel(state, "user")
+            return
+        if command.quantity <= state.filled:
+            raise ValueError("Amended total must exceed executed shares. Cancel to stop.")
+        order = replace(state.order, datetime=_label(session.day), quantity=command.quantity)
+        revised = replace(state, order=order, status="REPLACED", revision=state.revision + 1)
+        reserve, reason = self._risk(revised, session.closes, session.short_limits)
+        if reason:
+            # An unsuccessful amend leaves the original live, including its reservation.
+            self.updates.append(replace(state, status="AMEND_REJECTED", reason=reason))
+        else:
+            self._update(replace(revised, reserved=reserve))
+
+    def _cancel(self, state, reason):
+        self._update(replace(state, status="CANCELLED", reserved=ZERO, reason=reason))
+
+    def _fill(self, state, session, marks, quantity):
         order = state.order
         value = session.opens[order.symbol]
-        fee = self.policy.commission(order.quantity)
-        fill = Execution(session.day, order, 1, order.quantity, value, fee)
-        self.cash -= fill.signed * value + fee
+        total = state.filled + quantity
+        paid = self.policy.commission(total)
+        fill = Execution(session.day, order, state.executions + 1, quantity, value, paid - state.paid)
+        self.cash -= fill.signed * value + fill.fee
         self.positions[order.symbol] = self.positions.get(order.symbol, 0) + fill.signed
         self.fills.append(fill)
-        self._update(replace(state, status="FILLED", filled=order.quantity, paid=fee, reserved=ZERO))
+        state = replace(state, status="FILLED" if total == order.quantity else "PARTIAL",
+                        filled=total, executions=fill.sequence, paid=paid, reserved=ZERO)
+        if state.leaves:
+            reserve, _ = self._risk(state, marks, session.short_limits)
+            state = replace(state, reserved=reserve)
+        self._update(state)
 
     def _open(self, session, previous_session):
+        marks = {**previous_session.closes, **session.opens}
         if self.previous.liquidating:
             for symbol, qty in sorted(self.positions.items()):
-                if qty and symbol in session.opens:
-                    order = _forced(symbol, qty, self.previous)
-                    self._fill(OrderState(order, "SUBMITTED"), session)
+                size = session.executable(symbol, abs(qty))
+                if size:
+                    order = replace(_forced(symbol, qty, self.previous), quantity=size)
+                    self._fill(OrderState(order, "SUBMITTED"), session, marks, size)
             return
-        marks = {**previous_session.closes, **session.opens}
-        for state in list(self.pending.values()):
-            order = state.order
-            if order.symbol not in session.opens:
-                self._update(replace(state, status="CANCELLED", reserved=ZERO, reason="no open"))
+        for key in tuple(self.pending):
+            state = self.pending.get(key)
+            if state is None:
                 continue
-            _, reason = self._risk(order, marks, session.short_limits)
+            symbol = state.order.symbol
+            if symbol not in session.opens:
+                self._cancel(state, "no open")
+                continue
+            size = session.executable(symbol, state.remaining)
+            if not size:
+                continue
+            _, reason = self._risk(state, marks, session.short_limits)
+            if not reason and size < state.remaining:
+                _, reason = self._risk(state, marks, session.short_limits, size)
             if reason:
-                self._update(replace(state, status="REJECTED", reserved=ZERO, reason=reason))
+                self._update(replace(state, status="CANCELLED" if state.filled else "REJECTED",
+                                     reserved=ZERO, reason=reason))
             else:
-                self._fill(state, session)
+                self._fill(state, session, marks, size)
+
+    def _refresh(self, session, liquidating):
+        for state in list(self.pending.values()):
+            reserve, reason = self._risk(state, session.closes, session.short_limits)
+            if liquidating or reason:
+                self._cancel(state, "liquidation" if liquidating else reason)
+            elif reserve != state.reserved:
+                self._update(replace(state, status="REPRICED", reserved=reserve))
 
     def step(self, session, previous_session, commands):
         self.updates, self.fills = [], []
@@ -211,14 +306,18 @@ class _Account:
         recalled = any(-q > session.short_limits.get(s, 0) for s, q in self.positions.items())
         liquidating = bool(balance.deficit or recalled or
                            (self.previous and self.previous.liquidating and any(self.positions.values())))
-        for order in commands:
-            self._submit(order, session, liquidating)
+        self._refresh(session, liquidating)
+        for command in commands:
+            if isinstance(command, (Cancel, Amend)):
+                self._change(command, session)
+            else:
+                self._submit(command, session, liquidating)
         reserved = self._reserved()
         self.previous = EquityStatement(
             session.day, tuple(self.updates), tuple(self.fills), interest, borrow,
             sum((f.fee for f in self.fills), ZERO),
             tuple(sorted((s, q) for s, q in self.positions.items() if q)), balance, reserved,
-            balance.nav - balance.initial - reserved, liquidating)
+            balance.nav - balance.initial - reserved, liquidating, tuple(self.pending.values()))
         return self.previous
 
 
@@ -234,6 +333,12 @@ def _schedule(sessions, orders):
         raise ValueError("Expected at least one session")
     seen = set()
     for order in orders:
+        if isinstance(order, (Cancel, Amend)):
+            label = _label(order.day)
+            if label not in timeline:
+                raise ValueError("Change outside supplied sessions")
+            timeline[label][1].append(order)
+            continue
         validate_order(order)
         if order.datetime not in timeline:
             raise ValueError("Use a supplied close label")

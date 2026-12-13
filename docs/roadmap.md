@@ -4,7 +4,7 @@
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities in USD through Python and the CLI, with offline reports.
-Phases 15A–15D and the LLM1 offline tools are complete. LLM2 adapters
+Phases 15A–15E and the LLM1 offline tools are complete. LLM2 adapters
 are implemented with [partial client coverage](llm_agents.md#外部客户端). CE1 is planned.
 
 | Track | Owns |
@@ -19,10 +19,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 15E — Order revisions and partial fills
+### Phase 15F — Paired and linked orders
 
-Support revisions, multiple partial fills and cancellation. Conserve quantities,
-reservations and fees across every transition.
+Replay a failed leg, reconcile actual residual exposure and preserve daily
+stock parity.
 
 ## Execution sequence
 
@@ -54,11 +54,7 @@ unavailable clients explicitly and keep independent local work runnable.
 | 15B | [Overnight trading and clearing calendars](backtesting.md#futures-sessions), separate last trade, expiry and final marks, dated USD settlement prices and margin requirements | Check holiday boundaries, shortened sessions, daylight saving, pre-open terms, roll selection, missing marks, delayed revisions and long and short variation margin. |
 | 15C | [USD futures account](backtesting.md#futures-account) with dated fills, corrections and collateral | Reconcile a two-expiry roll against integer cents, including fees, cash, margin and NAV. |
 | 15D | [Equity margin account](backtesting.md#equity-margin-account) with cash and stock loans | Reconstruct weekend accrual, deficits, loan recalls and forced exits through missing opens. |
-
-| Step | First acceptance check |
-| --- | --- |
-| 15E | Support order revisions, multiple partial fills and cancellation. Conserve quantities, reservations and fees. |
-| 15F | Replay paired and linked orders through a failed leg. Reconcile residual exposure and preserve daily stock parity. |
+| 15E | [Revisions and partial fills](backtesting.md#order-changes-and-partial-fills) with cancellation | Verify cumulative shares, fees and reservations through fragmented fills, rejected changes and gaps. |
 
 ## Phase 14 — Macro and microeconomics (implemented)
 
