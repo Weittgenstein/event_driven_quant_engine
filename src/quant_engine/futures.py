@@ -1,9 +1,10 @@
 """Individual USD futures inputs. No order routing or account state."""
 
 from bisect import bisect_left
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 import json
 from pathlib import Path
 
@@ -202,3 +203,51 @@ class FuturesInputs:
         if row is None:
             raise ValueError(f"{instrument_id}: missing margin on {day}")
         return row
+
+
+@dataclass(frozen=True)
+class Variation:
+    """One USD cash flow in a constant-position check, with its frozen inputs."""
+
+    contract: Contract
+    settlement: Settlement
+    as_of: pd.Timestamp
+    quantity: int
+    basis: Decimal
+    amount: Decimal
+
+
+def variation_margin(inputs: FuturesInputs, instrument_id, *, entry_day, entry_price,
+                     quantity: int, cutoffs: Mapping) -> tuple[Variation, ...]:
+    """Check one signed position from the entry open through the last requested mark."""
+    chain = inputs.chain
+    entry = chain.contract_on(instrument_id, entry_day)
+    if type(quantity) is not int or not quantity or quantity % entry.lot_size:
+        raise ValueError("Expected a nonzero signed integer multiple of lot_size")
+    schedule = [d for d in chain.settlement_days(instrument_id) if d >= entry_day]
+    if not isinstance(cutoffs, Mapping) or not cutoffs or (
+            sorted(session_date(d) for d in cutoffs) != schedule[:len(cutoffs)]):
+        raise ValueError("Supply one cutoff per scheduled settlement from entry without gaps")
+
+    def money(value):
+        # Round the USD value of one contract at each endpoint before differencing.
+        return (value * entry.multiplier).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    result = []
+    basis = price(entry_price)
+    with localcontext() as ctx:
+        ctx.prec = 64 + len(Decimal(quantity).as_tuple().digits)
+        if basis % entry.tick_size:
+            raise ValueError("Entry price must be on the trading tick grid")
+        for i, day in enumerate(schedule[:len(cutoffs)]):
+            cutoff = instant(cutoffs[day])
+            if i + 1 < len(schedule) and cutoff >= chain.calendar.settlements[schedule[i + 1]]:
+                raise ValueError(f"{day}: cutoff must precede the next scheduled mark")
+            contract = chain.settlement_terms(instrument_id, day)
+            if contract.multiplier != entry.multiplier:
+                raise ValueError(f"{day}: cannot carry across a multiplier change")
+            mark = inputs.settlement(instrument_id, day, as_of=cutoff)
+            amount = quantity * (money(mark.price) - money(basis))
+            result.append(Variation(contract, mark, cutoff, quantity, basis, amount))
+            basis = mark.price
+    return tuple(result)

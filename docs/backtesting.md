@@ -182,8 +182,8 @@ open**, including for a session that starts the prior evening. Product,
 last trading date, expiry and final settlement date are fixed per ID. Trading
 ends at the close of `last_trade`. `front(when, roll_sessions=N)` chooses the
 nearest remaining expiry after excluding each contract's last N trading
-sessions. Selection from an empty chain raises an error. Selection neither closes a holding
-nor opens the next one.
+sessions. An empty selection raises an error. Choosing a contract leaves
+all holdings unchanged.
 
 ## Settlement and margin inputs
 
@@ -212,11 +212,53 @@ print(inputs.margin("IDXMAR24", date(2024, 3, 14)).initial)                # 550
   before `as_of` wins for that exact ID and date. No close, previous settlement
   or other expiry can fill a missing price. This fixture uses positive prices.
 - Initial and maintenance requirements are positive USD amounts per contract
-  in cents, with maintenance at most initial. A new rate applies at the first
-  eligible trading open on or after its effective date. Use the same strict
+  with up to two decimal places and maintenance at most initial. A new rate
+  applies at the first eligible trading open on or after its effective date. Use the same strict
   pre-open clocks and version ordering as the contract. Missing rates fail
   lookup. Duplicate publication keys within a clearing or effective date fail
   archive validation.
+
+### Variation margin check
+
+Run `.venv/bin/python examples/futures_inputs.py` for JSON with the two front
+contract selections and two separate fixed-position checks. Both checks hold
+the **March** contract from the March 12 open at 100 through its final mark.
+They use a multiplier of 50 USD per point and a 21:00 UTC cutoff on each
+listed date. The June quote on March 14 never enters either calculation.
+
+| March 2024 | Mark | Basis | Long 2 (USD) | Short 3 (USD) |
+| --- | ---: | ---: | ---: | ---: |
+| 12 | 101.25 | 100.00 | +125.00 | -187.50 |
+| 13 | 100.50 | 101.25 | -75.00 | +112.50 |
+| 14, last trade | 102.00 | 100.50 | +150.00 | -225.00 |
+| 18, final | 101.75 | 102.00 | -25.00 | +37.50 |
+| **Total** | | | **+175.00** | **-262.50** |
+
+```python
+from datetime import date
+from examples.futures_inputs import demo_inputs
+from quant_engine.futures import variation_margin
+
+inputs = demo_inputs()
+cutoffs = {date(2024, 3, d): f"2024-03-{d}T21:00Z" for d in (12, 13, 14, 18)}
+flows = variation_margin(inputs, "IDXMAR24", entry_day=date(2024, 3, 12),
+                         entry_price=100, quantity=2, cutoffs=cutoffs)
+print(sum(flow.amount for flow in flows))  # 175.00
+```
+
+Use the [normal futures rounding convention](https://www.cmegroup.com/clearing/files/CME-Money-Calculations-Futures-and-Options.pdf)
+for this example. Round each price times the multiplier to cents per contract
+with decimal half-up rounding. Subtract the rounded basis value from the
+rounded mark value, then multiply by the signed number of contracts. Entry
+must respect the trading tick and lot. Published settlements can have finer
+precision. A multiplier change during the check is unsupported.
+
+Supply every scheduled cutoff from entry through the last requested mark.
+Each cutoff must precede the next scheduled mark. Every basis after entry
+is the previous price frozen at its own cutoff. The March 12 correction
+arrives the next day and leaves that basis unchanged. This check does not
+book corrections, collateral, fees, transfers or rolls. Account reconciliation
+belongs to [Phase 15C](roadmap.md#phase-15--instruments-accounts-and-execution-in-progress).
 
 ## Result files
 

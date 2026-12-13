@@ -1,14 +1,15 @@
 from dataclasses import replace
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import json
+from random import Random
 
 import pytest
 
-from examples.futures_inputs import TERMS, demo_chain, demo_inputs
+from examples.futures_inputs import TERMS, check, demo_chain, demo_inputs
 from quant_engine.datasets.calendar import FuturesCalendar
 from quant_engine.datasets.models import DailyBar
-from quant_engine.futures import FuturesChain, FuturesInputs, MarginRequirement, Settlement
+from quant_engine.futures import FuturesChain, FuturesInputs, MarginRequirement, Settlement, variation_margin
 from quant_engine.instruments import InstrumentRegistry
 
 
@@ -141,3 +142,109 @@ def test_bad_archive_points_to_row(tmp_path):
     path.write_text(json.dumps({"settlements": [], "margins": [{"effective": "yesterday"}]}))
     with pytest.raises(ValueError, match="margins row 1"):
         FuturesInputs.read(demo_chain(), path)
+
+
+def test_variation_margin_hand_schedule_and_endpoint_identity():
+    inputs = demo_inputs()
+    for size, amounts in ((2, (12500, -7500, 15000, -2500)), (-3, (-18750, 11250, -22500, 3750))):
+        flows = variation_margin(inputs, MARCH, entry_day=DAY, entry_price=100, quantity=size,
+                                 cutoffs={date(2024, 3, d): f"2024-03-{d}T21:00Z" for d in (18, 14, 13, 12)})
+        assert [f.amount * 100 for f in flows] == list(amounts)
+        assert all(f.contract.instrument_id == MARCH for f in flows)
+        assert [f.settlement.kind for f in flows] == ["daily"] * 3 + ["final"]
+        assert sum(f.amount for f in flows) == size * 7 * Decimal("12.50")  # Seven ticks.
+        assert flows[1].basis == Decimal("101.25")
+        assert flows[-1].contract.expiry < flows[-1].settlement.day
+        assert all(f.settlement.known_at <= f.as_of for f in flows)
+
+
+def test_variation_freezes_each_cutoff_and_refuses_to_skip_missing_marks(mark):
+    chain = demo_chain()
+    tomorrow = date(2024, 3, 13)
+    next_mark = replace(mark, price=100, day=tomorrow, published_at="2024-03-13T20:35Z")
+    correction = replace(mark, price=105, published_at="2024-03-12T20:45Z", available_at="2024-03-13T13:10Z")
+    kwargs = dict(entry_day=DAY, entry_price=100, quantity=2)
+    cutoffs = {DAY: CLOSE, tomorrow: "2024-03-13T21:00Z"}
+    before = FuturesInputs(chain, settlements=[mark, next_mark], margins=[])
+    after = FuturesInputs(chain, settlements=[correction, next_mark, mark], margins=[])
+    flows = variation_margin(before, MARCH, cutoffs=cutoffs, **kwargs)
+    assert variation_margin(after, MARCH, cutoffs=cutoffs, **kwargs) == flows
+    assert variation_margin(after, MARCH, cutoffs={DAY: CLOSE}, **kwargs) == flows[:1]
+    assert [f.amount for f in flows] == [125, -125]
+    later = variation_margin(after, MARCH, cutoffs={**cutoffs, DAY: correction.known_at}, **kwargs)
+    assert [f.amount for f in later] == [500, -500]
+    missing = FuturesInputs(chain, settlements=[next_mark], margins=[])
+    with pytest.raises(ValueError, match="missing settlement"):
+        variation_margin(missing, MARCH, cutoffs=cutoffs, **kwargs)
+    for invalid in ({}, {tomorrow: CLOSE}, {DAY: CLOSE, date(2024, 3, 14): "2024-03-14T21:00Z"}):
+        with pytest.raises(ValueError, match="without gaps"):
+            variation_margin(after, MARCH, cutoffs=invalid, **kwargs)
+    with pytest.raises(ValueError, match="next scheduled mark"):
+        variation_margin(after, MARCH, cutoffs={DAY: "2024-03-13T20:30Z"}, **kwargs)
+
+
+def test_round_individual_contract_values_before_subtracting_or_scaling(mark):
+    terms = replace(demo_chain().contract_on(MARCH, DAY), multiplier=1, tick_size="0.001", lot_size=3)
+    chain = FuturesChain(InstrumentRegistry([terms]), demo_chain().calendar, "IDX")
+    inputs = FuturesInputs(chain, settlements=[replace(mark, price="1.014")], margins=[])
+    with localcontext() as ctx:
+        ctx.prec = 3
+        for size in (3, -3):
+            for entry, cents in (("1.004", size), ("1.005", 0), ("1.015", -size)):
+                flow, = variation_margin(inputs, MARCH, entry_day=DAY, entry_price=entry,
+                                         quantity=size, cutoffs={DAY: CLOSE})
+                assert flow.amount * 100 == cents
+    for q in (False, 0, 2, 3.0):
+        with pytest.raises(ValueError, match="lot_size"):
+            variation_margin(inputs, MARCH, entry_day=DAY, entry_price=1, quantity=q, cutoffs={DAY: CLOSE})
+    with pytest.raises(ValueError, match="tick grid"):
+        variation_margin(inputs, MARCH, entry_day=DAY, entry_price="1.0001", quantity=3, cutoffs={DAY: CLOSE})
+
+
+def test_reject_carry_across_changed_multiplier(mark):
+    terms = demo_chain().contract_on(MARCH, DAY)
+    tomorrow = date(2024, 3, 13)
+    changed = replace(terms, effective=tomorrow, multiplier=25)
+    chain = FuturesChain(InstrumentRegistry([terms, changed]), demo_chain().calendar, "IDX")
+    inputs = FuturesInputs(chain, settlements=[mark], margins=[])
+    with pytest.raises(ValueError, match="multiplier change"):
+        variation_margin(inputs, MARCH, entry_day=DAY, entry_price=100, quantity=1,
+                         cutoffs={DAY: CLOSE, tomorrow: "2024-03-13T21:00Z"})
+
+
+def test_variation_matches_integer_cent_reference(mark):
+    rng = Random(151502)
+    base = demo_chain()
+    terms = base.contract_on(MARCH, DAY)
+    for _ in range(25):
+        m = rng.randint(1, 100000)
+        contract = replace(terms, multiplier=Decimal(m).scaleb(-2), tick_size="0.001")
+        chain = FuturesChain(InstrumentRegistry([contract]), base.calendar, "IDX")
+        for _ in range(40):
+            start, end = rng.randint(1, 1000000), rng.randint(1, 1000000)
+            q = rng.choice([-1, 1]) * rng.randint(1, 100)
+            # Prices in thousandths of a point, multiplier in cents per point.
+            cents = q * ((m * end + 500) // 1000 - (m * start + 500) // 1000)
+            row = replace(mark, price=Decimal(end).scaleb(-3))
+            inputs = FuturesInputs(chain, settlements=[row], margins=[])
+            flow, = variation_margin(inputs, MARCH, entry_day=DAY, entry_price=Decimal(start).scaleb(-3),
+                                     quantity=q, cutoffs={DAY: CLOSE})
+            assert flow.amount * 100 == cents
+
+
+def test_same_day_final_is_a_single_mark(mark):
+    terms = replace(demo_chain().contract_on(MARCH, DAY), last_trade=DAY, expiry=DAY, final_settlement=DAY)
+    chain = FuturesChain(InstrumentRegistry([terms]), demo_chain().calendar, "IDX")
+    with pytest.raises(ValueError, match="settlement kind"):
+        FuturesInputs(chain, settlements=[mark], margins=[])
+    inputs = FuturesInputs(chain, settlements=[replace(mark, kind="final")], margins=[])
+    flow, = variation_margin(inputs, MARCH, entry_day=DAY, entry_price=100, quantity=1, cutoffs={DAY: CLOSE})
+    assert flow.amount == Decimal("62.50")
+
+
+def test_demo_roll_is_separate_from_variation_check():
+    result = check()
+    assert [s["instrument_id"] for s in result["selections"]] == [MARCH, JUNE]
+    schedules = result["variation_margin"]
+    assert [s["total"] for s in schedules] == [175, Decimal("-262.50")]
+    assert all(s["max_abs_error"] == 0 and s["instrument_id"] == MARCH for s in schedules)
