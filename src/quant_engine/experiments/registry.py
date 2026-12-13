@@ -80,9 +80,13 @@ class Registry:
         finally:
             db.close()
 
-    def declare(self, panel, trials, **settings):
+    def declare(self, panel, trials, *, protocol=None, **settings):
         """Commit the entire family in one transaction. Identical declarations share an ID."""
         spec, prefix = factors.prepare(panel, trials, **settings)
+        if protocol is not None:
+            if not isinstance(protocol, dict):
+                raise ValueError("Expected a JSON analysis protocol")
+            spec["protocol"] = json.loads(canonical(protocol))
         spec["revision"] = revision()
         spec["definitions_sha256"] = digest(spec["definitions"])
         spec["input_sha256"] = store_table(self.root / "inputs", prefix)
@@ -147,6 +151,18 @@ class Registry:
                 return pd.read_parquet(path, engine="pyarrow")
         raise ValueError("Expected a successful run in this experiment")
 
+    def inputs(self, key):
+        """Verify implementation and restore the sealed train/validation prefix."""
+        spec = self.describe(key)
+        return spec, self._restore(spec, revision())
+
+    def _restore(self, spec, current):
+        for field in ("package_sha256", "versions"):
+            if current[field] != spec["revision"][field]:
+                raise ValueError(f"Experiment environment changed: {field}")
+        path = verify_table(self.root / "inputs", spec["input_sha256"])
+        return factors.restore(spec, pd.read_parquet(path, engine="pyarrow"))
+
     def run(self, key, *, limit=None, retry_failed=False):
         """Continue unfinished trials. Explicit retries never replace the original result."""
         return self._execute(key, limit=limit, retry_failed=retry_failed, replay=False)
@@ -167,11 +183,7 @@ class Registry:
             if replay and len(first) != len(spec["trials"]):
                 raise ValueError("Complete the declared family before replay")
             current = revision()
-            for field in ("package_sha256", "versions"):
-                if current[field] != spec["revision"][field]:
-                    raise ValueError(f"Experiment environment changed: {field}")
-            path = verify_table(self.root / "inputs", spec["input_sha256"])
-            engine = factors.restore(spec, pd.read_parquet(path, engine="pyarrow"))
+            engine = self._restore(spec, current)
             if replay:
                 for run in first.values():
                     if run["status"] == "succeeded":

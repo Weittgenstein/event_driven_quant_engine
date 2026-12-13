@@ -190,3 +190,29 @@ p_holm 对单列 p 值按全体假设数做 Holm 逐步校正。历史不足、�
 noise_study 在已知零假设下模拟含块内持续性和共同冲击的统计量，默认每组 12 列、
 20 块、每块 5 日、999 次抽样、显著性水平 5%。种子 42 的 500 组中，原始检验、
 Holm、最大值校正各有 159、21、26 组至少一次误拒。该校准只覆盖上述噪声设计。
+
+## Phase 13F · 滚动特征选择
+
+```python
+from quant_engine.experiments import Registry, SearchSpace
+from quant_engine.experiments.discovery import DiscoveryPlan, validate
+
+db = Registry("outputs/discovery")
+plan = DiscoveryPlan(horizon=5, embargo=2, refit_every=20, max_features=3)
+key = plan.declare(db, panel, SearchSpace(), hypothesis="量价候选能否改善短期反转基准",
+                   train_end=train_end, validation_end=validation_end)
+study = validate(db, key)
+print(study.metrics, study.winner)
+```
+
+需要 research 和 ml 两个可选依赖。声明包括固定基准、全体候选、切分、筛选、多重检验、
+Ridge 参数、再平衡规则和依赖版本。validate 只能从登记库恢复截至验证末日的面板。
+原始训练段的全组检验和滚动预测是两个研究问题。后者按偏秩信息排序选取通过冗余筛选的
+至多 max_features 个候选，不把入选解读为统计显著。无候选时保留基准。
+
+验证段每隔 refit_every 个交易日重新筛选和拟合。若预测从 t 日开始，训练截止为
+t−1−embargo，信号不得晚于该截止日之前 h+1 个会话。较早的验证段标签成熟后才可进入
+后续折。基准与增强模型在同一完整样本上训练，使用同一 Ridge 惩罚、当日合格股票截面秩
+和仅拟合训练段的标准化器。预测时不检查未来成交条件。按共同有效标签比较逐股合并 MSE
+和等权日均 Rank IC，MSE 低者获选，平局保留基准。最后在验证截止日按同一规则重选一次，
+形成待冻结的特征列表。单因子 run 的成败不会按验证表现预先删掉候选。
