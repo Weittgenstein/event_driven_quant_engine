@@ -4,7 +4,7 @@
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities in USD through Python and the CLI, with offline reports.
-Phases 15A–15C and the LLM1 offline tools are complete. LLM2 adapters
+Phases 15A–15D and the LLM1 offline tools are complete. LLM2 adapters
 are implemented with [partial client coverage](llm_agents.md#外部客户端). CE1 is planned.
 
 | Track | Owns |
@@ -19,10 +19,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 15D — Borrowing, shorts and liquidation
+### Phase 15E — Order revisions and partial fills
 
-Stress cash borrowing and short sales. Reconstruct interest, maintenance
-deficits and forced fills at subsequent opens. Preserve earlier account states.
+Support revisions, multiple partial fills and cancellation. Conserve quantities,
+reservations and fees across every transition.
 
 ## Execution sequence
 
@@ -53,12 +53,10 @@ unavailable clients explicitly and keep independent local work runnable.
 | 15A | [Stable IDs and dated terms](backtesting.md#dated-instruments) for equities and individual futures, optional equity replay validation | Test publication and receipt delays, ticker changes and expiry. Compare orders, fills, positions, fees, cash and NAV exactly, then reconcile independently. |
 | 15B | [Overnight trading and clearing calendars](backtesting.md#futures-sessions), separate last trade, expiry and final marks, dated USD settlement prices and margin requirements | Check holiday boundaries, shortened sessions, daylight saving, pre-open terms, roll selection, missing marks, delayed revisions and long and short variation margin. |
 | 15C | [USD futures account](backtesting.md#futures-account) with dated fills, corrections and collateral | Reconcile a two-expiry roll against integer cents, including fees, cash, margin and NAV. |
-
-Extend [accounts and execution](architecture.md#assets-and-simulation) in three steps.
+| 15D | [Equity margin account](backtesting.md#equity-margin-account) with cash and stock loans | Reconstruct weekend accrual, deficits, loan recalls and forced exits through missing opens. |
 
 | Step | First acceptance check |
 | --- | --- |
-| 15D | Stress borrowing, short positions and liquidation. Reconstruct interest, deficits and forced fills. |
 | 15E | Support order revisions, multiple partial fills and cancellation. Conserve quantities, reservations and fees. |
 | 15F | Replay paired and linked orders through a failed leg. Reconcile residual exposure and preserve daily stock parity. |
 

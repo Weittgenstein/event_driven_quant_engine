@@ -293,6 +293,38 @@ USD 15,000 the four cash balances are 15,121, 15,046, 15,188 and 15,209.
 The second includes a +25 correction and −100 variation. The 10-point
 cross-expiry price gap produces no P&L.
 
+## Equity margin account
+
+Run `.venv/bin/python -m examples.margin_account` for the synthetic stress case.
+The [opt-in replay](../src/quant_engine/accounts/equity.py) takes
+`replay_equities(sessions, orders, capital=..., policy=Policy(...))`.
+Use increasing `Session(day, opens, closes, short_limits)` observations, a fixed
+universe of raw USD equity marks in whole cents and unique `OrderEvent` IDs.
+Each UTC date label represents the close decision, with matching from the
+following supplied session's open. Supply complete session dates and avoid
+splits and dividends in this replay. The original `Backtest` handles those actions.
+
+These are synthetic house rules for studying [margin risk](https://www.finra.org/sites/default/files/InvestorDocument/p005897.pdf).
+Set initial and maintenance fractions on gross marked exposure, rounded up to
+cents. Defaults require full funding and provide zero stock loans. Specify each
+symbol's maximum short shares per session. Check both funding and loans at
+submission and execution. Short proceeds remain in cash. Reserve the current
+short market value against that cash before computing the debit. The prior
+close's positive debit and gross short value accrue separate simple charges
+at annual `debit_rate` and `borrow_rate` for elapsed calendar days (ACT/365),
+each rounded half up to cents before the next open. No interest on credit balances.
+
+A close below maintenance or a recalled stock loan triggers full liquidation.
+Block new orders and exit each position at its next available open, retaining
+the instruction through missing quotes and price recoveries. A negative cash
+balance after liquidation remains a debt. No external top-ups. The synthetic
+weekend case charges USD 1.20 interest and 1.50 stock borrow, breaches
+maintenance by 874.70 and closes one side a day later than the other. Final
+NAV is 3,150.95 after 4.00 in commissions and 5.05 in financing costs.
+[reconcile_equities](../src/quant_engine/accounts/audit.py) checks routing by
+deterministic replay, then rebuilds the account independently using rational
+arithmetic, source opens, marks and the reported executions.
+
 ## Result files
 
 Each save creates a unique directory containing `equity.csv`, `positions.csv`,
