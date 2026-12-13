@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Completed through Phase 13A** · **Next work: Phase 13B** · [Architecture](architecture.md) · [Validation](#validation)
+**Completed through Phase 13** · **Next work: Phase 14** · [Architecture](architecture.md) · [Validation](#validation)
 
 The current implementation studies daily US equities in USD. The longer-term goal is
 multi-asset research across economics, real-world forecasting (P), risk-neutral
@@ -15,25 +15,28 @@ by **number and name**. See the dated [data checks](real_data.md) for Phase 10.5
 
 ## Next milestone
 
-### Phase 13B — Factor expression engine
+### Phase 14 — Macro and microeconomics
 
-Start with typed expressions over existing point-in-time fields and operators.
-Match a hand-written factor on values, missingness and eligible rows. Infer the
-required history and reject invalid types or future references before evaluation.
-Verify historical prefixes and persist the expression definition in a declared
-experiment. Keep test observations closed during discovery.
+Start with a mixed-frequency nowcast using [archived macro vintages](real_data.md).
+Reconstruct the information set at each release and compare with a simple
+forecast on matched dates and target vintages. Verify that later revisions
+cannot change earlier forecasts. Keep assumptions about causal identification
+separate from the forecast comparison.
 
-## Phase 13 — Experiments and factor discovery (in progress)
+## Phase 13 — Experiments and factor discovery (implemented)
 
-| Step | Scope | Acceptance check |
+See the [experiment guide](experiments.md) for commands, statistical assumptions
+and the separate holdout step. Adaptive RL search remains in Phase 21.
+
+| Step | Implemented | Verification |
 | --- | --- | --- |
-| 13A · implemented | [Offline experiment registry](experiments.md) | Declare an entire family, resume interrupted trials and reproduce both successful and failed outcomes from archived inputs. |
-| 13B | Typed factor expressions | Check types, timing, lookbacks and equivalence to existing formulas. |
-| 13C | Candidate generation | Reproduce a bounded search with fixed seeds and complexity limits. Keep typed proposals separate from scoring so a later [adaptive generator](architecture.md#adaptive-factor-discovery) can use the same evaluator. |
-| 13D | Screening and redundancy | Measure incremental information and document training-only exclusions. |
-| 13E | Multiple testing | Measure false discoveries on noise, accounting for dependence and the full search. |
-| 13F | ML integration | Compare incremental validation performance with rolling feature selection. |
-| 13G | End-to-end discovery study | Freeze selection before opening the holdout and reconcile the resulting replay. |
+| 13A | Offline experiment registry | Predeclared families, interruption recovery and archived replay of successes and failures |
+| 13B | Typed factor expressions | Reject future references, infer lookbacks and match built-ins on historical prefixes and gaps |
+| 13C | Bounded price and volume search | Seeded proposals, complexity limits and complete declarations before scoring |
+| 13D | Training-only screening | Partial rank IC against independent regressions, overlap and redundancy decisions |
+| 13E | Multiple testing | Joint block sign tests and Holm correction on the full family, calibrated on correlated noise |
+| 13F | Rolling feature selection | Paired validation losses, label maturity and future perturbation tests |
+| 13G | [Discovery study](../examples/discover_factors.py) | Verify a frozen selection, refit on mature labels and reconcile both holdout ledgers |
 
 ## Phase 12 — Empirical asset pricing (implemented)
 
@@ -176,6 +179,12 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-13 the Phase 13 suite passed **509 tests** with disposable PostgreSQL
+16. At `24d5754` both the synthetic study and the offline three-stock Tiingo
+study reproduced all 13 trials. Validation retained the baseline in both.
+Two accounts per study reconciled over 58 and 149 holdout sessions respectively.
+See [settings, diagnostics and sample limitations](experiments.md#phase-13g--冻结留出与账本核对).
+
 On 2026-12-13 the Phase 13A suite passed **457 tests** with disposable PostgreSQL
 16. In separate offline checks the registry reproduced four synthetic successes,
 two expected failures and four successful trials on a local Tiingo snapshot.
@@ -287,8 +296,9 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   forecasting and causal-design tools and a separate validation study.
 - Phase 12 [empirical asset pricing](asset_pricing.md) with two-pass premia,
   spanning, two-step GMM, linear SDFs and held-out pricing tests.
-- Phase 13A [experiment registry](experiments.md) with predeclared trials,
-  versioned inputs, resumable execution and replay checks.
+- Phase 13 [experiments and discovery](experiments.md) with predeclared trials,
+  versioned inputs, resumable execution, typed expressions, bounded search,
+  multiple testing, rolling validation and frozen holdout replay.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

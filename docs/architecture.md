@@ -49,6 +49,15 @@ The archive contains the split calendar but no panel observations beyond the
 validation close. Trials use the existing factor and label engines. Retries
 and replays append attempts, with the first outcome as the permanent reference.
 
+[Factor discovery](experiments.md) compiles a restricted expression grammar into
+ordinary factors. The seeded generator has no access to market data or scores.
+Screening uses mature training labels and measures incremental rank information
+relative to a fixed baseline. Joint block tests retain every original proposal,
+including those excluded from the predictive model. Validation selects features
+again at each refit and compares paired forecasts using the archived prefix.
+The separate holdout step verifies the frozen decision against the full panel,
+refits coefficients and reconciles two accounts without revising the validation winner.
+
 ## Target design
 
 Everything below describes planned interfaces and research directions. Keep existing

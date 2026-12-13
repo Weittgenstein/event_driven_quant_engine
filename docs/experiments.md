@@ -1,7 +1,8 @@
 # Phase 13 · 因子实验与发现
 
 用 `quant_engine.experiments` 预先登记一组单因子研究，逐一计算训练段与验证段的指标。
-登记库保存每次尝试，包括失败、中断和复现不一致。测试段只保留日历，不提供评分入口。
+登记库保存每次尝试，包括失败、中断和复现不一致。登记库只保留测试段的日历。
+完整研究见[冻结与留出流程](#phase-13g--冻结留出与账本核对)，只有显式打开留出段才进行账户回放。
 
 ## 在 WSL 中跑一个实验
 
@@ -90,7 +91,7 @@ for run in db.history(key):
   中减去固定的 --round-trip-bps / 10000，默认零。该敏感性分析假设每个持有期完整往返，
   不计算换手净额、冲击或实际成交。重叠期限的分组收益不能直接复利。
 - 对比表按声明顺序保留所有候选，展示最近一次常规执行或重试的结果和最近一次复现是否匹配。
-  历次尝试均可从 summary.json 追溯。指标用于研究记录，尚未做多重检验校正。
+  历次尝试均可从 summary.json 追溯。单因子表保留原始指标，全组校正另见 Phase 13E。
 
 ## 复现边界
 
@@ -122,6 +123,7 @@ from quant_engine.factors import FactorEngine, compile_expression
 
 engine = FactorEngine(panel)
 engine.registry.register(compile_expression("SKIP", "delay(compound_returns(returns, 20), 5)"))
+train_end, validation_end = days[int(.6 * len(days)) - 1], days[int(.8 * len(days)) - 1]
 values = engine.compute(["SKIP"], as_of=train_end)
 ```
 
@@ -247,3 +249,16 @@ t−1−embargo，信号不得晚于该截止日之前 h+1 个会话。较早的
 Python 中先调用 `from quant_engine.experiments.holdout import freeze, open_holdout`，
 再用 `freeze(db, key)` 和 `open_holdout(db, key, panel, directory)`。directory 要指向与
 面板同源的 CSV，使用历史成分时传入相同的 changes。该流程默认不调用外部行情服务。
+
+2026-12-13 使用提交 `24d5754` 在 WSL 离线验证。两组研究各有基准和 12 个候选，
+13 项单因子试验均成功复现，原始与变换后因子均通过前缀检查。按预设的验证 MSE，
+两组都保留了 REV_5 基准。下表成交笔数按基准、增强模型的顺序列出。
+
+| 输入 | 验证配对数 | 基准 MSE | 增强 MSE | 留出会话 | 成交笔数 |
+| --- | --- | --- | --- | --- | --- |
+| 合成行情 | 624 | 0.001351 | 0.001357 | 58 | 41、39 |
+| 本地 Tiingo 三股快照 | 429 | 0.000951 | 0.000960 | 149 | 76、74 |
+
+四个账户的日净值最大绝对核对误差均低于 1e-8 美元。三股快照为已选幸存样本，
+留出期为 2024-05-30 至 2024-12-31。原始训练段联合最大值检验有一项拒绝，
+Holm 无拒绝。考虑截面过小、标签重叠及模型未改善验证损失，仅将结果用于核查流程。
