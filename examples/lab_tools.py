@@ -45,20 +45,14 @@ def baseline(root):
     return key, json.loads(cli("show", key))
 
 
-def evaluate(output_dir):
-    folder = Path(output_dir) / uuid4().hex
-    folder.mkdir(parents=True)
-    start = monotonic()
-    key, reference = baseline(folder / "cli")
-    baseline_seconds = monotonic() - start
-    root = folder / "tools"
+def grade(root, key, reference, send):
+    """Run one task through a transport and check its receipts against an independent CLI archive."""
     trace = []
 
     def call(operation, *, denied=False, **args):
         request_id = f"request{len(trace) + 1}"
         request = dict(version=VERSION, request_id=request_id, operation=operation, **args)
-        response = invoke("quant_engine.lab", root, payload=request, code=int(denied))
-        receipt = Receipt.model_validate_json(response)
+        receipt = send(request)
         require(receipt.request_id == request_id and receipt.operation == operation, "request correlation")
         require(receipt.error == ("denied" if denied else None), "tool status")
         trace.append(receipt)
@@ -122,11 +116,27 @@ def evaluate(output_dir):
             table = registry.daily(key, attempt.id)
             for split, end in (("train", final.train_end), ("validation", final.validation_end)):
                 require(str(table.loc[split].maturity.max().date()) == end, "mature labels")
-    report = dict(contract=VERSION, experiment_id=key, revision=spec["revision"], pydantic=version("pydantic"),
-                  input_sha256=final.input_sha256, succeeded=final.succeeded, failed=final.failed,
-                  matched=len(replay.attempts), denied=1, calls=len(trace), attempts=trace[-1].attempts_used,
-                  model_cost_usd=sum(r.model_cost_usd for r in trace), cli_seconds=baseline_seconds,
-                  tools_seconds=tool_seconds, events=events, history=final.model_dump())
+    return dict(contract=VERSION, experiment_id=key, revision=spec["revision"], pydantic=version("pydantic"),
+                input_sha256=final.input_sha256, succeeded=final.succeeded, failed=final.failed,
+                matched=len(replay.attempts), denied=1, calls=len(trace), attempts=trace[-1].attempts_used,
+                model_cost_usd=sum(r.model_cost_usd for r in trace), tools_seconds=tool_seconds,
+                events=events, history=final.model_dump())
+
+
+def evaluate(output_dir):
+    folder = Path(output_dir) / uuid4().hex
+    folder.mkdir(parents=True)
+    start = monotonic()
+    key, reference = baseline(folder / "cli")
+    baseline_seconds = monotonic() - start
+    root = folder / "tools"
+
+    def send(request):
+        code = int(request["operation"] == "open_holdout")
+        return Receipt.model_validate_json(invoke("quant_engine.lab", root, payload=request, code=code))
+
+    report = grade(root, key, reference, send)
+    report["cli_seconds"] = baseline_seconds
     path = folder / "summary.json"
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     return path

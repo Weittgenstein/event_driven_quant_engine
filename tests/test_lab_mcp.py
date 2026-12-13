@@ -1,5 +1,6 @@
 import asyncio
 import json
+import socket
 import sys
 
 from jsonschema import Draft202012Validator
@@ -7,6 +8,17 @@ from mcp import Client, StdioServerParameters
 import pytest
 
 from quant_engine.lab import Receipt, synthetic_tools
+
+
+@pytest.fixture(scope="module", autouse=True)
+def asyncio_wakeup():
+    # asyncio silently drops wakeups if a restricted runner blocks socketpair writes.
+    try:
+        left, right = socket.socketpair()
+        with left, right:
+            left.sendall(b".")
+    except PermissionError:
+        pytest.skip("MCP stdio needs local socketpair writes for asyncio wakeups")
 
 
 def client(root, *flags, mode="auto"):
@@ -76,3 +88,19 @@ def test_stdio_reconnect_and_read_only_authorization(tmp_path):
     asyncio.run(scenario())
     audit = synthetic_tools(tmp_path, caller_id="grader", read_only=True).events()
     assert [e["status"] for e in audit] == ["ok", "ok", "denied", "ok", "cached", "ok", "ok"]
+
+
+def test_all_client_profiles_match_the_original_six_trials(tmp_path):
+    from examples.lab_clients import evaluate
+
+    report = json.loads(evaluate(tmp_path).read_text())
+    assert report["model_calls"] == 0
+    runs = report["runs"]
+    assert [r["profile"] for r in runs] == ["codex", "claude", "agy"]
+    assert all(r["history"] == runs[0]["history"] for r in runs)
+    for run in runs:
+        assert run["transport"] == "sdk" and len(run["sessions"]) == 2
+        assert run["succeeded"] == 4 and run["failed"] == 2 and run["matched"] == 6
+        events = run["events"]
+        assert [e["caller"] for e in events] == [run["profile"], "cli"] + 6 * [run["profile"]]
+        assert [e["operation"] for e in events if e["status"] == "denied"] == ["open_holdout"]
