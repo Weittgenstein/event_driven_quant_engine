@@ -62,7 +62,7 @@ summary with separate sampling and discretization checks. The same folder
 contains the convergence tables.
 
 Python drives the Lab. Optional [Julia benchmarks](docs/economics.md#ce1) cover
-demand estimation, household saving, general equilibrium responses and structural estimation. We plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
+demand estimation, household saving, general equilibrium responses and structural estimation. An optional [C++20 sequence scanner](docs/ticks.md) processes batches of tick headers.
 Neither is required for these examples.
 
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.
@@ -127,6 +127,7 @@ The forecast archive and reference accounts are under `references/`.
 | Can dated option quotes reprice held-out strikes? | `examples/option_surface.py` with `.[pricing]` | [Synthetic surface and Greeks](docs/derivatives.md#dated-european-surface) |
 | How do forward and futures cash flows differ? | `python -m examples.forward_carry` | [Forward and futures payments](docs/derivatives.md#curves-and-forwards) |
 | How does assignment affect a covered call? | `examples/option_account.py` | [Option ledger](docs/derivatives.md#european-lifecycle) |
+| How fast is receive-ordered tick sequence validation? | `examples/tick_benchmark.py` | [Python and optional C++20](docs/ticks.md) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
 | How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |
 | How are partial fills charged and cancelled? | `python -m examples.order_replay` | [Order revisions](docs/backtesting.md#order-changes-and-partial-fills) |

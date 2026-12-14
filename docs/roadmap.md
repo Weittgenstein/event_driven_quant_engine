@@ -20,10 +20,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 19 — Native infrastructure
+### CE8 — Mean field games
 
-Benchmark typed tick replay against a Python reference. Verify venue sequence
-gaps and recovery, memory use and latency before adopting a C++20 kernel.
+Check the crowding fixed point, zero-interaction controls and unilateral gains
+against an independent solution.
 
 ## Execution sequence
 
@@ -141,7 +141,7 @@ account mechanics and Phase 22 owns paper brokerage.
 | 16 · Q pricing and derivatives | Shared stochastic analysis, curves, futures, options, calibration, implied volatility surfaces, Greeks, exercise, assignment and settlement | Verify parity, bounds, analytic benchmarks, repricing errors and a complete option lifecycle. |
 | 17 · Stochastic control and dynamic portfolio choice | Individual consumption, investment and hedging under P with CRRA and Epstein–Zin preferences | Recover the Merton solution, verify numerical convergence and reconcile a discretized policy against the account ledger. |
 | 18 · Joint P/Q research | Variance and term premia, scenario revaluation and nonlinear portfolio risk | Compare matched-horizon P and Q variance estimates, then reconcile scenario P&L including hedges, cash flows and costs. |
-| 19 · Native infrastructure | Optional C++20 library, Python bindings, typed tick data, venue sequence handling and replay benchmarks | Match a Python reference event by event. Record throughput, memory and latency distributions on fixed inputs. |
+| 19 · Native infrastructure | Optional C++20 library, Python bindings, typed tick data, venue sequence handling and replay benchmarks | [Implemented](ticks.md). Match a Python reference event by event. Record throughput, memory and latency distributions on fixed inputs. |
 | 20 · Market microstructure | Trades and L1, then L2/MBP and L3/MBO, order flow, independent event scheduler, latency, queues and partial fills | Rebuild a book across a gap and recovery. Verify that local observations never anticipate exchange events. |
 | 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
 | 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
@@ -696,6 +696,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 17A–17D [individual control](control.md) with recursive utility, Merton and implicit HJB policies.
 - Phase 17E–17H [predictors, costs, labor income and event-driven execution](control.md#17e).
 - Phase 18A–18C [P/Q research](joint.md) with matched premia, hedged revaluation and paired investor policies.
+- Phase 19 [typed tick batches](ticks.md) with a Python reference and an optional C++20 sequence scanner.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.

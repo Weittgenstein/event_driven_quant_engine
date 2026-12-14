@@ -92,12 +92,12 @@ without interacting with account execution or a limit order book.
 
 Python remains the public entry point. **Julia is the selected language for
 computational economics.** The [Julia integration](roadmap.md#computational-economics-with-julia)
-now verifies Phase 14E offline. Phase 19 native modules remain planned. Core imports, CLI commands,
+now verifies Phase 14E offline. [Phase 19](ticks.md) adds optional C++20 batch sequence validation. Core imports, CLI commands,
 research studies and daily replay must run without Julia or a native build.
 
 | Language | Responsibility | Reason for the boundary |
 | --- | --- | --- |
-| Python | Data and vintage selection, econometrics, ML, experiment orchestration, local tools and client adapters, reference calculations, execution rules, ledger checks and offline reports. Planned mission runtime. | Keep one definition of the information set and one way to audit an account. |
+| Python | Data and vintage selection, econometrics, ML, experiment orchestration, local tools and client adapters, reference calculations, execution rules, ledger checks and offline reports. Durable mission runtime. | Keep one definition of the information set and one way to audit an account. |
 | Julia | Structural macroeconomics, household and equilibrium solvers, continuous-time stochastic control and mean field games | Reuse economic model implementations and sparse numerical methods. Compare solvers on the same economic problem. |
 | C++20 | Optional kernels for order books, matching, event scheduling and other measured bottlenecks | Require a benchmark and agreement with the reference implementation before adopting a native path. |
 
@@ -218,6 +218,8 @@ model and protocol SDKs, storage, isolation and telemetry libraries. Study the
 Filter by information date before selecting revisions or compressing references.
 [LLM6](llm_agents.md#llm6) binds a primary hypothesis before any scores and checks
 the proposed verdict against a replayed fixed family. The holdout stays sealed.
+[LLM8](llm_agents.md#llm8) commits a host-admitted release and its bounded
+work allowance together before a worker resumes.
 Keep the QAH loop and recovery logic independent of any external agent runtime.
 Use simpler deterministic jobs when all decisions are known in advance.
 There is no chat UI or general-purpose coding assistant deliverable.
@@ -526,6 +528,9 @@ and net consumption have separate diagnostics.
 Follow the [language boundaries](#languages-and-dependencies). For native code,
 evaluate CMake, Python bindings and batch array interfaces with a small benchmark
 first. Keep ownership and lifetimes explicit.
+The [first native kernel](ticks.md) scans little-endian message headers through
+a synchronous C interface over owned NumPy arrays or read-only mappings.
+The Python streaming tracker remains the reference for per-message replay.
 Test native code with sanitizers, differential replay and repeatable benchmarks.
 Report hardware, build flags, throughput, memory and tail latency. Avoid a Python
 callback for every tick on the native fast path. Rust is deferred.
