@@ -123,6 +123,7 @@ The forecast archive and reference accounts are under `references/`.
 | Can RL recover known optima and value a logged policy? | `examples/learning_basics.py` | [Control, gradients and offline RL](docs/learning_basics.md) |
 | How close are learned policies to pricing and welfare benchmarks? | `examples/learning_control.py` | [Martingale tests, hedges and welfare](docs/learning_control.md) |
 | Is unilateral deviation profitable against a changing opponent? | `examples/learning_competition.py` | [Multi-agent markets](docs/learning_competition.md) |
+| How do route choice and quoting respond to latency and queues? | `examples/learning_execution.py` | [Execution and market making](docs/learning_execution.md) |
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | Can an agent defend a preregistered conclusion? | `examples/autonomous_research.py` and `-m examples.evaluate_agents` | [Research evaluation](docs/llm_agents.md#llm7) |
