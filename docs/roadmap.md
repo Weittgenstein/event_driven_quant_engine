@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 17F — Trading costs, borrowing and portfolio constraints
+### Phase 17G — Incomplete markets, labor income and liabilities
 
-Verify a proportional-cost no-trade region, binding limits and the same constrained zero-cost solution as costs vanish.
+Vary labor income correlation, measure shortfalls and recover the benchmark without cash flows.
 
 ## Execution sequence
 
@@ -236,7 +236,7 @@ can use these benchmarks later.
 | 17C | Single- and multi-asset Merton benchmarks | [Implemented](control.md#17c). Verified finite-horizon consumption, one-asset reduction, portfolio and consumption first-order conditions and HJB identity. |
 | 17D | Dynamic programming, HJB equations and finite differences | [Implemented](control.md#17d). Verified homogeneous boundaries, residuals, grid convergence to 17C and recursive/additive agreement. |
 | 17E | Stochastic investment opportunities and intertemporal hedging | [Implemented](control.md#17e). Solved the correlated predictor HJB and verified zero hedging and constant-opportunity limits. |
-| 17F | Trading costs, borrowing and portfolio constraints | Verify a no-trade region under proportional costs and feasibility at binding limits. Recover the zero-cost solution under the same constraints as costs vanish. |
+| 17F | Trading costs, borrowing and portfolio constraints | [Implemented](control.md#17f). Verified no-trade bands, gross and credit limits, cash identities and the constrained zero-cost limit. |
 | 17G | Incomplete markets, labor income and liabilities | Vary income correlation with traded returns, measure shortfall risk and recover the benchmark without external cash flows. |
 | 17H | Event-driven policy replay | Use actual marked holdings at the close and fill trades only at later opens. Reconcile positions, consumption, financing, fees, cash and NAV. Attribute gaps to rebalancing frequency, execution and costs. |
 
