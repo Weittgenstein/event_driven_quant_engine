@@ -62,7 +62,7 @@ summary with separate sampling and discretization checks. The same folder
 contains the convergence tables.
 
 Python drives the Lab. Optional [Julia benchmarks](docs/economics.md#ce1) cover
-demand estimation, household saving and general equilibrium responses. We plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
+demand estimation, household saving, general equilibrium responses and structural estimation. We plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
 Neither is required for these examples.
 
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.
@@ -118,6 +118,7 @@ The forecast archive and reference accounts are under `references/`.
 | Do continuous household policies conserve probability? | `examples/continuous.py` with Julia and SciPy | [HJB and KFE](docs/economics.md#ce3) |
 | How accurate are linear macro responses? | `examples/dsge.py` with Julia | [RBC and New Keynesian paths](docs/economics.md#ce4) |
 | How does policy affect heterogeneous households? | `examples/hank.py` with Julia | [Life-cycle HANK](docs/economics.md#ce5) |
+| Can a structural model forecast GDP first releases? | `examples/structural_estimation.py` with Julia and `.[econometrics]` | [Synthetic recovery and offline GDP replay](docs/economics.md#ce6) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
 | How do European option prices converge to Black–Scholes? | `examples/european_pricing.py` with `.[pricing]` | [P/Q diagnostics and pricing errors](docs/derivatives.md#reproduce-the-benchmark) |
 | Can dated option quotes reprice held-out strikes? | `examples/option_surface.py` with `.[pricing]` | [Synthetic surface and Greeks](docs/derivatives.md#dated-european-surface) |

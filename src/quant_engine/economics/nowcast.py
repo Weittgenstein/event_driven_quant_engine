@@ -118,6 +118,15 @@ def _changes(before, after, stamp):
                    source=row.source)
 
 
+def _lock_targets(labels, snapshot, target, first, last):
+    """The first visible numeric publication survives later revisions and expirations."""
+    for (name, period), row in snapshot.items():
+        if name == target and row.value is not None:
+            q = pd.Period(period, freq="Q")
+            if first <= q <= last:
+                labels.setdefault(q, row)
+
+
 def replay_nowcast(rows, *, monthly, target, first_quarter, last_quarter, as_of,
                    min_train=12, persistence=.6):
     """Predict the next unreported quarter. Declare a window with original target coverage."""
@@ -137,12 +146,7 @@ def replay_nowcast(rows, *, monthly, target, first_quarter, last_quarter, as_of,
         if not batch:
             continue
         changes.extend(batch)
-        # Lock the first numeric publication. Revisions and expirations cannot reopen a target.
-        for (name, period), row in snapshot.items():
-            if name == target and row.value is not None:
-                q = pd.Period(period, freq="Q")
-                if first <= q <= last:
-                    labels.setdefault(q, row)
+        _lock_targets(labels, snapshot, target, first, last)
         if len(labels) < min_train:
             continue
         quarter = max(labels) + 1

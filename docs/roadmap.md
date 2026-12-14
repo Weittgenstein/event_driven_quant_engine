@@ -1,10 +1,10 @@
 # Quant Research Lab · Roadmap
 
-**Phase 17 and CE1–CE5 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 17 and CE1–CE6 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
-Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [CE1–CE5](economics.md#ce1),
+Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [CE1–CE6](economics.md#ce1),
 LLM1 and [LLM3–LLM7](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -20,10 +20,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE6 — Structural estimation
+### CE7A — Lucas tree
 
-[Synthetic recovery and Bayesian diagnostics](economics.md#ce6) verified for RBC and two finite HANK responses.
-Next evaluate dated historical vintages against a frozen empirical baseline.
+Recover the consumption-based benchmark price under a specified endowment process.
+Follow the [equilibrium pricing sequence](#ce7-general-equilibrium-asset-pricing).
 
 ## Execution sequence
 
@@ -61,9 +61,8 @@ unavailable clients explicitly and keep independent local work runnable.
 ## Phase 14 — Macro and microeconomics (implemented)
 
 See the [economics guide](economics.md) for the offline study, dated inputs,
-estimator assumptions and limits on causal interpretation. The [structural models
-and mean field games](#computational-economics-with-julia) build on this work
-and remain planned.
+estimator assumptions and limits on causal interpretation. The [structural models](#computational-economics-with-julia) build on this work.
+Mean field games remain planned.
 
 | Step | Implemented | Verification |
 | --- | --- | --- |
@@ -154,7 +153,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1–CE5 implemented.** The numbers group related work.
+**CE1–CE6 implemented.** The numbers group related work.
 CE4 preceded CE3 because its discrete-time DSGE methods did not depend on 17D.
 
 **CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
@@ -168,7 +167,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE3 · Continuous-time Huggett and Aiyagari | CE1, 17D numerical methods | [Implemented](economics.md#ce3). Checked borrowing constraints, Euler errors, stationary and transient KFE, market clearing and independent space/time refinement. |
 | CE4 · RBC and representative-agent New Keynesian DSGE | CE1 | [Implemented](economics.md#ce4). Checked steady state, determinacy and the quadratic scaling of linearization errors under matched shocks. |
 | CE5 · HANK | CE2, CE4 | [Implemented](economics.md#ce5). Checked one- and two-asset sequence-space responses, constrained portfolio choices, budgets, markets and six consumption channels against independent derivatives and nonlinear perturbations. |
-| CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | Specify measurement equations and identification. Verify a state-space likelihood and Kalman filter on synthetic data, examine recovery, prior sensitivity and Bayesian diagnostics, then evaluate dated historical vintages against a frozen empirical baseline. |
+| CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | [Implemented](economics.md#ce6). Checked measurement, identification and Gaussian likelihood, recovered shock dynamics in RBC and finite HANK responses, compared priors and replayed GDP first releases against a frozen AR(1). |
 | CE7 · General equilibrium asset pricing | 12, 17B, CE2, CE6 for estimated scenarios | Follow the [pricing benchmarks](#ce7-general-equilibrium-asset-pricing). Check optimality, clearing and pricing errors separately from investor welfare. |
 | CE8 · Mean field games | CE1, 17D | Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
 
@@ -642,6 +641,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
 - CE5 [life-cycle HANK](economics.md#ce5) with nonlinear path checks and channel attribution.
+- CE6 [structural estimation](economics.md#ce6) with Bayesian shock recovery and dated GDP forecast comparisons.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

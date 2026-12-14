@@ -18,19 +18,26 @@ SPEC = dict(target=TARGET, monthly=["INDPRO", "PAYEMS"], first_quarter="2014Q3",
 END = "2025-03-31T23:59:59Z"
 
 
-def archived_gdp(paths, as_of=END):
+def archived_gdp(paths, as_of=END, *, growth_only=False):
     """Require a shared vintage window extending before the first training quarter."""
     cutoff = _instant(as_of)
+    expected = {TARGET} if growth_only else set(UNITS)
+    start = "2014-07-01" if growth_only else "2014-06-01"
+    if growth_only:
+        quarter = min(pd.Period(SPEC["last_quarter"]), pd.Period(cutoff.date(), freq="Q"))
+        end = str(quarter.start_time.date())
+    else:
+        end = min("2024-12-01", str(cutoff.date()))
     rows, sources = [], {}
     for path in paths:
         meta = json.loads((Path(path) / "manifest.json").read_text())
         params = meta["params"]
         series = params["series_id"]
-        if series not in UNITS or series in sources:
-            raise ValueError("Expected distinct GDP growth, production and payroll archives")
-        if (params["realtime_start"] > "2014-07-01" or params["observation_start"] > "2014-06-01"
+        if series not in expected or series in sources:
+            raise ValueError("Unexpected or duplicate macro archive")
+        if (params["realtime_start"] > "2014-07-01" or params["observation_start"] > start
                 or params["realtime_end"] < str(cutoff.date())
-                or params["observation_end"] < min("2024-12-01", str(cutoff.date()))):
+                or params["observation_end"] < end):
             raise ValueError("Incomplete archive window")
         data = fred(path, UNITS[series])
         if not data or any(r.series != series or r.source != "FRED:" + meta["sha256"] for r in data):
@@ -38,8 +45,8 @@ def archived_gdp(paths, as_of=END):
         rows.extend(data)
         sources[series] = dict(sha256=meta["sha256"], ingested_at=meta["ingested_at"],
                                versions=len(data), unit=UNITS[series])
-    if sources.keys() != UNITS.keys():
-        raise ValueError("Missing GDP growth, production or payroll archive")
+    if sources.keys() != expected:
+        raise ValueError("Missing macro archive")
     return rows, dict(kind="offline_fred", archives=sources)
 
 

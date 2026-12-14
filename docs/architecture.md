@@ -405,6 +405,15 @@ transient probability transport. [CE5](economics.md#ce5) solves finite-life HANK
 with one or two assets. Julia composes sequence-space Jacobians and Python checks
 them against household Euler derivatives and nonlinear equilibrium perturbations.
 
+[CE6](economics.md#ce6) separates the structural solution from statistical inference.
+Julia compiles the CE4 capital policy and stationary covariance for each persistence
+value without seeing observations. Python verifies the policy and runs a forward
+Kalman filter over first releases. A two-dimensional quadrature keeps uncertainty
+over shock persistence and scale in the predictive distribution. CE5 responses
+support a separate synthetic finite moving-average exercise. The GDP comparison
+uses the RBC model and a frozen empirical autoregression. Neither the filter
+nor the forecast assigns causal interpretations to historical innovations.
+
 A mean field game (MFG) couples each agent's best response to a population
 distribution or aggregate action. Verify that the induced population reproduces
 the one agents anticipated. In [trade crowding](https://arxiv.org/abs/1610.09904)
