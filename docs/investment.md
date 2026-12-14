@@ -9,7 +9,7 @@
 以下命令只处理合成校准，在项目根目录执行。
 
 ```bash
-.venv/bin/python examples/investment.py
+OPENBLAS_NUM_THREADS=1 .venv/bin/python examples/investment.py
 .venv/bin/python -m pytest -q tests/test_investment.py
 ```
 
@@ -108,6 +108,13 @@ NumPy 2.5.3、pandas 3.0.6、SciPy 1.18.1。Julia 首次求解 0.91 秒，重复
 11.42 MB。请求与响应分别为 1,571 和 85,986 字节，Python 核验 0.66 秒。
 这些时间依赖本地环境。输入参数与单位的 SHA-256 为
 `f54ea4d8a6d4768853f0cdff8ac8cc28210ff8f94894668e0c4b994c8b9a9650`。
+
+额外对 Python 参考解做了 480 组参数核验。初始资本取 .01、.03、.1、.2、.5、1、
+1.5、2、2.5、3、3.5、4，生产率在 .6 至 1 之间每隔 .1 取值，融资额度取 0、
+.025、.05、.1、.2、.4、2 和无限。以 1e−9 为容差，每组固定资本和生产率下，
+放宽额度时企业价值均未下降，额度为 2 时与无限额的价值相同。最大现金流核对误差
+低于 1.25e−13。BLAS 的线程数会影响有限差分末位。本机单线程与默认设置下，
+网格报告中导数误差列最大差值约 2.50e−9。复现实验固定单线程。
 
 ## 融资比较与 CE10 接口
 

@@ -3,11 +3,15 @@
 **Second research cycle · Phase 23–28, CE9–CE14 and LLM12–LLM18** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
-daily US equities, synthetic futures and European options through Python and the CLI.
+daily US equities, monthly research portfolios, synthetic futures and
+European options through Python and the CLI. Completed milestones include
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
-[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md), [CE10](asset_demand.md),
-LLM1 and [LLM3–LLM12](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
-[partial client coverage](llm_agents.md#外部客户端).
+[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure),
+[Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
+[Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md),
+[CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
+[CE10](asset_demand.md), LLM1 and [LLM3–LLM12](llm_agents.md#llm3).
+LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
 | --- | --- |
@@ -237,7 +241,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM9 · Multi-LLM-agent coordination | LLM7–8 | [Verified](llm_agents.md#llm9). Compare isolated research and review roles with one LLM agent at equal budget. Audit handoffs, conflicting evidence and reviewer independence. |
 | LLM10 · Portfolio management | LLM7–8, 21D | [Verified](llm_agents.md#llm10). Submit bounded portfolio intents in simulation. Verify independent optimization, risk rejection, cost attribution and ledger parity against fixed rules. |
 | LLM11 · Autonomous paper operations | LLM10, 22 | [Verified locally](llm_agents.md#llm11). Run an authorized paper mission through a disconnect, unknown order outcome, restart and stop. Reconcile broker and local records without duplicate orders. Exclude live routing. |
-| LLM12 · Model and harness benchmark | LLM7, LLM11 | [Verified locally](llm_agents.md#llm12). Matched 18 direct and QAH pairs. Neither local model completed a whole path in compliance. Native LLM2 coverage remains partial. |
+| LLM12 · Model and harness benchmark | LLM7, LLM11 | [Verified locally](llm_agents.md#llm12). Matched 36 direct and QAH pairs over two repetitions. Neither local model completed a whole path in compliance. Native LLM2 coverage remains partial. |
 | LLM13 · Long-term memory | LLM4, 25 | Retrieve dated source evidence across missions. Measure citation fidelity, contradictory evidence and leakage. |
 | LLM14 · Literature and hypotheses | LLM13 | Trace a paper to a falsifiable preregistration with competing explanations and a fixed sample. |
 | LLM15 · Isolated code execution | LLM14 | Run and repair generated research code under bounded data access, compute, network and output permissions. Test denial and cleanup. |
@@ -364,6 +368,35 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-15 the code in `a338da3` passed **1,709 tests** with no skips in
+423.27 s, including 70 additions and 17 tests on isolated disposable
+PostgreSQL 16.16. Earlier full runs exposed clock corrections during mission
+wake-up and restart. The final run includes the timer fixes, same-boot and
+changed-boot tests, stale-quote checks and expiry after a rejected wake.
+
+The installed wheel ran outside the checkout. With single-threaded BLAS,
+all 24 CSVs from Phase 24 and CE9–10 matched the source runs byte for byte.
+The wheel also reproduced all six deterministic LLM12 pairs with an empty PATH.
+
+- [LLM12](llm_agents.md#llm12) matched all 36 direct and QAH pairs over two
+  repetitions, including all 12 triggered broker recoveries. Per repetition,
+  the 135M model followed 3/39 portfolio and 1/9 paper instructions. Risk
+  blocked all 48 over-limit requests from the 360M model. No order meant
+  no broker interruption to score. An earlier two-repeat run lost
+  one pair to a host clock rollback. [Durable timers](architecture.md#mission-duration-and-market-clocks)
+  now account for sleep and reattachment without refunding elapsed time. All three LLM2 SDK profiles
+  matched six replay outcomes each. No new native client was exercised.
+- [Phase 24](empirical_pricing.md) used one revised French archive vintage.
+  The 25 training portfolios and 49 held-out industries yielded 29,645
+  scored industry-months. The three-factor minus market pricing error was
+  +4.18 bp/month, with a paired 95% interval of [−4.19, +8.69].
+  The additional daily audit found 60 discrepancies beyond rounding bounds.
+- [CE9](investment.md) verified 12 synthetic firms on five grids. The largest
+  fine-grid derivative discrepancy was below 5.32e−6. [CE10](asset_demand.md)
+  used three of those firm values. Weak or exclusion-violating instruments
+  could not enter the flow cases. The maximum relative market-clearing
+  error across 11 synthetic cases was below 8.59e−13.
 
 On 2026-12-15 the code in `0ebd15a` passed **1,639 tests** with no skips in
 387.18 s, including 95 additions and 17 tests on isolated disposable
