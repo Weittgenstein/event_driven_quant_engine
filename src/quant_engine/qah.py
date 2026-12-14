@@ -1,4 +1,5 @@
 """A bounded, offline Quant Agent Harness for the six-trial Lab mission."""
+from datetime import datetime, timezone
 from hashlib import file_digest
 from importlib.metadata import version
 import json
@@ -12,6 +13,7 @@ from pydantic import Field, ValidationError
 from .experiments.archive import digest
 from .lab import VERSION, synthetic_tools
 from .lab.contract import Positive, Strict
+from .research_memory import CUTOFF, ContextLimit, Mode, ResearchMemory, remember_attempts
 
 FACTORS = ("REV_5", "MOM_20", "MOM_252_21")
 REASON = "Insufficient train Rank IC dates: 0 < 5"
@@ -19,6 +21,8 @@ PLAN = ("declare", "batch", "show", "remaining", "replay", "show", "finish")
 
 
 class Budget(Strict):
+    context_bytes: Positive = 768
+    memory_mode: Mode = "combined"
     steps: Positive = 12
     calls: int = Field(default=10, ge=0, le=32)
     attempts: int = Field(default=12, ge=0, le=12)
@@ -35,6 +39,11 @@ class Observation(Strict):
     attempts_left: int
     tokens_left: int
     steps_left: int
+    data_cutoff: str = CUTOFF.isoformat()
+    knowledge_at: str = ""
+    seconds_left: float = 0.
+    permissions: tuple[str, ...] = ()
+    evidence: tuple[str, ...] = ()
 
 
 class Decision(Strict):
@@ -178,6 +187,7 @@ def run_mission(root, model: Model, *, budget=Budget(), read_only=False):
     path = Path(root) / run_id
     path.mkdir(parents=True)
     tools = synthetic_tools(path / "lab", caller_id="qah", read_only=read_only)
+    memory = ResearchMemory(path / "memory.sqlite3")
     start = monotonic()
     summary = dict(run_id=run_id, mission_id=tools.mission.mission_id, model=type(model).__name__,
                    permissions=sorted(tools.permissions), budget=budget.model_dump(), model_cost_usd=0.0,
@@ -226,6 +236,14 @@ def run_mission(root, model: Model, *, budget=Budget(), read_only=False):
                                 succeeded=result.succeeded if result else 0, failed=result.failed if result else 0,
                                 calls_left=budget.calls-summary["calls"], attempts_left=budget.attempts-summary["attempts"],
                                 tokens_left=budget.tokens-summary["tokens"], steps_left=budget.steps-step+1)
+            state = state.model_copy(update={"permissions": tuple(sorted(tools.permissions)),
+                                             "seconds_left": round(max(0., budget.seconds-(monotonic()-start)), 3)})
+            try:
+                state = memory.assemble(run_id, cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
+                                        topic="MOM_252_21", mode=budget.memory_mode,
+                                        byte_limit=budget.context_bytes, base=state)
+            except ContextLimit:
+                raise _Stop("context_exhausted") from None
             summary["steps"] = step
             trace("observation", model_call_id=f"{run_id}-{step}", state=state.model_dump())
             try:
@@ -251,6 +269,8 @@ def run_mission(root, model: Model, *, budget=Budget(), read_only=False):
             charge = {"batch": 2, "remaining": state.pending, "replay": 6}.get(action, 0)
             result = execute(action, key, charge)
             actions = _advance(action, result, history, summary, charge)
+            if action != "show":
+                remember_attempts(memory, run_id, result, datetime.now(timezone.utc))
             key = result.experiment_id
         raise _Stop("budget_exhausted")
     except _Stop as end:

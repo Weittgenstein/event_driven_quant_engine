@@ -213,6 +213,8 @@ This is a deliberate boundary for [library reuse](#library-reuse). Use public
 model and protocol SDKs, storage, isolation and telemetry libraries. Study the
 [Codex loop](https://openai.com/index/unrolling-the-codex-agent-loop/) and
 [App Server](https://openai.com/index/unlocking-the-codex-harness/) as references.
+[LLM4](llm_agents.md#llm4) projects typed observations from a mission-local evidence store.
+Filter by information date before selecting revisions or compressing references.
 Keep the QAH loop and recovery logic independent of any external agent runtime.
 Use simpler deterministic jobs when all decisions are known in advance.
 There is no chat UI or general-purpose coding assistant deliverable.
