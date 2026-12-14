@@ -321,6 +321,33 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-14 the code in `ac6849b` passed **1,110 tests** with no skips in
+200.82 s, including 17 on an isolated disposable PostgreSQL 16.16 instance.
+[CE6](economics.md#ce6) added 52 tests. Python 3.12.3, NumPy 2.5.3, pandas 3.0.6,
+SciPy 1.18.1, statsmodels 0.14.6, Julia 1.13.0 and JSON.jl 1.12.2 ran the
+benchmarks. An installed wheel outside the checkout with a second Julia depot
+reproduced all seven CE6 CSVs byte for byte.
+
+- The 49 RBC persistence values matched the CE4 policy within 8.80e−14.
+  Five synthetic designs checked dense Gaussian conditioning and recovery.
+  The largest 320-period posterior mean errors across both priors were
+  .101 or less for persistence and 6.18% or less for innovation scale.
+- For each of 30 GDP forecasts, a separate calculation built the joint
+  covariance from 2,048 terms of the CE4 impulse response. Dense conditioning
+  and integration matched both prior specifications within 2.33e−13 percentage
+  points. The frozen AR(1) matched a separate regression within 4.56e−15.
+  The [paired MAE interval](economics.md#ce6) included zero.
+- Truncating the archive replay at 2021-07-02 00:00 UTC reproduced the first
+  27 release rows, 16 forecasts, 32 posterior summaries and 15 scores byte for byte.
+  Phase 14 without Julia on PATH reproduced all six files of its 264-update
+  offline study and agreed on the 30 target vintages.
+
+In one local GDP run the Julia process took 1.95 s including startup,
+compilation, two solves and transfer (638 bytes in, 18,926 out). First and
+repeat solves took 788 and 4.2 ms, with 311 MiB peak process RSS. Python
+checked the solutions in 6.2 ms and spent 1.67 s on inference and scoring.
+These timings were taken alongside the test suite.
+
 On 2026-12-14 at `3c9f6a6`, **1,058 tests passed** with no skips in 149.89 s,
 including 17 on an isolated disposable PostgreSQL 16.16 instance. This adds
 67 tests since `ed601cb`. An installed wheel outside the checkout ran the
