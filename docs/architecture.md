@@ -469,6 +469,15 @@ using only the scenario state. Add exercise, settlement, hedging, financing and 
 once. Reconcile position-level cash flows to portfolio P&L. Test expiry, a flat
 scenario and a hand-priced contract before scaling up.
 
+[Phase 18](joint.md) implements these checks with dated synthetic quotes,
+surveys and paths. The revaluation experiment resets conditional Q marks at
+each close and trades the prior hedge decision at the next open. Its curve and
+volatility scenarios have no fitted dynamic change of measure. The separate
+investor experiment maps CE6 shock estimates into CE7 consumption scenarios
+by assumption. It freezes a conditional model and an empirical distribution
+before evaluating one investor on paired synthetic dates. Prices, forecasts
+and net consumption have separate diagnostics.
+
 ### Assets and simulation
 
 - **Shared contracts.** The [registry](../src/quant_engine/instruments.py)

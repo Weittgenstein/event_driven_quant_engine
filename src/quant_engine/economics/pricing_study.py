@@ -12,10 +12,8 @@ from .exchange import exchange_study, exchange_table
 from .structural import require
 
 
-def sample_tree(tree, dates, seed):
-    """Draw consecutive physical transitions. The extra claims are in zero net supply."""
-    rng = np.random.default_rng(seed)
-    i = 0
+def claim_returns(tree):
+    """One-period state-contingent claims, each in zero net supply."""
     news = np.array([-1., -1., 1., 1.])
     shock = np.array([-1., 1., -1., 1.])
     payoffs = dict(growth=tree.growth**3, news=1+.1*news, interaction=1+.15*news*shock)
@@ -24,6 +22,14 @@ def sample_tree(tree, dates, seed):
         price = tree.mean(tree.sdf*payoff)
         gross[name] = payoff/price[:, None]
         require(np.max(abs(tree.mean(tree.sdf*gross[name])-1)) < 1e-11, "Claim pricing failed")
+    return gross
+
+
+def sample_tree(tree, dates, seed):
+    """Draw consecutive physical transitions. The extra claims are in zero net supply."""
+    gross = claim_returns(tree)
+    rng = np.random.default_rng(seed)
+    i = 0
     records = []
     for _ in dates:
         k = rng.choice(4, p=tree.probability[i])

@@ -100,10 +100,16 @@ def verify(p, result):
     return {c["name"]: _check(p, c, row) for c, row in zip(p["cases"], result, strict=True)}
 
 
-def tree_study(**runtime):
+def tree_study(*, shock_parameters=None, **runtime):
+    p = calibration()
+    if shock_parameters is not None:
+        rho, sigma = array(shock_parameters, (2,))
+        require(0 <= rho < 1 and 0 < sigma < 1, "Invalid shock calibration")
+        base = next(case for case in p["cases"] if case["name"] == "recursive")
+        p.update(sigma=sigma, cases=[dict(base, rho=rho, name="estimated")])
     units = dict(time="quarter", growth="gross consumption", returns="gross real",
                  ratio="ex-dividend price / consumption", supply=dict(tree=1, bond=0))
-    report, result = benchmark("equilibrium", units, calibration(), verify, **runtime)
+    report, result = benchmark("equilibrium", units, p, verify, **runtime)
     return report, {row["name"]: unpack(row) for row in result}
 
 

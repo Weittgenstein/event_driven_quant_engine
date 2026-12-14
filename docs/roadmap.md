@@ -1,10 +1,10 @@
 # Quant Research Lab · Roadmap
 
-**Phase 17 and CE1–CE7 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 18 and CE1–CE7 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
-Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [CE1–CE7](economics.md#ce1),
+Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md), [CE1–CE7](economics.md#ce1),
 LLM1 and [LLM3–LLM7](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -20,9 +20,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 18C — Structural scenarios
+### LLM8 — Event-driven missions
 
-Compare frozen CE6–7 structural and empirical scenarios on matched investor outcomes.
+Replay a dated release, a duplicate notification, a correction and a stale event.
+Wake the right mission once per eligible event and honor its limits.
 
 ## Execution sequence
 
@@ -255,7 +256,7 @@ benchmark runnable independently. Advance through these pricing checks in order.
 
 ### Phase 18 — Joint P/Q research
 
-Phase 14 can supply dated states and empirical benchmarks. The
+[Phase 18](joint.md) is implemented. Phase 14 can supply dated states and empirical benchmarks. The
 [Julia research track](#computational-economics-with-julia) can supply structural
 scenarios for [equilibrium pricing](architecture.md#general-equilibrium-asset-pricing).
 Phase 17 can run independently with estimated P dynamics. In Phase 18, compare
@@ -269,7 +270,7 @@ separately from pricing fit.
 | --- | --- |
 | 18A · Variance and term premia | [Verified](joint.md). Align P forecasts and Q prices by horizon, units, calendar and information cutoff. |
 | 18B · Scenario revaluation | [Verified](joint.md). Mark under Q along P paths and reconcile nonlinear portfolio P&L including all cash flows exactly once. |
-| 18C · Structural scenarios | Use CE6–7 scenarios for the matched comparison above. Record pricing, forecasting and welfare results separately. |
+| 18C · Structural scenarios | [Verified](joint.md). Use CE6–7 scenarios for the matched comparison above. Record pricing, forecasting and welfare results separately. |
 
 ### Phase 20 — Market microstructure
 
@@ -663,6 +664,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 16B–16D [discount curves, strike holdout and European settlement](derivatives.md#curves-and-forwards).
 - Phase 17A–17D [individual control](control.md) with recursive utility, Merton and implicit HJB policies.
 - Phase 17E–17H [predictors, costs, labor income and event-driven execution](control.md#17e).
+- Phase 18A–18C [P/Q research](joint.md) with matched premia, hedged revaluation and paired investor policies.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
