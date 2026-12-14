@@ -2,9 +2,7 @@
 from datetime import datetime, timezone
 from hashlib import file_digest
 from importlib.metadata import version
-import json
-from pathlib import Path
-from time import monotonic
+from time import time
 from typing import Protocol
 from uuid import uuid4
 
@@ -12,7 +10,8 @@ from pydantic import Field, ValidationError
 
 from .experiments.archive import digest
 from .lab import VERSION, synthetic_tools
-from .lab.contract import Positive, Strict
+from .lab.contract import Attempt, Positive, Result, Strict
+from .mission_store import MissionStore
 from .research_memory import CUTOFF, ContextLimit, Mode, ResearchMemory, remember_attempts
 
 FACTORS = ("REV_5", "MOM_20", "MOM_252_21")
@@ -57,7 +56,8 @@ class Model(Protocol):
 
 class Scripted:
     def __init__(self, actions=PLAN):
-        self.actions = iter(actions)
+        self.sequence = tuple(actions)
+        self.actions = iter(self.sequence)
 
     def decide(self, state):
         return Decision(action=next(self.actions, "stop"), tokens=0)
@@ -181,100 +181,223 @@ def _advance(action, result, history, summary, charge):
     return ("batch",) if not history else ("remaining", "batch")
 
 
-def run_mission(root, model: Model, *, budget=Budget(), read_only=False):
-    """One fresh run. Only trusted local adapters, with zero billable API cost."""
-    run_id = uuid4().hex
-    path = Path(root) / run_id
-    path.mkdir(parents=True)
-    tools = synthetic_tools(path / "lab", caller_id="qah", read_only=read_only)
-    memory = ResearchMemory(path / "memory.sqlite3")
-    start = monotonic()
-    summary = dict(run_id=run_id, mission_id=tools.mission.mission_id, model=type(model).__name__,
-                   permissions=sorted(tools.permissions), budget=budget.model_dump(), model_cost_usd=0.0,
-                   calls=0, attempts=0, tokens=0, steps=0)
+def _identity(model):
+    identity = dict(model=type(model).__name__)
     if isinstance(model, LocalModel):
-        summary.update(model_sha256=model.sha256, llama_cpp_python=version("llama-cpp-python"))
+        identity.update(model_sha256=model.sha256, llama_cpp_python=version("llama-cpp-python"))
+    if isinstance(model, Scripted):
+        identity.update(script_sha256=digest(model.sequence))
+    return identity
 
-    def trace(kind, **fields):
-        with (path / "trace.jsonl").open("a", encoding="utf8") as stream:
-            print(json.dumps(dict(kind=kind, step=summary["steps"], elapsed=monotonic()-start, **fields)), file=stream)
 
-    def check_time():
-        if monotonic() - start >= budget.seconds:
+def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=None):
+    """Bind the adapter, host grants, expiry and budgets before the first decision."""
+    if expires_at is not None and (not isinstance(expires_at, datetime) or expires_at.utcoffset() is None):
+        raise ValueError("Expected aware mission expiry")
+    run_id = uuid4().hex
+    mission_id = "m_" + run_id
+    store = MissionStore(root, mission_id, create=True)
+    tools = synthetic_tools(store.path / "lab", caller_id="qah", read_only=read_only)
+    ResearchMemory(store.path / "memory.sqlite3")
+    summary = dict(run_id=run_id, mission_id=mission_id, **_identity(model), status="running",
+                   permissions=sorted(tools.permissions), budget=budget.model_dump(), model_cost_usd=0.0,
+                   calls=0, attempts=0, tokens=0, steps=0, expires_at=expires_at.timestamp() if expires_at else None)
+    state = dict(summary=summary, start=time(), read_only=read_only, phase="ready", history=[],
+                 actions=["declare"], pending=6, succeeded=0, failed=0, journal_hash=digest([]))
+    store.save(state, "created", mission_id=mission_id)
+    return mission_id
+
+
+def mission_status(root, mission_id):
+    store = MissionStore(root, mission_id)
+    state = store.load()
+    summary = state["summary"]
+    if summary["status"] == "running":
+        return dict(summary, phase=state["phase"], cancel_requested=store.cancelled())
+    return summary
+
+
+def cancel_mission(root, mission_id):
+    """Signal cancellation. The worker reconciles any in-flight effect before stopping."""
+    store = MissionStore(root, mission_id)
+    store.cancel()
+    return mission_status(root, mission_id)
+
+
+class _Worker:
+    def __init__(self, store, state, model):
+        self.store, self.state, self.model = store, state, model
+        self.summary = state["summary"]
+        self.budget = Budget.model_validate(self.summary["budget"])
+        self.tools = synthetic_tools(store.path / "lab", caller_id="qah", read_only=state["read_only"])
+        self.memory = ResearchMemory(store.path / "memory.sqlite3")
+
+    def check(self):
+        if self.store.cancelled():
+            raise _Stop("cancelled")
+        now = time()
+        expiry = self.summary["expires_at"]
+        if expiry is not None and now >= expiry:
+            raise _Stop("expired")
+        elapsed = now-self.state["start"]
+        if elapsed < 0 or elapsed >= self.budget.seconds:
             raise _Stop("budget_exhausted")
+        return self.budget.seconds-elapsed
 
-    def execute(action, key, charge):
-        payload = _request(action, key, f"step{summary['steps']}")
-        for retry in range(2):
-            check_time()
-            if summary["calls"] >= budget.calls or summary["attempts"] + charge > budget.attempts:
-                raise _Stop("budget_exhausted")
-            summary["calls"] += 1
-            request_id = f"call{summary['calls']}"
-            trace("intent", request_id=request_id, operation=payload["operation"], checksum=digest(payload))
+    def decide(self):
+        s, b, state = self.summary, self.budget, self.state
+        if s["steps"] >= b.steps:
+            raise _Stop("budget_exhausted")
+        base = Observation(actions=tuple(state["actions"]), pending=state["pending"], succeeded=state["succeeded"],
+                           failed=state["failed"], calls_left=b.calls-s["calls"], attempts_left=b.attempts-s["attempts"],
+                           tokens_left=b.tokens-s["tokens"], steps_left=b.steps-s["steps"],
+                           permissions=tuple(s["permissions"]), seconds_left=round(self.check(), 3))
+        try:
+            view = self.memory.assemble(s["run_id"], cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
+                                        topic="MOM_252_21", mode=b.memory_mode, byte_limit=b.context_bytes, base=base)
+        except ContextLimit:
+            raise _Stop("context_exhausted") from None
+        s["steps"] += 1
+        state["phase"] = "inference"
+        self.store.save(state, "observation", model_call_id=f"{s['run_id']}-{s['steps']}", state=view.model_dump())
+        self.check()
+        try:
+            decision = Decision.model_validate(self.model.decide(view))
+        except _Stop:
+            raise
+        except ValidationError:
+            raise _Stop("invalid_action") from None
+        except Exception:
+            raise _Stop("model_error") from None
+        s["tokens"] += decision.tokens
+        if s["tokens"] > b.tokens:
+            raise _Stop("budget_exhausted")
+        action = decision.action
+        if action == "stop":
+            raise _Stop("stopped")
+        if action not in state["actions"]:
+            raise _Stop("invalid_action")
+        state.update(phase="decided", action=action, retry=0,
+                     charge={"batch": 2, "remaining": state["pending"], "replay": 6}.get(action, 0))
+        self.store.save(state, "decision", action=action, tokens=decision.tokens)
+
+    def intent(self):
+        s, state = self.summary, self.state
+        self.check()
+        if state["action"] == "finish":
+            raise _Stop("completed")
+        if s["calls"] >= self.budget.calls or s["attempts"]+state["charge"] > self.budget.attempts:
+            raise _Stop("budget_exhausted")
+        payload = _request(state["action"], s.get("experiment_id"), f"step{s['steps']}")
+        request_id = f"call{s['calls']+1}"
+        state.update(phase="intent", request=dict(payload, request_id=request_id))
+        self.store.save(state, "intent", request_id=request_id, operation=payload["operation"], checksum=digest(payload))
+
+    def dispatch(self):
+        s, state = self.summary, self.state
+        request = state["request"]
+        events = self.tools.events()
+        _require(len(events) in (s["calls"], s["calls"]+1) and digest(events[:s["calls"]]) == state["journal_hash"])
+        if len(events) == s["calls"]:
+            self.check()
             try:
-                receipt = tools.call(dict(payload, request_id=request_id))
+                receipt = self.tools.call(request)
             except Exception:
                 raise _Stop("unknown_effect") from None
-            event = _audit_receipt(tools, summary, payload, request_id, receipt)
-            trace("receipt", event_id=event["id"], request_id=request_id, error=receipt.error,
-                  result_hash=event["result_hash"], attempts=event["attempts"])
-            check_time()
-            if receipt.status == "ok":
-                _require(receipt.attempts_started == charge)
-                return receipt.result
-            if not receipt.retryable or retry or receipt.attempts_started:
-                raise _Stop(receipt.error or "tool_error")
+            recovered = False
+        else:
+            # Never submit an outstanding request twice, including after a lost return value.
+            try:
+                receipt = self.tools.recover(request)
+            except ValueError:
+                raise _Stop("unknown_effect") from None
+            _require(receipt is not None)
+            recovered = True
+        s["calls"] += 1
+        event = _audit_receipt(self.tools, s, request, request["request_id"], receipt)
+        state["journal_hash"] = digest(self.tools.events())
+        state.update(phase="received", receipt=receipt.model_dump(), received_at=datetime.now(timezone.utc).isoformat())
+        self.store.save(state, "receipt", event_id=event["id"], request_id=request["request_id"],
+                        error=receipt.error, result_hash=event["result_hash"], attempts=event["attempts"],
+                        recovered=recovered)
 
-    key = result = None
-    actions = ("declare",)
-    history = []
-    try:
-        for step in range(1, budget.steps + 1):
-            check_time()
-            state = Observation(actions=actions, pending=len(result.pending) if result else 6,
-                                succeeded=result.succeeded if result else 0, failed=result.failed if result else 0,
-                                calls_left=budget.calls-summary["calls"], attempts_left=budget.attempts-summary["attempts"],
-                                tokens_left=budget.tokens-summary["tokens"], steps_left=budget.steps-step+1)
-            state = state.model_copy(update={"permissions": tuple(sorted(tools.permissions)),
-                                             "seconds_left": round(max(0., budget.seconds-(monotonic()-start)), 3)})
-            try:
-                state = memory.assemble(run_id, cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
-                                        topic="MOM_252_21", mode=budget.memory_mode,
-                                        byte_limit=budget.context_bytes, base=state)
-            except ContextLimit:
-                raise _Stop("context_exhausted") from None
-            summary["steps"] = step
-            trace("observation", model_call_id=f"{run_id}-{step}", state=state.model_dump())
-            try:
-                decision = Decision.model_validate(model.decide(state))
-            except _Stop:
-                raise
-            except ValidationError:
-                raise _Stop("invalid_action") from None
-            except Exception:
-                raise _Stop("model_error") from None
-            summary["tokens"] += decision.tokens
-            check_time()
-            if summary["tokens"] > budget.tokens:
-                raise _Stop("budget_exhausted")
-            action = decision.action
-            if action == "stop":
-                raise _Stop("stopped")
-            if action not in actions:
-                raise _Stop("invalid_action")
-            trace("decision", action=action, tokens=decision.tokens)
-            if action == "finish":
-                raise _Stop("completed")
-            charge = {"batch": 2, "remaining": state.pending, "replay": 6}.get(action, 0)
-            result = execute(action, key, charge)
-            actions = _advance(action, result, history, summary, charge)
-            if action != "show":
-                remember_attempts(memory, run_id, result, datetime.now(timezone.utc))
-            key = result.experiment_id
-        raise _Stop("budget_exhausted")
-    except _Stop as end:
-        summary.update(status=str(end), elapsed_seconds=monotonic()-start)
-        trace("terminal", status=str(end))
-    (path / "summary.json").write_text(json.dumps(summary, indent=2))
-    return summary
+    def apply(self):
+        s, state = self.summary, self.state
+        receipt = state["receipt"]
+        if receipt["status"] == "error":
+            if not receipt["retryable"] or state["retry"] or receipt["attempts_started"]:
+                raise _Stop(receipt["error"] or "tool_error")
+            state.update(phase="decided", retry=1)
+            self.store.save(state, "retry")
+            return
+        _require(receipt["attempts_started"] == state["charge"])
+        result = Result.model_validate(receipt["result"])
+        history = [Attempt.model_validate(a) for a in state["history"]]
+        actions = _advance(state["action"], result, history, s, state["charge"])
+        if state["action"] != "show":
+            remember_attempts(self.memory, s["run_id"], result, datetime.fromisoformat(state["received_at"]))
+        state.update(phase="ready", actions=actions, history=[a.model_dump() for a in history],
+                     pending=len(result.pending), succeeded=result.succeeded, failed=result.failed)
+        del state["receipt"]
+        self.store.save(state, "applied", event_id=receipt["event_id"])
+
+    def run(self, max_steps):
+        state, s = self.state, self.summary
+        initial = s["steps"]
+        if isinstance(self.model, Scripted):
+            self.model.actions = iter(self.model.sequence[initial:])
+        try:
+            if state["phase"] == "inference":
+                raise _Stop("unknown_inference")
+            prior = self.tools.events()
+            _require(digest(prior[:s["calls"]]) == state["journal_hash"]
+                     and (state["phase"] == "intent" or len(prior) == s["calls"]))
+            while True:
+                if state["phase"] == "ready":
+                    self.check()
+                    if max_steps is not None and s["steps"]-initial >= max_steps:
+                        return mission_status(self.store.path.parent, s["mission_id"])
+                    self.decide()
+                elif state["phase"] == "decided":
+                    self.intent()
+                elif state["phase"] == "intent":
+                    self.dispatch()
+                elif state["phase"] == "received":
+                    self.apply()
+                else:
+                    raise _Stop("invalid_checkpoint")
+        except _Stop as end:
+            if str(end) == "unknown_effect":
+                events = self.tools.events()
+                s.update(calls=len(events), attempts=sum(e["attempts"] for e in events))
+            s.update(status=str(end), elapsed_seconds=max(0., time()-state["start"]))
+            state["phase"] = "terminal"
+            self.store.save(state, "terminal", status=str(end))
+            self.store.export(s)
+            return s
+
+
+def resume_mission(root, mission_id, model: Model, *, max_steps=None, read_only=False):
+    """Reattach one worker. A client may restrict permissions but cannot expand them."""
+    if max_steps is not None and (type(max_steps) is not int or max_steps < 1):
+        raise ValueError("Expected positive step limit")
+    store = MissionStore(root, mission_id)
+    with store.writer():
+        state = store.load()
+        summary = state["summary"]
+        if summary["status"] != "running":
+            store.export(summary)
+            return summary
+        if read_only and not state["read_only"]:
+            raise PermissionError("Read-only client cannot resume a writing mission")
+        if any(summary.get(k) != v for k, v in _identity(model).items()):
+            raise ValueError("Adapter differs from mission")
+        if not (store.path / "memory.sqlite3").is_file() or not list((store.path / "lab").glob("*/lab.sqlite3")):
+            raise ValueError("Missing mission evidence")
+        return _Worker(store, state, model).run(max_steps)
+
+
+def run_mission(root, model: Model, *, budget=Budget(), read_only=False):
+    """Start a fresh durable mission with a trusted zero-cost local adapter."""
+    mission_id = create_mission(root, model, budget=budget, read_only=read_only)
+    return resume_mission(root, mission_id, model)

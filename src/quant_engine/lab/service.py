@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS actions (
     id TEXT PRIMARY KEY, signature TEXT NOT NULL, operation TEXT NOT NULL,
     experiment_id TEXT, result TEXT, result_hash TEXT
 );
+CREATE TABLE IF NOT EXISTS recovery (
+    event_id INTEGER PRIMARY KEY, signature TEXT NOT NULL, receipt TEXT, checksum TEXT
+);
 """
 _RETRYABLE = {"busy", "timeout", "interrupted"}
 
@@ -129,6 +132,9 @@ class LabTools:
                     request = OPERATIONS[name][0].model_validate(raw)
                 except ValidationError:
                     raise _Reject("invalid_request") from None
+                with db:
+                    db.execute("INSERT INTO recovery(event_id, signature) VALUES (?, ?)",
+                               (event, digest(request.model_dump())))
                 deadline = start + self.mission.timeout_seconds
                 result, cached = self._dispatch(db, event, request, deadline)
             except _Reject as exc:
@@ -152,10 +158,56 @@ class LabTools:
                                               key, fingerprint, event))
                 started, used = db.execute("""SELECT attempts, (SELECT sum(attempts) FROM events)
                                                FROM events WHERE id=?""", (event,)).fetchone()
-            return Receipt(event_id=event, mission_id=self.mission.mission_id, caller_id=self.caller.caller_id,
-                           operation=name, request_id=request_id, status="error" if error else "ok",
-                           error=error, retryable=error in _RETRYABLE, cached=cached, calls_used=event,
-                           attempts_used=used, attempts_started=started, elapsed_ms=elapsed, result=result)
+                receipt = Receipt(event_id=event, mission_id=self.mission.mission_id, caller_id=self.caller.caller_id,
+                                  operation=name, request_id=request_id, status="error" if error else "ok",
+                                  error=error, retryable=error in _RETRYABLE, cached=cached, calls_used=event,
+                                  attempts_used=used, attempts_started=started, elapsed_ms=elapsed, result=result)
+                self._save_receipt(db, receipt)
+            return receipt
+
+    @staticmethod
+    def _save_receipt(db, receipt):
+        db.execute("UPDATE recovery SET receipt=?,checksum=? WHERE event_id=?",
+                   (receipt.model_dump_json(), digest(receipt.model_dump()), receipt.event_id))
+
+    def recover(self, payload):
+        """Exclusive host recovery of the last intent. Never dispatch an operation here."""
+        name = payload["operation"]
+        if name not in self.permissions:
+            raise ValueError("Unauthorized recovery")
+        request = OPERATIONS[name][0].model_validate(payload)
+        with closing(sqlite3.connect(self._journal)) as db, db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""SELECT e.*, r.signature, r.receipt, r.checksum
+                                 FROM events e LEFT JOIN recovery r ON r.event_id=e.id
+                                 WHERE e.caller=? AND e.request_id=?""",
+                              (self.caller.caller_id, request.request_id)).fetchall()
+            if not rows:
+                return None
+            if len(rows) != 1 or rows[0]["signature"] != digest(request.model_dump()):
+                raise ValueError("Ambiguous or mismatched request")
+            event = rows[0]
+            if event["receipt"]:
+                receipt = Receipt.model_validate_json(event["receipt"])
+                if digest(receipt.model_dump()) != event["checksum"]:
+                    raise ValueError("Corrupt receipt")
+                return receipt
+            # A process may die after committing the action but before closing its audit event.
+            action = db.execute("SELECT * FROM actions WHERE id=?", (event["action_id"],)).fetchone()
+            if (event["status"] != "pending" or not action or not action["result"]
+                    or action["signature"] != digest(request.model_dump(exclude={"request_id"}))
+                    or action["id"] != digest([self.mission.mission_id, request.idempotency_key])):
+                raise ValueError("Unresolved tool effect")
+            result = _verified(action["result"], action["result_hash"])
+            used, = db.execute("SELECT sum(attempts) FROM events").fetchone()
+            receipt = Receipt(event_id=event["id"], mission_id=self.mission.mission_id, caller_id=event["caller"],
+                              request_id=request.request_id, operation=name, status="ok", error=None, retryable=False,
+                              cached=False, calls_used=event["id"], attempts_used=used, attempts_started=event["attempts"],
+                              elapsed_ms=0., result=result)
+            db.execute("UPDATE events SET status='ok', experiment_id=?, result_hash=? WHERE id=?",
+                       (result.experiment_id, action["result_hash"], event["id"]))
+            self._save_receipt(db, receipt)
+            return receipt
 
     def _dispatch(self, db, event, request, deadline):
         if monotonic() >= deadline:
