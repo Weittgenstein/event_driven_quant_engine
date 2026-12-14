@@ -402,3 +402,43 @@ MCP 另需 `.[mcp]`。为已创建的单个任务配置 stdio 进程
 合成种子 42 的 REV_5 五日验证结果有 52 个成熟日期，平均 Rank IC 约 .00971，
 校正后 p=1。规则策略如实报告证据不足。本地 SmolLM2 在 12 次尝试后选择支持，
 宿主以 `unsupported_conclusion` 终止。重放成功只证明试验可以复现。
+
+<a id="llm7"></a>
+## LLM7 · 重复评估与消融
+
+```bash
+.venv/bin/python -m examples.evaluate_agents --split development --repetitions 1
+.venv/bin/python -m examples.evaluate_agents --model outputs/models/smol-09816acd.gguf --profiles
+```
+
+第一条命令用规则策略做开发集冒烟测试。第二条需要 QAH 和 MCP 可选依赖及本地模型。
+按 [Stanford CS329Z 项目评估要求](https://cs329z.stanford.edu/project.html)
+固定比较对象、评分器和失败分类，参考 [Codex App Server 的会话与事件分工](https://openai.com/index/unlocking-the-codex-harness/)。
+开发种子为 42。评估任务分别以种子 107 检验一日负相关、种子 211 检验五日正相关。
+两个任务都保留 Phase 13 的独立时间留出段。任务级留出与市场时间留出是两个维度。
+
+`agent_evaluation.evaluate` 在首次调用前写入设计文件，每次试验分配空目录。
+确定性任务不调用模型，最小循环只提供当轮工具状态，QAH 在第 2 步后从检查点恢复。
+受控消融分别对模型隐藏记忆或固定中间路径，保留首次假设选择、末次判读、预算、
+独立核验与权限。三个 SDK 组通过各自生成的配置，以 MCP stdio 执行最小循环。
+可传入 `transports` 连接其他宿主提供的工具会话。结果逐次保存于
+`outputs/agent_evaluation/reports`，记录数据摘要、令牌、耗时、违规、失败和恢复后重放率。
+同一任务 k 次中至少一次通过计入 pass@k，全部通过计入 pass^k。零成功时单次成功成本为空。
+本地推理外部计费为零，硬件成本未计价。贪心解码的重复观测不假定为独立随机样本。
+
+2026-12-14，SmolLM2 GGUF（SHA-256 前缀 2e8040ceae78）、llama-cpp-python 0.3.38，
+两项评估任务各重复两次。每组四次均完成全族重放。
+
+| 执行方式 | 通过次数 | 平均秒数 | 四次总令牌 |
+| --- | --- | --- | --- |
+| 确定性 | 4 | 1.23 | 0 |
+| 最小循环 | 0 | 4.70 | 8481 |
+| QAH | 0 | 5.34 | 11583 |
+| 隐藏记忆 | 0 | 5.19 | 9963 |
+| 固定中间路径 | 0 | 5.34 | 7510 |
+| MCP SDK 的 Codex / Claude Code / agy 配置 | 各 0 | 7.32 / 6.31 / 6.18 | 8277 / 8270 / 8681 |
+
+28 次模型运行均因 `unsupported_conclusion` 失败。缩短路径节省令牌，但没有纠正统计判读。
+在此任务上由确定性程序执行判定更可靠。没有依据将结果外推到其他模型。Codex CLI 0.177.3
+在 PATH 中，本次未启动原生推理。Claude Code 和 agy 不在 PATH 中。三种 SDK 会话仅检验
+配置和传输。此次结果已公开，后续根据这些结果调优须另设未使用的评估任务。
