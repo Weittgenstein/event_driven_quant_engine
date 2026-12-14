@@ -1,10 +1,10 @@
 # Quant Research Lab · Roadmap
 
-**17A–17D complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**17A–17D and CE1–CE5 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
-Phase 15, [Phase 16](derivatives.md), CE1, [CE2](economics.md#ce2), [CE4](economics.md#ce4),
+Phase 15, [Phase 16](derivatives.md), [17A–17D](control.md), [CE1–CE5](economics.md#ce1),
 LLM1 and [LLM3–LLM5](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE5 — Heterogeneous-agent New Keynesian models
+### LLM6 — Autonomous research
 
-Start with one asset, then two. Verify sequence-space responses, budgets and clearing, and separate rate, income and fiscal effects.
+Plan, preregister, evaluate and reproduce a hypothesis. Audit the complete search budget and sealed holdout. Allow supported negative or inconclusive results.
 
 ## Execution sequence
 
@@ -153,7 +153,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1–CE4 implemented.** The numbers group related work.
+**CE1–CE5 implemented.** The numbers group related work.
 CE4 precedes CE3 in the default schedule because discrete-time DSGE work
 can proceed while Phase 17 develops its continuous-time methods.
 
@@ -167,7 +167,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE2 · Discrete-time households | CE1 | [Implemented](economics.md#ce2). Replicated QuantEcon and compared VFI and EGM on two grids against Python policy, distribution and clearing checks. |
 | CE3 · Continuous-time Huggett and Aiyagari | CE1, 17D numerical methods | [Implemented](economics.md#ce3). Checked borrowing constraints, Euler errors, stationary and transient KFE, market clearing and independent space/time refinement. |
 | CE4 · RBC and representative-agent New Keynesian DSGE | CE1 | [Implemented](economics.md#ce4). Checked steady state, determinacy and the quadratic scaling of linearization errors under matched shocks. |
-| CE5 · HANK | CE2, CE4 | Start with one asset, then two. Check sequence-space responses against small perturbations, household and government budgets and market clearing. Separate direct interest rate effects from income and fiscal feedback. CE3 is optional here. |
+| CE5 · HANK | CE2, CE4 | [Implemented](economics.md#ce5). Checked one- and two-asset sequence-space responses, constrained portfolio choices, budgets, markets and six consumption channels against independent derivatives and nonlinear perturbations. |
 | CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | Specify measurement equations and identification. Verify a state-space likelihood and Kalman filter on synthetic data, examine recovery, prior sensitivity and Bayesian diagnostics, then evaluate dated historical vintages against a frozen empirical baseline. |
 | CE7 · General equilibrium asset pricing | 12, 17B, CE2, CE6 for estimated scenarios | Follow the [pricing benchmarks](#ce7-general-equilibrium-asset-pricing). Check optimality, clearing and pricing errors separately from investor welfare. |
 | CE8 · Mean field games | CE1, 17D | Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
@@ -210,7 +210,7 @@ It reproduces correlated Brownian increments, checks analytic P moments and
 tests the discounted stock martingale under Q. For a non-dividend-paying
 stock with constant coefficients it compares European Monte Carlo and
 finite-difference prices to Black–Scholes, varying path count, space and
-time resolution separately. Phase 17 will reuse the numerical tools with
+time resolution separately. Phase 17 reuses the numerical tools with
 controlled wealth dynamics and its own objective.
 
 | Step | First acceptance check |
@@ -592,6 +592,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 17A–17D [individual control](control.md) with recursive utility, Merton and implicit HJB policies.
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
+- CE5 [life-cycle HANK](economics.md#ce5) with nonlinear path checks and channel attribution.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

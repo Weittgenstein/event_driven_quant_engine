@@ -24,7 +24,7 @@ def array(values, shape):
 
 
 def benchmark(name, units, parameters, verify, *, depot=DEPOT, julia="julia", timeout=90):
-    require(name in ("households", "dsge", "continuous"), "Unknown structural model")
+    require(name in ("households", "dsge", "continuous", "hank"), "Unknown structural model")
     schema = f"ce.{name}.v1"
     script = name + ".jl"
     request = dict(schema=schema, units=units, parameters=parameters)

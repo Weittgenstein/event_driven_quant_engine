@@ -394,7 +394,9 @@ under the resulting policy. With a row generator `A` and column vector of
 probability masses `m`, the discretized KFE is `dm/dt = Aᵀ m`. At stationarity check
 `Aᵀ m = 0`, nonnegative masses and unit total mass. Adjust prices until markets
 clear. [CE3](economics.md#ce3) checks this joint solution and independently tests
-transient probability transport. Discrete-time HANK can instead use sequence-space Jacobians.
+transient probability transport. [CE5](economics.md#ce5) solves finite-life HANK
+with one or two assets. Julia composes sequence-space Jacobians and Python checks
+them against household Euler derivatives and nonlinear equilibrium perturbations.
 
 A mean field game (MFG) couples each agent's best response to a population
 distribution or aggregate action. Verify that the induced population reproduces
