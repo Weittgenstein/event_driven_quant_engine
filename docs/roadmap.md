@@ -321,6 +321,37 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 the code in `57a4df0` passed **1,180 tests** with no skips in
+228.66 s, including 17 on isolated disposable PostgreSQL 16.16. [CE7](equilibrium.md)
+and [Phase 18](joint.md) added 70 tests. Python 3.12.3, NumPy 2.5.3, pandas 3.0.6,
+SciPy 1.18.1, statsmodels 0.14.6, linearmodels 7.1, arch 8.0.0, Julia 1.13.0
+and JSON.jl 1.12.2 ran the studies. A wheel installed outside the checkout with
+a second Julia depot reproduced all 10 equilibrium and 16 joint CSVs byte for
+byte, including the runs with offline equity and GDP inputs. With Julia off
+PATH, 18A and 18B reproduced their summaries and all eight CSVs.
+
+- The Lucas price-dividend ratio matched its closed form within 3.03e−11.
+  A separate SciPy root solve for recursive utility recovered all six ratio
+  pairs within 7.66e−11. The two household calibrations had clearing, budget
+  and optimality errors below 1.78e−13. An independent calculation on four
+  quarters of AMZN matched both held-out Euler errors within 2.78e−17.
+  The three-stock example uses first-release GDP as a consumption proxy.
+- Synthetic option-strip variance differed from .22² by 6.24e−6 or less.
+  The 12 fitted discount factors agreed within 1e−11. For all 16,384 paired
+  scenario account rows, a separate calculation using forward option prices,
+  signed deliveries and compounded cash matched net asset values within
+  1.75e−10 USD. Quotes, surveys and market paths were synthetic.
+- The 29-release GDP calibration matched the archived CE6 prefix hash and
+  all 20 numeric posterior statistics. In both calibrations, the paired
+  interval for the absolute forecast error difference included zero.
+  The ranking by net consumption equivalent reversed between calibrations.
+
+In one local run the six-tree and exchange Julia processes took 1.44 and
+2.27 s including startup, compilation, both solves and transfer. First and
+repeat solves took 652 and 6.29 ms for the trees, 1,354 and .44 ms for exchange.
+Request/response sizes were 651/4,652 and 379/1,538 bytes. Peak process RSS
+was 314 and 356 MiB, respectively.
+
 On 2026-12-14 the code in `ac6849b` passed **1,110 tests** with no skips in
 200.82 s, including 17 on an isolated disposable PostgreSQL 16.16 instance.
 [CE6](economics.md#ce6) added 52 tests. Python 3.12.3, NumPy 2.5.3, pandas 3.0.6,
