@@ -293,6 +293,28 @@ Reconcile the paper worker against the direct ledger and score recovery only
 when the designated interruption actually occurred. An over-limit proposal
 can demonstrate a working risk control while failing the model task.
 
+### Mission duration and market clocks
+
+[Mission timers](../src/quant_engine/mission_clock.py) keep duration budgets
+separate from the market data clock. On Linux, a boot identity digest scopes
+a [suspend-aware monotonic clock](https://docs.python.org/3/library/time.html#time.CLOCK_BOOTTIME)
+shared by processes. Each check charges the greater of elapsed wall time
+since creation and the prior charge plus the boot-clock interval. The check
+and its next durable event share one checkpoint. Worker loss cannot reset the
+origin or make offline time free. Forward corrections can exhaust a budget early.
+
+After a reboot, require wall time to cover at least the recorded charge before
+starting a new interval. Legacy checkpoints and hosts without this clock retain
+wall-time accounting. Explicit expiries are checked against UTC and the charged
+duration. A clock earlier than creation cannot authorize an absolute deadline
+or a wall-clock paper grant. A missing reading after successful initialization
+does not discard the durable anchor. A notification rejected for expiry or
+budget exhaustion latches that decision for the next worker. For wall-clock
+quotes, elapsed duration also supplies a lower bound on age, while receipt
+and future-data checks still use UTC. Replay checks publication, receipt and
+market-time order independently. This relies on trusted local clocks and
+storage. It cannot defend against a coordinated rollback of both.
+
 ### Model responsibilities
 
 | Area | Question | Outputs and checks |

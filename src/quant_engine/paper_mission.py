@@ -4,6 +4,7 @@ from time import time
 
 from pydantic import ValidationError
 
+from .mission_clock import elapsed
 from .mission_store import MissionStore
 from .paper.ledger import request_key, require
 from .paper.operations import Grant, _create, _execute, _Halt, _Worker
@@ -36,7 +37,7 @@ class _Agent(_Worker):
 
     def check(self, frame=None):
         super().check(frame)
-        if not 0 <= time()-self.state["start"] < self.budget.seconds:
+        if not 0 <= elapsed(self.state, time()) < self.budget.seconds:
             raise _Halt("budget_exhausted")
 
     def validate(self):

@@ -37,6 +37,10 @@ paper_cli stop "$mid" --paper-account drill
   早盘失效。重复帧不会刷新发布时间。无法补齐时停止账户，重新建立可信输入序列。
   `--synthetic` 和 `--snapshot DIR --start YYYY-MM-DD --end YYYY-MM-DD` 均为回放输入。
   每次 run 可以从源头重读。无输入的 run 用于重连、查单与完成挂起工作。
+- 账户寿命和模型预算按[宿主实际经过时间](architecture.md#mission-duration-and-market-clocks)计，
+  包含等待与重连。回放行情跨过数年不会消耗数年的任务时限。
+  当前行情按 UTC 和实际经过时间推算的较大年龄检查是否过期。该年龄下限不用于
+  放行未来回执。即使主机校时，行情的时间顺序、授权截止和停止信号仍独立检查。
 - status 是只读的本地确认视图。检查 `phase`、`stale`、`age_seconds`、`alerts`、
   `unknown`、`working` 和 `stop_requested`。断线期间以经纪商记录为准，恢复时核对。
   CLI 输出 JSON，0 表示本次命令成功，1 表示不可用或授权错误，2 表示断线、待处理、

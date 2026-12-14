@@ -11,6 +11,7 @@ from pydantic import Field
 from ..accounts import sleeves
 from ..experiments.archive import canonical, digest, revision
 from ..experiments.registry import ExperimentBusy
+from ..mission_clock import elapsed, start_timer
 from ..mission_store import MissionStore
 from .broker import PaperBroker
 from .contract import AccountId, Conflict, Disconnected, Frame, Message, Order, Snapshot
@@ -54,8 +55,11 @@ def _create(root, grant, strategy):
                    permissions=["paper_order"], strategy=strategy, package_sha256=revision()["package_sha256"],
                    steps=0, tokens=0, tokens_complete=True, model_cost_usd=0., submissions=0,
                    recovered=0, disconnects=0, notifications=0, duplicates=0, alerts={}, last_event=None)
-    state = dict(summary=summary, start=time(), phase="waiting", operation=None, decisions=[], halt_reason=None,
+    state = dict(summary=summary, timer=start_timer(), start=time(), phase="waiting",
+                 operation=None, decisions=[], halt_reason=None,
                  snapshot=broker.snapshot().model_dump(mode="json"), watermark=None, last_receipt=None)
+    if grant.clock == "wall":
+        state["market_origin"] = utc_now().timestamp()
     store.save(state, "created", account=grant.account, mission_id=mid)
     return mid
 
@@ -78,6 +82,15 @@ def _clock(state, at=None):
     return at.astimezone(timezone.utc)
 
 
+def _age_seconds(state, frame, now, spent):
+    # A UTC correction cannot make an old quote young again. The age bound
+    # must never be used to admit a receipt that is still in the future.
+    age = (now-frame.at).total_seconds()
+    if "market_origin" in state:
+        age = max(age, state["market_origin"]-frame.at.timestamp()+spent)
+    return age
+
+
 def _report(store, state, now):
     snap = _restore(Snapshot, state["snapshot"])
     ledger = audit(snap)
@@ -91,16 +104,17 @@ def _report(store, state, now):
     if latest and (now is None or now < latest.at) and not store.cancelled():
         raise ValueError("Clock predates the local ledger")
     pending = state["operation"]
+    spent = elapsed(state, time())
+    age = _age_seconds(state, latest, now, spent) if latest else None
     return dict(s, phase=state["phase"], stop_requested=store.cancelled(), stopped=snap.stopped,
                 choices=[r["rule"] for r in state["decisions"]],
                 last_at=latest.at.isoformat() if latest else None, frame_count=len(snap.frames),
-                age_seconds=(now-latest.at).total_seconds() if latest else None,
-                stale=not latest or not freshness(latest, as_of=now, max_age_seconds=s["grant"]["max_age_seconds"]),
+                age_seconds=age, stale=age is None or spent < 0 or not 0 <= age <= s["grant"]["max_age_seconds"],
                 unknown=pending["kind"] if pending else None, order_count=len(snap.orders),
                 update_count=len(snap.updates), working=list(ledger.working), cash=snap.cash,
                 positions=dict(snap.positions), nav=ledger.nav, fees=snap.fees, fills=ledger.fills,
                 rejected=ledger.rejected, cancelled=ledger.cancelled, ledger_sha256=digest(state["snapshot"]),
-                halt_reason=state["halt_reason"], elapsed_seconds=state.get("elapsed", max(0., time()-state["start"])))
+                halt_reason=state["halt_reason"], elapsed_seconds=state.get("elapsed", max(0., spent)))
 
 
 def status(root, mid, *, as_of=None):
@@ -134,10 +148,14 @@ class _Worker:
     def check(self, frame=None):
         if self.store.cancelled():
             raise _Halt("cancelled")
-        if not 0 <= time()-self.state["start"] < self.grant.lifetime_seconds:
+        spent = elapsed(self.state, time())
+        if not 0 <= spent < self.grant.lifetime_seconds:
             raise _Halt("expired")
-        if frame and not freshness(frame, as_of=self.now(), max_age_seconds=self.grant.max_age_seconds):
-            raise _Halt("stale_pending")
+        if frame:
+            now = self.now()
+            if (not freshness(frame, as_of=now, max_age_seconds=self.grant.max_age_seconds)
+                    or _age_seconds(self.state, frame, now, spent) > self.grant.max_age_seconds):
+                raise _Halt("stale_pending")
 
     def alert(self, reason):
         counts = self.s["alerts"]
@@ -299,6 +317,9 @@ class _Worker:
             self.as_of = max(filter(None, (self.now(), d.received_at)))
         now = self.now()
         event = admit(self.snap.frames, d, as_of=now, max_age_seconds=self.grant.max_age_seconds)
+        if event == "accepted" and self.grant.clock == "wall":
+            if _age_seconds(self.state, d.frame, now, elapsed(self.state, time())) > self.grant.max_age_seconds:
+                event = "stale"
         self.state["watermark"] = now.isoformat()
         if event == "accepted" and self.state["last_receipt"] and (
                 d.received_at < datetime.fromisoformat(self.state["last_receipt"])):
@@ -328,7 +349,7 @@ class _Worker:
         if not self.snap.stopped:
             self.dispatch("halt")
         require(not audit(self.snap).working and self.snap.stopped, "unconfirmed stop")
-        self.state.update(phase="terminal", elapsed=max(0., time()-self.state["start"]))
+        self.state.update(phase="terminal", elapsed=max(0., elapsed(self.state, time())))
         self.s["status"] = "stopped"
         self.save("terminal", status="stopped", reason=reason)
 

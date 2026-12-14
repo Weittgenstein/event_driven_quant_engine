@@ -138,8 +138,10 @@ def test_model_cannot_replace_host_request_by_mutating_view(tmp_path):
         assert run.get("orders", 0) == 0
 
 
-def test_clock_rollback_stops_mission_but_preserves_measured_latency(tmp_path, monkeypatch):
-    from quant_engine import portfolio_mission
+def test_unverifiable_rollback_stops_mission_but_preserves_measured_latency(tmp_path, monkeypatch):
+    from quant_engine import mission_clock, portfolio_mission
+
+    monkeypatch.setattr(mission_clock, "_boot_clock", lambda: None)
 
     wall = iter([200., 199., 199.])
     elapsed = iter([5., 5.375])

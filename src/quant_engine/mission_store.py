@@ -7,6 +7,7 @@ import sqlite3
 from time import time
 from uuid import uuid4
 
+from .mission_clock import elapsed
 from .experiments.archive import canonical, digest
 from .experiments.registry import _exclusive
 
@@ -74,10 +75,10 @@ class MissionStore:
                     state["summary"]["status"] = fields["status"] = "cancelled"
             tail = db.execute("SELECT seq,checksum FROM log ORDER BY seq DESC LIMIT 1").fetchone()
             n, previous = tail or (0, "")
+            event = canonical(dict(kind=kind, step=state["summary"]["steps"],
+                                   elapsed=max(0., elapsed(state, time())), **fields))
             text = canonical(state)
             fingerprint = digest(text)
-            event = canonical(dict(kind=kind, step=state["summary"]["steps"],
-                                   elapsed=max(0., time()-state["start"]), **fields))
             db.execute("INSERT INTO log VALUES(?,?,?,?)",
                        (n+1, event, fingerprint, digest([previous, n+1, event, fingerprint])))
             db.execute("INSERT OR REPLACE INTO checkpoint VALUES(1,?,?)", (n+1, text))

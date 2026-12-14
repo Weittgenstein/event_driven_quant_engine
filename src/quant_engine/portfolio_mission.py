@@ -10,6 +10,7 @@ from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 from .accounts.sleeves import NAMES, REQUESTS, journal, metrics, plan, replay, synthetic
 from .experiments.archive import canonical, digest, revision
 from .lab.contract import Digest, Strict
+from .mission_clock import elapsed, start_timer
 from .mission_store import MissionStore
 from .qah import Budget, LocalModel, _identity, _Stop
 from .wake import stop_reason
@@ -111,7 +112,7 @@ def start_portfolio(root, model, *, simulation=False, seed=21401, budget=DEFAULT
                    adapter=_adapter(model), permissions=["simulation"], expires_at=None,
                    steps=0, tokens=0, tokens_complete=True, calls=0, attempts=0,
                    model_cost_usd=0., budget=budget.model_dump())
-    state = dict(summary=summary, start=time(), decisions=[], phase="ready")
+    state = dict(summary=summary, timer=start_timer(), start=time(), decisions=[], phase="ready")
     MissionStore(root, mid, create=True).save(state, "created", mission_id=mid)
     return mid
 
@@ -259,7 +260,7 @@ def resume_portfolio(root, mid, model, *, simulation=False, max_steps=None):
             s["status"] = str(exc)
         except (ArithmeticError, ValueError, KeyError):
             s["status"] = "evidence_mismatch"
-        s["elapsed_seconds"] = max(0., time()-state["start"])
+        s["elapsed_seconds"] = max(0., elapsed(state, time()))
         state["phase"] = "terminal"
         store.save(state, "terminal", status=s["status"])
         _export(store, state)

@@ -6,6 +6,7 @@ from pydantic import AwareDatetime, ConfigDict, Field, field_validator, model_va
 
 from .experiments.archive import digest
 from .lab.contract import Digest, Positive, Strict, Token
+from .mission_clock import elapsed
 from .mission_store import MissionStore
 from .research_memory import CUTOFF
 
@@ -46,16 +47,23 @@ class Release(Strict):
         return max(self.published_at, self.available_at)
 
 
-def stop_reason(state, cancelled, now):
-    """Use the live host clock for mission lifetime, independently of market replay."""
-    if cancelled:
-        return "cancelled"
+def budget_status(state, cancelled, now):
+    """Check both absolute expiry and the duration since the original start."""
+    spent = elapsed(state, now)
     s = state["summary"]
-    if s["expires_at"] is not None and now >= s["expires_at"]:
-        return "expired"
-    if not 0 <= now-state["start"] < s["budget"]["seconds"]:
-        return "budget_exhausted"
-    return None
+    if cancelled:
+        return "cancelled", spent
+    if "timer_stop" in state:
+        return state["timer_stop"], spent
+    if s["expires_at"] is not None and max(now, state["start"]+spent) >= s["expires_at"]:
+        return "expired", spent
+    if not 0 <= spent < s["budget"]["seconds"]:
+        return "budget_exhausted", spent
+    return None, spent
+
+
+def stop_reason(state, cancelled, now):
+    return budget_status(state, cancelled, now)[0]
 
 
 def _classify(state, event, clock):
@@ -108,9 +116,13 @@ def notify(root, mission_id, release, *, as_of):
             return "unsubscribed"
         reason = stop_reason(state, store.cancelled(), time())
         if reason:
+            if reason != "cancelled" and "timer_stop" not in state:
+                state["timer_stop"] = reason
+                store.save(state, "timer_stop", reason=reason)
             return reason
         result = _classify(state, event, as_of)
         if result in ("unrelated", "unavailable"):
+            store.save(state, "timer_checked")
             return result
         state["watermark"] = max(state["watermark"], as_of.timestamp())
         fields = dict(outcome=result, as_of=as_of.astimezone(timezone.utc).isoformat())

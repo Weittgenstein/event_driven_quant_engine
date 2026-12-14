@@ -12,10 +12,11 @@ from .coordination import ReviewPair, ReviewView, handoff, review_view
 from .experiments.archive import canonical, digest
 from .lab import VERSION, synthetic_tools
 from .lab.contract import Attempt, Positive, Result, Strict
+from .mission_clock import elapsed, start_timer
 from .mission_store import MissionStore
 from .research_memory import CUTOFF, ContextLimit, Mode, ResearchMemory, remember_attempts
 from .research_mission import FACTORS, VERDICTS, ResearchTask, audit
-from .wake import Subscription, stop_reason
+from .wake import Subscription, budget_status
 
 REASON = "Insufficient train Rank IC dates: 0 < 5"
 PLAN = ("declare", "batch", "show", "remaining", "replay", "show", "finish")
@@ -252,7 +253,7 @@ def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=
     summary = dict(run_id=run_id, mission_id=mission_id, **_identity(model), status="running",
                    permissions=sorted(tools.permissions), budget=budget.model_dump(), model_cost_usd=0.0,
                    calls=0, attempts=0, tokens=0, steps=0, expires_at=expires_at.timestamp() if expires_at else None)
-    state = dict(summary=summary, start=time(), read_only=read_only, phase="ready", history=[],
+    state = dict(summary=summary, timer=start_timer(), start=time(), read_only=read_only, phase="ready", history=[],
                  actions=["declare"], pending=6, succeeded=0, failed=0, journal_hash=digest([]))
     if research is not None:
         summary["task"] = research.model_dump()
@@ -298,10 +299,10 @@ class _Worker:
 
     def check(self):
         now = time()
-        reason = stop_reason(self.state, self.store.cancelled(), now)
+        reason, spent = budget_status(self.state, self.store.cancelled(), now)
         if reason:
             raise _Stop(reason)
-        return self.budget.seconds-(now-self.state["start"])
+        return self.budget.seconds-spent
 
     def decide(self):
         s, b, state = self.summary, self.budget, self.state
@@ -488,9 +489,8 @@ class _Worker:
                             raise _Stop("budget_exhausted")
                         if s["wakes"] >= s["subscription"]["max_wakes"]:
                             raise _Stop("wake_limit")
-                        if state["phase"] != "waiting":
-                            state["phase"] = "waiting"
-                            self.store.save(state, "waiting")
+                        state["phase"] = "waiting"
+                        self.store.save(state, "waiting")
                         return mission_status(self.store.path.parent, s["mission_id"])
                     if max_steps is not None and s["steps"]-initial >= max_steps:
                         return mission_status(self.store.path.parent, s["mission_id"])
@@ -507,7 +507,7 @@ class _Worker:
             if str(end) == "unknown_effect":
                 events = self.tools.events()
                 s.update(calls=len(events), attempts=sum(e["attempts"] for e in events))
-            s.update(status=str(end), elapsed_seconds=max(0., time()-state["start"]))
+            s.update(status=str(end), elapsed_seconds=max(0., elapsed(state, time())))
             state["phase"] = "terminal"
             self.store.save(state, "terminal", status=str(end))
             self.store.export(s)
