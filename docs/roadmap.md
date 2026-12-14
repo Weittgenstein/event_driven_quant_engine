@@ -322,6 +322,39 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 the code in `526c165` passed **1,319 tests** with no skips in
+222.45 s. This includes 139 additions and 17 tests on isolated disposable
+PostgreSQL 16.16. Python 3.12.3, NumPy 2.5.3, pandas 3.0.6, SciPy 1.18.1,
+Pydantic 2.14.4, Julia 1.13.0 and JSON.jl 1.12.2 ran the studies. A wheel
+installed outside the checkout reproduced 29 CSVs byte for byte across CE8
+(second Julia depot) and Phase 20. With an empty PATH, the wheel also ran
+the scripted notification example and all three Python market studies.
+
+- [LLM8](llm_agents.md#llm8) admitted the original and correction once each.
+  A worker exited immediately after the wake commit. Redelivery and
+  recovery yielded seven decisions, six calls and twelve attempts. The idle
+  subscription had zero activations in the routing benchmark. With effective
+  step counts visible, local SmolLM2 completed three of three repetitions.
+  The earlier display overstated available steps and all three runs stopped
+  at the wake limit. These are development tasks on synthetic notifications.
+- [Phase 19](ticks.md) passed Release and ASan/UBSan CTest. On a 65,536-row
+  packed synthetic session, median batch times were 24.228 ms in Python and
+  .266 ms in C++20. These timings cover header validation only. In a separate check on 4,096
+  channels, Python and four concurrent native scans matched all 1,048,576
+  expected sequence decisions.
+- [CE8](crowding.md) checked eight game designs. Maximum fixed-point error
+  was below 6.15e−13 and best unilateral gain below 4.14e−28 USD. In one
+  run Julia took 2.28 s including startup and transfer (491 bytes in, 66,847
+  out), 913 and .663 ms for first and repeat solves, peak RSS 338 MiB.
+- [Phase 20A](book_replay.md) verified all three depths across a gap, late
+  message and snapshot. [Phase 20B](venue.md) matched an independent per-price
+  FIFO implementation on 832 instructions, 261 matches and 768 local views.
+- [Phase 20C](interactive.md) measured both the buyer's and other traders'
+  costs on 32 paired synthetic order streams. In a separate [finite population
+  study](population.md), zero shocks reproduced CE8 within 2.67e−15. Direct
+  optimization of marked losses with SciPy BFGS and complex-step gradients
+  matched all 12 analytic deviation gains within 3.33e−14 USD.
+
 On 2026-12-15 the code in `57a4df0` passed **1,180 tests** with no skips in
 228.66 s, including 17 on isolated disposable PostgreSQL 16.16. [CE7](equilibrium.md)
 and [Phase 18](joint.md) added 70 tests. Python 3.12.3, NumPy 2.5.3, pandas 3.0.6,
