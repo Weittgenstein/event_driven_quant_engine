@@ -82,3 +82,34 @@ def premia_study():
                          fixings=pd.DataFrame(map(asdict, args["spots"])).set_index("period"),
                          curve=pd.DataFrame(map(asdict, rates.quotes)).set_index("payments"),
                          term=path, training=training)
+
+
+def scenario_study():
+    from .revaluation import Leg, physical_paths, revalue
+    days = [CUTOFF.date()+timedelta(days=j) for j in range(32)]
+    legs = [Leg(days[15], 100., "put", 1), Leg(days[30], 102., "call", -2)]
+    model = GBM(spot=100., drift=.06, volatility=.18, measure="P")
+    ledgers, positions, outcomes = {}, {}, []
+    for i, path in enumerate(physical_paths(model, days, paths=256, seed=1803)):
+        for hedge in (False, True):
+            ledger, marks = revalue(path, legs, hedge=hedge)
+            ledgers[i, hedge] = ledger
+            if not hedge:
+                positions[i] = marks
+            outcomes.append(dict(path=i, hedge=hedge, pnl=ledger.nav.iloc[-1]-100000.,
+                                 costs=ledger.commission.sum()+ledger.contract_fees.sum(),
+                                 funding=ledger.funding.sum(), tail_shares=ledger.shares.iloc[-1],
+                                 error=(ledger.nav-ledger.reconstructed).abs().max()))
+    outcomes = pd.DataFrame(outcomes).set_index(["path", "hedge"])
+    stats = {}
+    for hedge, frame in outcomes.groupby(level="hedge"):
+        tail = frame.pnl.quantile(.05)
+        stats["hedged" if hedge else "unhedged"] = dict(
+            mean_pnl=frame.pnl.mean(), mean_cost=frame.costs.mean(), std_pnl=frame.pnl.std(),
+            mean_se=frame.pnl.sem(), p05=tail, tail_mean=frame.pnl[frame.pnl <= tail].mean())
+    summary = dict(kind="synthetic", paths=256, seed=1803, physical=asdict(model),
+                   contracts=[dict(asdict(leg), expiry=str(leg.expiry)) for leg in legs],
+                   capital=100000., stock_bps=2., contract_fee=.65, max_nav_error=outcomes.error.max(),
+                   numeraire="USD money market", day_count="ACT/365F", outcomes=stats)
+    return summary, dict(ledger=pd.concat(ledgers, names=["path", "hedge", "day"]),
+                         marks=pd.concat(positions, names=["path", "day", "leg"]), outcomes=outcomes)

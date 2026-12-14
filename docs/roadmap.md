@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 18B — Scenario revaluation
+### Phase 18C — Structural scenarios
 
-Revalue nonlinear portfolios under Q along P paths and reconcile all cash flows.
+Compare frozen CE6–7 structural and empirical scenarios on matched investor outcomes.
 
 ## Execution sequence
 
@@ -268,7 +268,7 @@ separately from pricing fit.
 | Step | First acceptance check |
 | --- | --- |
 | 18A · Variance and term premia | [Verified](joint.md). Align P forecasts and Q prices by horizon, units, calendar and information cutoff. |
-| 18B · Scenario revaluation | Mark under Q along P paths and reconcile nonlinear portfolio P&L including all cash flows exactly once. |
+| 18B · Scenario revaluation | [Verified](joint.md). Mark under Q along P paths and reconcile nonlinear portfolio P&L including all cash flows exactly once. |
 | 18C · Structural scenarios | Use CE6–7 scenarios for the matched comparison above. Record pricing, forecasting and welfare results separately. |
 
 ### Phase 20 — Market microstructure
