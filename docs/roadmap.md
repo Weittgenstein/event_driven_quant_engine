@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE3 — Continuous-time Huggett and Aiyagari
+### CE5 — Heterogeneous-agent New Keynesian models
 
-Check HJB state constraints, Euler errors, KFE probability and market clearing. Refine space and time separately.
+Start with one asset, then two. Verify sequence-space responses, budgets and clearing, and separate rate, income and fiscal effects.
 
 ## Execution sequence
 
@@ -153,7 +153,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1, CE2 and CE4 implemented.** The numbers group related work.
+**CE1–CE4 implemented.** The numbers group related work.
 CE4 precedes CE3 in the default schedule because discrete-time DSGE work
 can proceed while Phase 17 develops its continuous-time methods.
 
@@ -165,7 +165,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | Step | Inputs | Deliverable and acceptance check |
 | --- | --- | --- |
 | CE2 · Discrete-time households | CE1 | [Implemented](economics.md#ce2). Replicated QuantEcon and compared VFI and EGM on two grids against Python policy, distribution and clearing checks. |
-| CE3 · Continuous-time Huggett and Aiyagari | CE1, 17D numerical methods | Check HJB borrowing boundaries and Euler errors, KFE probability conservation, nonnegative mass and market clearing. Refine space and time grids separately. |
+| CE3 · Continuous-time Huggett and Aiyagari | CE1, 17D numerical methods | [Implemented](economics.md#ce3). Checked borrowing constraints, Euler errors, stationary and transient KFE, market clearing and independent space/time refinement. |
 | CE4 · RBC and representative-agent New Keynesian DSGE | CE1 | [Implemented](economics.md#ce4). Checked steady state, determinacy and the quadratic scaling of linearization errors under matched shocks. |
 | CE5 · HANK | CE2, CE4 | Start with one asset, then two. Check sequence-space responses against small perturbations, household and government budgets and market clearing. Separate direct interest rate effects from income and fiscal feedback. CE3 is optional here. |
 | CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | Specify measurement equations and identification. Verify a state-space likelihood and Kalman filter on synthetic data, examine recovery, prior sensitivity and Bayesian diagnostics, then evaluate dated historical vintages against a frozen empirical baseline. |
@@ -589,6 +589,8 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   increments, P/Q checks and separate Monte Carlo and finite-difference convergence studies.
 - Phase 16B–16D [discount curves, strike holdout and European settlement](derivatives.md#curves-and-forwards).
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
+- Phase 17A–17D [individual control](control.md) with recursive utility, Merton and implicit HJB policies.
+- CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
