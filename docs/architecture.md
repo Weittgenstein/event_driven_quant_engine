@@ -291,7 +291,7 @@ terminal utility to the additive benchmark when testing the CRRA restriction.
 
 ### Stochastic control and reinforcement learning
 
-Phase 17 defines the investment problem and its reference solutions.
+[Phase 17A–17D](control.md) define the investment problem and its reference solutions.
 [Phase 21](roadmap.md#reinforcement-learning-in-phase-21) adds optional
 reinforcement learning (RL) solvers. First compare analytical, numerical HJB
 and learned policies under known dynamics. Then repeat with estimated dynamics

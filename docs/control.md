@@ -41,10 +41,29 @@ B = exp(gτ) B(0) + expm1(gτ)/g，g 为零时最后一项取 τ。
 from quant_engine.control import Market, Preferences, merton
 
 market = Market(.02, [.10], [[.04]])
-pref = Preferences(gamma=2, rho=.04, bequest=25)
+pref = Preferences(gamma=2, rho=.04, bequest=.04)
 result = merton(market, pref, remaining=2, wealth=100)
 monthly_target = result.target(1/12)
 ```
 
 `target` 把此刻的消费流量固定一段时间并折成期初提款。17A 仍会单独检查敞口和支付能力。
 离散提款、持仓漂移和交易延迟均会改变连续时间解的实际表现。
+
+## 17D
+
+安装 `.[pricing]` 后运行 `.venv/bin/python examples/portfolio_control.py`，保存
+收敛表、单位财富策略曲线和参数版本。Python 接口为
+`solve_hjb(market, pref, horizon=2, wealth_bounds=(.4, 2.5), nodes=161, steps=256)`。
+第 0 行是到期终值，剩余期限逐行增加。两个外节点只有价值，策略在内点计算。
+
+在 x = log W 上用中心差分，风险承受比例为 Vₓ/(Vₓ−Vₓₓ)，年消费满足
+f_c = Vₓ/W。每次更新策略后用 16A 的生成元计算非线性残差，按包络定理
+固定当次策略，用 [SciPy 带状求解](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_banded.html)
+更新隐式 Euler 方程。两端用相邻值乘 exp(±qh) 消去边界，仅适用于齐次问题。
+要求年化残差的 |误差/V| 最大值 ≤ 1e−9。若中心格式产生负跳转率，必须加密
+空间网格或换离散格式。当前实现要求有效扩散足够强，纯漂移场景不在基准范围内。
+
+两资产、两年、γ=2、b=.04、ψ=.75 时，固定 161 节点，时间步数从 32 增到 256，
+价值最大相对误差从 4.36% 降至 0.528%，消费从 1.06% 降至 0.133%。
+固定 256 步，空间节点从 41 增到 161，权重最大绝对误差从 9.97e−5 降至 6.24e−6 以内。
+迭代残差很小仍可能存在明显的时间离散误差。

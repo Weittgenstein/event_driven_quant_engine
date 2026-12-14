@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Phase 16 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**17A–17D complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 17D — Dynamic programming, HJB equations and finite differences
+### CE3 — Continuous-time Huggett and Aiyagari
 
-Check boundaries, residuals and convergence to 17C. Compare recursive and additive solvers under matching preferences.
+Check HJB state constraints, Euler errors, KFE probability and market clearing. Refine space and time separately.
 
 ## Execution sequence
 
@@ -235,7 +235,7 @@ can use these benchmarks later.
 | 17A | Market states, wealth dynamics and admissible controls | [Implemented](control.md#17a). Reconciled zero consumption and withdrawals, including rejection after a price gap. |
 | 17B | Consumption, bequests, discounting and recursive preferences | [Implemented](control.md#17b). Verified the additive restriction, independent γ and ψ, and continuous flow limit. Reject logarithmic and unit-elasticity limits. |
 | 17C | Single- and multi-asset Merton benchmarks | [Implemented](control.md#17c). Verified finite-horizon consumption, one-asset reduction, portfolio and consumption first-order conditions and HJB identity. |
-| 17D | Dynamic programming, HJB equations and finite differences | Check boundary conditions, residuals and convergence of values and policies to 17C. Verify the recursive utility solver against the additive restriction. |
+| 17D | Dynamic programming, HJB equations and finite differences | [Implemented](control.md#17d). Verified homogeneous boundaries, residuals, grid convergence to 17C and recursive/additive agreement. |
 | 17E | Stochastic investment opportunities and intertemporal hedging | Separate myopic demand from hedging demand. Recover the constant-opportunity benchmark when state dependence vanishes. |
 | 17F | Trading costs, borrowing and portfolio constraints | Verify a no-trade region under proportional costs and feasibility at binding limits. Recover the zero-cost solution under the same constraints as costs vanish. |
 | 17G | Incomplete markets, labor income and liabilities | Vary income correlation with traded returns, measure shortfall risk and recover the benchmark without external cash flows. |

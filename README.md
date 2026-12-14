@@ -110,6 +110,7 @@ The forecast archive and reference accounts are under `references/`.
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
+| How close are HJB policies to the Merton solution? | `examples/portfolio_control.py` with SciPy | [Investor control](docs/control.md) |
 | How do VFI and EGM compare at market clearing? | `examples/households.py` with Julia and SciPy | [Household benchmark](docs/economics.md#ce2) |
 | How accurate are linear macro responses? | `examples/dsge.py` with Julia | [RBC and New Keynesian paths](docs/economics.md#ce4) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |

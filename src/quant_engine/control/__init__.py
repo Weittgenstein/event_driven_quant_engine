@@ -2,3 +2,4 @@
 from .market import Control, Interval, Limits, Market, Observation, Settlement, simulate
 from .preferences import Preferences
 from .merton import MertonSolution, merton
+from .hjb import HJBResult, solve_hjb
