@@ -20,11 +20,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE4 — RBC and representative-agent New Keynesian DSGE
+### LLM4 — Context and memory
 
-Recover the real business cycle steady state. Check determinacy and compare
-linear impulse responses with nonlinear perturbations under matched shock
-units and policy rules.
+Compare retrieval and compaction with a fixed context baseline. Preserve
+source IDs, disconfirming evidence and task limits. Test future and
+cross-mission leakage.
 
 ## Execution sequence
 
@@ -155,7 +155,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1 and CE2 implemented.** The numbers group related work.
+**CE1, CE2 and CE4 implemented.** The numbers group related work.
 CE4 precedes CE3 in the default schedule because discrete-time DSGE work
 can proceed while Phase 17 develops its continuous-time methods.
 
@@ -168,7 +168,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | --- | --- | --- |
 | CE2 · Discrete-time households | CE1 | [Implemented](economics.md#ce2). Replicated QuantEcon and compared VFI and EGM on two grids against Python policy, distribution and clearing checks. |
 | CE3 · Continuous-time Huggett and Aiyagari | CE1, 17D numerical methods | Check HJB borrowing boundaries and Euler errors, KFE probability conservation, nonnegative mass and market clearing. Refine space and time grids separately. |
-| CE4 · RBC and representative-agent New Keynesian DSGE | CE1 | Recover a real business cycle steady state. Check determinacy and compare linear impulse responses with small nonlinear perturbations under identical shock units and policy rules. |
+| CE4 · RBC and representative-agent New Keynesian DSGE | CE1 | [Implemented](economics.md#ce4). Checked steady state, determinacy and the quadratic scaling of linearization errors under matched shocks. |
 | CE5 · HANK | CE2, CE4 | Start with one asset, then two. Check sequence-space responses against small perturbations, household and government budgets and market clearing. Separate direct interest rate effects from income and fiscal feedback. CE3 is optional here. |
 | CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | Specify measurement equations and identification. Verify a state-space likelihood and Kalman filter on synthetic data, examine recovery, prior sensitivity and Bayesian diagnostics, then evaluate dated historical vintages against a frozen empirical baseline. |
 | CE7 · General equilibrium asset pricing | 12, 17B, CE2, CE6 for estimated scenarios | Follow the [pricing benchmarks](#ce7-general-equilibrium-asset-pricing). Check optimality, clearing and pricing errors separately from investor welfare. |

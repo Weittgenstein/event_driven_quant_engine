@@ -379,6 +379,9 @@ the forecasting performance of Phase 14.
 [CE2](economics.md#ce2) separates a published discrete-grid replication from a
 unit-labor calibration. Julia solves household choices and capital supply. Python
 checks policies, mass transport, prices and resources on the declared grid.
+[CE4](economics.md#ce4) solves quarterly deterministic perturbations in Julia. Python
+checks root counts, infinite-horizon linear policies and nonlinear equations.
+CE2 annual rates and CE4 quarterly shocks require explicit conversion before reuse.
 
 Share the numerical work where the equations coincide. In a continuous-time
 [heterogeneous-agent model](https://academic.oup.com/restud/article/89/1/45/6149490)
