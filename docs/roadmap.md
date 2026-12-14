@@ -324,6 +324,26 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-14 at `729738f`, **924 tests passed** with no skips, including
+17 on disposable PostgreSQL 16.16. This adds 56 tests since `7d7a5ff`.
+Python 3.12.3, NumPy 2.5.3, SciPy 1.18.1, Julia 1.13.0 and JSON.jl 1.12.2 ran
+the structural benchmarks. An isolated wheel check with a second Julia depot
+matched both input digests and passed the same numerical checks without the
+IV or agent dependencies.
+
+- [CE2](economics.md#ce2) reproduced the QuantEcon example at K=7.41787.
+  With unit mean labor, the 401-node VFI and EGM rates differed by 0.919 bp.
+  EGM cleared capital to 6.64e−8 and had a Bellman sup error of 1.14e−5.
+- [CE4](economics.md#ce4) recovered the RBC steady state and checked root counts.
+  Halving each shock reduced the maximum linearization error by factors of
+  4.002 and 3.989 for RBC and New Keynesian paths respectively.
+- [LLM4](llm_agents.md#llm4) retained all 24 synthetic references in 482 bytes
+  with grouped evidence. The fixed window recalled one of eight targeted records.
+- [LLM5](llm_agents.md#llm5) recovered at four hard-exit boundaries without
+  duplicate attempts. A partial batch stopped for reconciliation. A cross-process
+  local model run matched the script and CLI on all 12 attempt records.
+  The MCP SDK checked read-only denial and single-mission reconnect.
+
 On 2026-12-14 at `1f11fbf`, **868 tests passed** with no skips, including
 17 on an isolated disposable PostgreSQL 16.16 instance. This adds 82 tests
 since Phase 16A. The Python-only quickstart still closed at USD 100,798.70

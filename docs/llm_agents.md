@@ -363,7 +363,8 @@ mid=$("${qah[@]}" create --seconds 300 | .venv/bin/python -c 'import sys,json; p
 
 可用 `"${qah[@]}" cancel "$mid"` 请求取消。模型任务在 create 和每次 resume
 都加 `--model outputs/models/smol-09816acd.gguf`。模型在宿主侧加载。实测同一 SmolLM2
-任务在两步后断开，累计令牌由 383 增至 1,866，恢复后尝试记录与脚本基线相同。
+任务在两步后断开，累计令牌由 383 增至 1,865–1,866。时间戳和剩余秒数会影响分词。
+恢复后尝试记录与脚本基线及独立 CLI 一致。
 
 MCP 另需 `.[mcp]`。为已创建的单个任务配置 stdio 进程
 `"${qah[@]}" stdio "$mid" --read-only`，只暴露 `qah_status`。可信宿主移除只读参数
