@@ -130,7 +130,7 @@ sample boundaries, and model persistence. The original `create_lagged_series`
 hard-coded paths and unused end-date boundary must not enter the production flow.
 These belong to a future research layer; placeholder implementations are not included.
 
-`ib_execution.py` has not been migrated into `src`. This package does not connect
-to a broker or submit real orders. The reference integration's legacy API,
+`ib_execution.py` has not been migrated into `src`. [Phase 22](paper.md) operates its own local
+paper broker and has no external broker connection or live order route. The reference integration's legacy API,
 variable errors, order IDs, partial fills, and account reconciliation require
 separate work.

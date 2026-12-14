@@ -554,4 +554,14 @@ callback for every tick on the native fast path. Rust is deferred.
 Keep PostgreSQL for structured state and provenance, and Parquet for research tables.
 Evaluate Arrow or memory-mapped replay formats against measured workloads. New commands
 should support unattended use, clear exit codes and machine-readable output.
-Keep paper execution isolated from live accounts.
+### Local paper execution
+
+[Phase 22](paper.md) isolates the daily operator from a dedicated, simulated
+broker. A single client writer and a separate SQLite broker journal avoid
+assuming a distributed transaction. Before retrying, query the same client
+order key and match the account, market history, notices and balances. The
+client revalues the actual fills and checks the broker's limits independently.
+Submission is possible only for a fresh closing observation. A stop request
+also works while the client is busy. Confirm cancellation or prior fills
+before reporting a stopped account. The process transport has a fixed local
+executable and no network routing. Keep paper execution isolated from live accounts.
