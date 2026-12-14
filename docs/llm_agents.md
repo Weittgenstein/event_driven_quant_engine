@@ -617,7 +617,8 @@ summary = resume_portfolio("outputs/allocation", mid, model, simulation=True)
 <a id="llm11"></a>
 ## LLM11 · 自主模拟交易
 
-以 [Phase 22 的本地经纪商和行情流](paper.md) 为执行环境。进程内和独立进程
+以 [Phase 22 的本地经纪商和行情流](paper.md) 为执行环境。
+[Phase 23 的持续账户](paper_accounts.md)另设可信宿主入口，LLM11 的旧任务不可直接迁移。进程内和独立进程
 均可用。先安装 `.[tools,risk]`，使用本地 GGUF 另需 `.[qah,risk]`。
 以下演练使用隔离账户和合成数据。第二条命令使用已有的可信权重，脚本不下载模型。
 

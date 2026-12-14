@@ -5,7 +5,7 @@
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
-[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
+[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [Phase 23](account_integrity.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
 LLM1 and [LLM3–LLM11](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -21,11 +21,12 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 23E — Independent full-history replay
+### LLM12 — Model and harness benchmark
 
-Compare exact research and paper ledgers against the daily backtest.
-Check 753 sessions and every company action across a restart on both the
-fixed sample and its dated membership subset.
+Freeze a scored task set and common budgets. Reproduce the LLM10 and LLM11
+compliance failures with a deterministic baseline, a minimal model loop and
+QAH before comparing a second model. Record actual LLM2 client coverage
+separately when Claude Code or Antigravity is available.
 
 ## Execution sequence
 
@@ -155,7 +156,7 @@ account mechanics and Phase 22 owns paper brokerage.
 | 20 · Market microstructure | Trades and L1, then L2/MBP and L3/MBO, order flow, independent event scheduler, latency, queues and partial fills | [Implemented](interactive.md). Rebuild a book across a gap and recovery. Verify that local observations never anticipate exchange events. |
 | 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | [Verified](#phase-21-research-sequence). Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
 | 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | [Verified locally](paper.md). Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
-| 23 · Historical data and account integrity | Precision, issuer events, durable accounts, historical membership and replay | [Phase 23 acceptance](#phase-23-acceptance). Reconcile every date on the existing three-stock snapshot. |
+| 23 · Historical data and account integrity | Precision, issuer events, durable accounts, historical membership and replay | [Verified locally](#phase-23-acceptance). Reconciled every date on the three-stock snapshot. |
 | 24 · Empirical asset pricing | Broader dated cross-sections, factor replication, out-of-sample risk prices | Reproduce a declared reference portfolio and test incremental pricing errors on matched dates after sample attrition. |
 | 25 · Statistical reliability | Extend Phase 13 with probability of backtest overfitting and deflated Sharpe ratio diagnostics | Preregister search size, dependence assumptions and temporal splits. Measure false discoveries on null paths and keep a final evaluation sealed. |
 | 26 · Costs and capacity | Liquidity, impact, borrow availability and financing | Stress a frozen strategy at increasing sizes. Attribute shortfall and report missing borrow inputs and uncertainty in capacity. |
@@ -174,7 +175,7 @@ claims need separately sourced histories, including exits and their coverage.
 | 23B · Corporate actions and exits | [Verified](paper_settlement.md). Settle prior-share dividends, exact splits, partial fills, suspension and terminal proceeds. Unknown recovery keeps the claim unpriced until confirmation. |
 | 23C · Persistent paper accounts | [Verified](paper_accounts.md). Keep positions across short tasks. Confirmed independent expiry, replay, concurrent stops, rollback detection with an anchor and price-gap controls. |
 | 23D · Historical universes | [Verified](historical_universe.md). Mapped 2,259 historical quotes by ID and checked 1,721 member-days. [Paper delivery](paper_securities.md) uses the same dated facts. The three survivors cover only part of the index. |
-| 23E · Three-way replay | Reconcile daily cash, shares, fees and NAV from a research reference, the daily backtest and local paper execution over 753 sessions, 2,259 rows and 25 actions. Verify restart and record data and code identity. |
+| 23E · Three-way replay | [Verified](account_integrity.md). Matched exact daily cash, fees, shares and NAV on 753 sessions and 25 actions for two historical paths. Both survived reattachment. Maximum daily engine NAV error was below USD 8.74e−11. |
 
 The [language decisions](architecture.md#languages-and-dependencies) keep Python
 as the entry point, select Julia for computational economics and reserve C++20
@@ -839,6 +840,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 21D [strategy books](strategy_books.md) with shared execution, transfers and cost attribution.
 - Phase 22 [paper feeds](paper_feed.md), [local broker](paper_broker.md) and [process transport](paper_transport.md).
 - Phase 22 [operations](paper.md) with client recovery, independent account checks and a durable stop.
+- Phase 23 [historical account integrity](account_integrity.md), with exact settlement, persistent accounts, dated membership and three-way replay.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.

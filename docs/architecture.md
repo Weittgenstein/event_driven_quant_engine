@@ -172,6 +172,14 @@ Benchmark before moving a measured bottleneck to C++20.
 | Researcher, rule or QAH mission | Objective, budget, decision evidence and proposals | Observe a committed prefix. Only the execution owner may turn approved proposals into fills. |
 | Experiment registry | Hypotheses, sample and source versions, trials including failures, frozen selection and replay evidence | Link model and code versions, tool receipts and audits by content hash. Keep the holdout under separate authorization. |
 
+[Phase 23](account_integrity.md) verifies three accounts against the same dated
+inputs. Preserve the original decimal strings through input validation. The
+persistent account uses integer units of 10⁻¹² USD for cash and prices,
+including amounts beyond a signed 64-bit integer. The research reference uses
+exact decimal arithmetic. The existing daily engine retains its float interface
+with explicit absolute error checks. Stable security identity and membership
+are resolved from the versions visible on each date.
+
 The short [Phase 22](paper.md) exercise binds one account to one mission.
 A persistent account needs its own ledger and protection across days, including
 days without a decision maker. A task may be replaced while price and corporate

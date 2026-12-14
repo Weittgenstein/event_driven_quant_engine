@@ -43,7 +43,10 @@ flowchart LR
 ```
 
 The [second research cycle](docs/roadmap.md#execution-sequence) starts with
-[historical account integrity](docs/roadmap.md#phase-23-acceptance). Its three tracks
+[historical account integrity](docs/account_integrity.md). A
+[persistent paper account](docs/paper_accounts.md) carries holdings across
+tasks, applies corporate actions and checks authority again before execution.
+The three tracks
 cover empirical validation and extended paper operation, structural economics
 and evaluated autonomous research. Planned stages have separate acceptance checks.
 
@@ -158,6 +161,9 @@ The forecast archive and reference accounts are under `references/`.
 | How fast is receive-ordered tick sequence validation? | `examples/tick_benchmark.py` | [Python and optional C++20](docs/ticks.md) |
 | How do books and order flow recover after a sequence gap? | `examples/book_replay.py` | [Trades and L1–L3 replay](docs/book_replay.md) |
 | What changes when traders react to liquidity? | `examples/interactive_markets.py` | [Interactive books and finite populations](docs/interactive.md) |
+| Can I reconstruct historical membership and audit missing rows? | `examples/historical_universe.py --help` | [Dated security histories](docs/historical_universe.md) |
+| Can I compare historical balances across all three engines? | `examples/account_integrity.py --help` with `.[research,tools]` | [Three-way replay](docs/account_integrity.md) |
+| How do I replace a task without closing its account? | `-m quant_engine.paper.manage --help` | [Persistent accounts](docs/paper_accounts.md) |
 | Will an autonomous worker repeat an order after reconnecting? | `examples/paper_missions.py --paper-account drill` with `.[tools,risk]` | [Paper mission comparison](docs/llm_agents.md#llm11) |
 | Can a worker recover after losing a broker reply? | `-m quant_engine.paper --help` with `.[tools,risk]` | [Local paper operations](docs/paper.md) |
 | Can a partial fill beat a cancellation? | `examples/venue.py` | [Exchange and trader clocks](docs/venue.md) |
@@ -191,8 +197,9 @@ print(result.metrics["final_equity"])
 - **Execution.** The default replay supports long-only USD cash accounts, whole shares,
   market orders and full fills at a later open. Gaps can cause rejection. Missing
   bars can preserve a valuation but cannot produce fills.
-- **Scope.** Historical constituent changes and consensus estimates are user inputs.
-  The project does not supply a survivorship-free universe or delisting payouts.
+- **Scope.** A three-stock example includes selected historical membership changes.
+  Broader histories, delisting proceeds and consensus estimates require user inputs.
+  The project does not supply a survivorship-free universe.
   The `hft` CSV adapter reads bars. [Book simulation](docs/interactive.md) and
   [control and learning](docs/architecture.md#stochastic-control-and-reinforcement-learning)
   are separate studies. The paper broker has no live route.
