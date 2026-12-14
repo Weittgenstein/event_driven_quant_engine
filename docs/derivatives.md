@@ -173,3 +173,38 @@ fees 4 USD, closing cash 15,171 USD. With 5% simple annual funding, the realized
 gross flows discounted to March 11 give 174.965769 USD versus 174.832353 USD
 for one terminal payment. The timing comparison excludes fees, margin funding
 and reinvestment. These realized values are distinct from the zero entry PV.
+
+## Dated European surface
+
+Run `.venv/bin/python examples/option_surface.py` with the pricing extra.
+[calibrate_surface](../src/quant_engine/derivatives/surface.py) takes a USD
+curve, a contemporaneous non-dividend spot and timestamped per-share prices
+for one asset. The curve's cutoff also controls quote selection. The example
+is a synthetic snapshot, with no bid/ask spread or stale intraday quotes.
+For each expiry use the equivalent continuous rate −log(D)/T under Q.
+
+Require positive time value and finite implied volatility. Use
+[put-call parity](https://www.optionseducation.org/advancedconcepts/put-call-parity)
+to express each side as a normalized call, with strike KD/S and premium C/S.
+Require decreasing convex prices from (0, 1) with slopes in [−1, 0].
+At earlier strikes compare to the upper bound given by later call chords,
+using the last price as an upper bound beyond the last strike. Reject violations
+with the offending key or expiry. These are necessary discrete checks.
+They do not certify a continuous [arbitrage-free surface](https://arxiv.org/abs/1204.0646).
+
+Reserve (expiry, strike) pairs before fitting. A quote on either side of a
+reserved pair stays out of training. Use [Brent inversion](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html)
+and initialize [bounded least squares](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html)
+at the median training IV. Fit one volatility per expiry with equal weights
+on USD price errors and reject decreasing total variance. A smile will leave
+residuals. The report retains selected quotes, individual IVs, fitted values,
+signed errors, split and [Greeks](https://www.optionseducation.org/advancedconcepts/volatility-the-greeks).
+Theta is calendar decay per year at constant rate and volatility. Vega and
+rho use a unit change in annual volatility and continuous rate. Scale by
+0.01 for one percentage point. Central bumps and the pricing PDE check the signs.
+
+On the 2024-03-11 synthetic chain, 16 training quotes recover 22% and 24%.
+Four withheld quotes at strike 105 give USD 1.28e−14 RMSE with SciPy 1.18.1.
+Moving just those quotes up one cent changes holdout RMSE to one cent and
+leaves the fit unchanged. This tests cross-sectional repricing within a
+known model family. It provides no time-series forecast or live market evidence.

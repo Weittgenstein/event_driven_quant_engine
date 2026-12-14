@@ -19,10 +19,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 16C — Options and calibration
+### Phase 16D — Option lifecycle
 
-Validate a dated European surface, check analytic sensitivities and reprice
-held-out strikes without fitting on them. Reject inconsistent quotes.
+Reconcile option premiums, hedges, exercise, assignment, expiry and
+settlement with a hand-priced position and the account ledger.
 
 ## Execution sequence
 
@@ -216,7 +216,7 @@ controlled wealth dynamics and its own objective.
 | Step | First acceptance check |
 | --- | --- |
 | 16B · Curves and forwards | [Implemented](derivatives.md#curves-and-forwards). Bootstrapped dated par quotes and reconciled carry and daily versus terminal cash flows with 15C. |
-| 16C · Options and calibration | Check bounds, parity, sensitivities and held-out repricing on a dated surface. Reject inconsistent quotes. |
+| 16C · Options and calibration | [Implemented](derivatives.md#dated-european-surface). Checked static bounds, parity, sensitivities and strike holdout on a dated synthetic chain. |
 | 16D · Lifecycle | Reconcile premiums, hedges, exercise, assignment, expiry and settlement with a hand-priced position and the account ledger. |
 
 ### Phase 17 — Stochastic control and dynamic portfolio choice

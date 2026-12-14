@@ -20,6 +20,7 @@ each account. A comparison creates independent accounts on matched dates.
 | Futures → clearing inputs | [Venue sessions and settlement versions](backtesting.md#futures-sessions) | Freeze terms and margin at the venue open. Select each mark by contract, clearing date and cutoff. Keep selection separate from execution. |
 | Dated par quotes → USD curve | [Explicit coupon schedules](derivatives.md#curves-and-forwards) | Require same-day observations, visible revisions and positive discounts. Keep contractual carry separate from daily clearing. |
 | Model → European claim | [Constant-coefficient stock dynamics](derivatives.md) | Require Q and a money-market numeraire. Keep model values separate from market quotes and account marks. |
+| Dated option quotes → Q calibration | [European strike holdout](derivatives.md#dated-european-surface) | Validate static bounds on the visible chain. Exclude both sides of held-out strikes from initialization and estimation. |
 | Targets → fills | [Backtest](../src/quant_engine/backtest.py), [execution](../src/quant_engine/execution.py) | An omitted symbol requests no action. Zero requests an exit. A close decision can fill only at a later open. |
 | Ledger → evidence | [Account checks](../src/quant_engine/comparison/audit.py), [risk attribution](../src/quant_engine/risk/study.py) | Reconcile positions, cash and P&L against source bars and transactions. Keep target and realized risk distinct. |
 

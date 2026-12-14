@@ -111,6 +111,7 @@ The forecast archive and reference accounts are under `references/`.
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
 | How do European option prices converge to Black–Scholes? | `examples/european_pricing.py` with `.[pricing]` | [P/Q diagnostics and pricing errors](docs/derivatives.md#reproduce-the-benchmark) |
+| Can dated option quotes reprice held-out strikes? | `examples/option_surface.py` with `.[pricing]` | [Synthetic surface and Greeks](docs/derivatives.md#dated-european-surface) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
 | How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |
 | How are partial fills charged and cancelled? | `python -m examples.order_replay` | [Order revisions](docs/backtesting.md#order-changes-and-partial-fills) |
@@ -143,7 +144,7 @@ print(result.metrics["final_equity"])
   bars can preserve a valuation but cannot produce fills.
 - **Scope.** Historical constituent changes and consensus estimates are user inputs.
   The project does not supply a survivorship-free universe or delisting payouts.
-  The `hft` CSV adapter reads bars. Order-book simulation, option calibration,
+  The `hft` CSV adapter reads bars. Order-book simulation,
   [stochastic control and reinforcement learning](docs/architecture.md#stochastic-control-and-reinforcement-learning)
   and live brokerage are [future work](docs/roadmap.md).
 
