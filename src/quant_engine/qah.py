@@ -298,21 +298,21 @@ class _Worker:
         request = state["request"]
         events = self.tools.events()
         _require(len(events) in (s["calls"], s["calls"]+1) and digest(events[:s["calls"]]) == state["journal_hash"])
-        if len(events) == s["calls"]:
+        recovered = len(events) > s["calls"]
+        if not recovered:
             self.check()
             try:
                 receipt = self.tools.call(request)
             except Exception:
-                raise _Stop("unknown_effect") from None
-            recovered = False
-        else:
+                recovered = True
+        if recovered:
             # Never submit an outstanding request twice, including after a lost return value.
             try:
                 receipt = self.tools.recover(request)
             except ValueError:
                 raise _Stop("unknown_effect") from None
-            _require(receipt is not None)
-            recovered = True
+            if receipt is None:
+                raise _Stop("unknown_effect")
         s["calls"] += 1
         event = _audit_receipt(self.tools, s, request, request["request_id"], receipt)
         state["journal_hash"] = digest(self.tools.events())

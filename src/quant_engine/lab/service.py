@@ -194,18 +194,36 @@ class LabTools:
                 return receipt
             # A process may die after committing the action but before closing its audit event.
             action = db.execute("SELECT * FROM actions WHERE id=?", (event["action_id"],)).fetchone()
-            if (event["status"] != "pending" or not action or not action["result"]
+            if (event["status"] != "pending" or not action or isinstance(request, Show)
                     or action["signature"] != digest(request.model_dump(exclude={"request_id"}))
                     or action["id"] != digest([self.mission.mission_id, request.idempotency_key])):
                 raise ValueError("Unresolved tool effect")
-            result = _verified(action["result"], action["result_hash"])
+            if action["result"]:
+                try:
+                    result = _verified(action["result"], action["result_hash"])
+                except _Reject:
+                    raise ValueError("Corrupt action result") from None
+            elif isinstance(request, (Run, Replay)):
+                # The registry is separate from the tool journal. A complete batch can
+                # survive a crash before its serialized Lab result is cached.
+                registry = Registry(self._root)
+                replay = isinstance(request, Replay)
+                attempts = registry.completed_batch(request.experiment_id, action["id"], replay=replay,
+                                                    limit=None if replay else request.limit)
+                if len(attempts) != event["attempts"]:
+                    raise ValueError("Batch charge mismatch")
+                result = _summary(registry, request.experiment_id, attempts, replay=replay)
+                db.execute("UPDATE actions SET experiment_id=?, result=?, result_hash=? WHERE id=?",
+                           (result.experiment_id, result.model_dump_json(), digest(result.model_dump()), action["id"]))
+            else:
+                raise ValueError("Unresolved declaration")
             used, = db.execute("SELECT sum(attempts) FROM events").fetchone()
             receipt = Receipt(event_id=event["id"], mission_id=self.mission.mission_id, caller_id=event["caller"],
                               request_id=request.request_id, operation=name, status="ok", error=None, retryable=False,
                               cached=False, calls_used=event["id"], attempts_used=used, attempts_started=event["attempts"],
                               elapsed_ms=0., result=result)
             db.execute("UPDATE events SET status='ok', experiment_id=?, result_hash=? WHERE id=?",
-                       (result.experiment_id, action["result_hash"], event["id"]))
+                       (result.experiment_id, digest(result.model_dump()), event["id"]))
             self._save_receipt(db, receipt)
             return receipt
 

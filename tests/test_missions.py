@@ -17,6 +17,7 @@ from quant_engine.qah import Budget, Scripted, cancel_mission, create_mission, m
 KILL = """
 import os, sys
 from quant_engine.lab import LabTools
+from quant_engine.experiments import Registry
 from quant_engine.qah import resume_mission, Scripted
 root, mid, point = sys.argv[1:]
 call, dispatch = LabTools.call, LabTools._dispatch
@@ -35,6 +36,21 @@ def crash_dispatch(self, db, event, request, deadline):
         os._exit(23)
     return result
 
+batch, attempt = Registry.run_batch, Registry._attempt
+
+def crash_registry(self, *a, **kw):
+    result = batch(self, *a, **kw)
+    if point == "registry":
+        os._exit(23)
+    return result
+
+def crash_partial(self, *a, **kw):
+    result = attempt(self, *a, **kw)
+    if point == "partial":
+        os._exit(23)
+    return result
+
+Registry.run_batch, Registry._attempt = crash_registry, crash_partial
 LabTools.call, LabTools._dispatch = crash_call, crash_dispatch
 resume_mission(root, mid, Scripted())
 """
@@ -49,7 +65,7 @@ def interrupt(root, point):
     return mid
 
 
-@pytest.mark.parametrize("point", ["before", "committed", "after"])
+@pytest.mark.parametrize("point", ["before", "registry", "committed", "after"])
 def test_process_death_and_exactly_one_effect(tmp_path, point):
     mid = interrupt(tmp_path, point)
     path = MissionStore(tmp_path, mid).path
@@ -161,3 +177,35 @@ def test_recovery_lost_or_conflicting_receipt(tmp_path):
     report = resume_mission(tmp_path, mid, Scripted())
     assert report["status"] == "unknown_effect" and report["attempts"] == 2
     assert len(tools.events()) == 2
+
+
+def test_partial_registry_batch_never_redispatched(tmp_path):
+    mid = interrupt(tmp_path, "partial")
+    report = resume_mission(tmp_path, mid, Scripted())
+    assert report["status"] == "unknown_effect" and report["attempts"] == 1
+    assert resume_mission(tmp_path, mid, Scripted()) == report
+    with sqlite3.connect(next(tmp_path.rglob("registry.sqlite3"))) as db:
+        assert db.execute("SELECT count(*) FROM runs").fetchone() == (1,)
+
+
+def test_missing_return_after_commit_recovers_without_retry(tmp_path, monkeypatch):
+    call = service.LabTools.call
+
+    def lost(self, request):
+        receipt = call(self, request)
+        if request["operation"] == "replay":
+            raise ConnectionError("lost return")
+        return receipt
+
+    monkeypatch.setattr(service.LabTools, "call", lost)
+    report = qah.run_mission(tmp_path, Scripted())
+    assert report["status"] == "completed"
+    assert report["attempts"] == 12 and report["calls"] == 6
+
+
+def test_bad_cached_result_on_interrupted_event(tmp_path):
+    mid = interrupt(tmp_path, "committed")
+    with sqlite3.connect(next(tmp_path.rglob("lab.sqlite3"))) as db:
+        db.execute("UPDATE actions SET result_hash='bad' WHERE operation='run'")
+    report = resume_mission(tmp_path, mid, Scripted())
+    assert report["status"] == "unknown_effect" and report["attempts"] == 2

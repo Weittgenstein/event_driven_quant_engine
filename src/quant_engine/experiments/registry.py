@@ -196,6 +196,25 @@ class Registry:
         return self._execute(key, limit=limit, retry_failed=False, replay=replay,
                              batch_id=batch_id, before_attempt=before_attempt)
 
+    def completed_batch(self, key, batch_id, *, replay=False, limit=None):
+        """Only read a fully committed batch. Never start an attempt during reconciliation."""
+        with self._db() as db:
+            batch = db.execute("SELECT * FROM batches WHERE id=?", (batch_id,)).fetchone()
+            if (not batch or batch["experiment_id"] != key
+                    or batch["settings"] != canonical(dict(replay=replay, limit=limit))):
+                raise ValueError("Missing or mismatched batch")
+            ids = {row[0] for row in db.execute("SELECT run_id FROM batch_runs WHERE batch_id=?", (batch_id,))}
+        numbers = json.loads(batch["numbers"])
+        rows = [r for r in self.history(key) if r["id"] in ids]
+        if (not numbers or [r["number"] for r in rows] != numbers or len(rows) != len(ids)
+                or any(r["status"] not in ("succeeded", "failed") or (r["mode"] == "replay") != replay
+                       for r in rows)):
+            raise ValueError("Unresolved batch")
+        for row in rows:
+            if row["status"] == "succeeded":
+                verify_table(self.root / "daily", row["outcome"]["daily_sha256"])
+        return rows
+
     def _batch(self, key, batch_id, settings, numbers):
         with self._db() as db:
             db.execute("INSERT INTO batches VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
