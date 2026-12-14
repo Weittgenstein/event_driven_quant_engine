@@ -13,7 +13,7 @@
 ## 示例
 
 下例按开盘事件演示未知所得如何阻止新增风险，随后确认退市所得。实际接入应经由
-账户的完整连续行情序列。
+[账户](paper_accounts.md)的完整连续行情序列。
 
 ```python
 from datetime import datetime, timezone
@@ -70,6 +70,10 @@ assert resolved.positions == (("A", 20),) and resolved.nav == units("738.8")
 | `capacity` | 零容量或部分成交后的剩余量 |
 | `shares_limit` | 实际卖出数量超过持股 |
 | `cash_limit` | 本笔成交后现金为负 |
+| `notional_limit` | 开盘可成交金额超过当前授权上限 |
+| `exposure_limit` | 按实际开盘价与佣金复核，买入后总额或单证券超限 |
+
+最后两项由持续账户调用时传入 `max_order_atoms` 开启。独立的纯结算示例未指定授权上限。
 
 ## 按回报复核
 

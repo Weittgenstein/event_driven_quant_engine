@@ -160,10 +160,29 @@ def _match(order, reason, price, capacity, shares, cash):
     return (fill,) if complete else (fill, cancel("capacity"))
 
 
-def settle(balance: Balance, tick: Tick, working: tuple[Ticket, ...] = ()) -> tuple[Balance, tuple[Notice, ...]]:
+def exposure_breach(values, nav):
+    return 100*sum(values) > 48*nav or 100*max(values, default=0) > 42*nav
+
+
+def _opening_limit(fill, cap, holdings, prices, cash):
+    if abs(fill.signed)*fill.price > cap:
+        return "notional_limit"
+    if fill.signed > 0:
+        exposure = {s: q*prices[s] for s, q in holdings.items() if q}
+        nav = cash+sum(exposure.values())-fill.fee
+        exposure[fill.symbol] = exposure.get(fill.symbol, 0)+fill.signed*fill.price
+        if exposure_breach(exposure.values(), nav):
+            return "exposure_limit"
+    return ""
+
+
+def settle(balance: Balance, tick: Tick, working: tuple[Ticket, ...] = (), *,
+           max_order_atoms: int | None = None) -> tuple[Balance, tuple[Notice, ...]]:
     """Apply one tick. The caller owns sequencing, duplicate detection and expiry."""
     balance = Balance.model_validate(balance)
     tick = Tick.model_validate(tick)
+    if max_order_atoms is not None and (type(max_order_atoms) is not int or max_order_atoms <= 0):
+        raise ValueError("Expected a positive notional cap")
     if not isinstance(working, tuple):
         raise ValueError("Expected a tuple of working orders")
     working = tuple(Ticket.model_validate(o) for o in working)
@@ -193,8 +212,13 @@ def settle(balance: Balance, tick: Tick, working: tuple[Ticket, ...] = ()) -> tu
         reason = _restriction(order, tick, prices, exits, splits, unpriced)
         events = _match(order, reason, prices.get(symbol), remaining.get(symbol, abs(order.signed)),
                         holdings.get(symbol, 0), cash)
-        notices.extend(events)
         fill = events[0]
+        if fill.signed and max_order_atoms is not None:
+            reason = _opening_limit(fill, max_order_atoms, holdings, prices, cash)
+            if reason:
+                notices.append(Notice(kind="cancelled", client_id=order.client_id, symbol=symbol, reason=reason))
+                continue
+        notices.extend(events)
         if fill.signed:
             cash += fill.cash
             fees += fill.fee
