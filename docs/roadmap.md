@@ -20,11 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 17A — Market states, wealth dynamics and admissible controls
+### Phase 17B — Consumption, bequests, discounting and recursive preferences
 
-Reconcile a self-financing portfolio with zero consumption, verify withdrawals
-and reject infeasible controls. Keep state observations, policy decisions
-and execution timing separate.
+Match additive CRRA at ψ = 1/γ and vary γ and ψ independently. Test or reject singular limits.
 
 ## Execution sequence
 
@@ -234,7 +232,7 @@ can use these benchmarks later.
 
 | Step | Scope | Acceptance check |
 | --- | --- | --- |
-| 17A | Market states, wealth dynamics and admissible controls | Reconcile a self-financing portfolio with zero consumption, then verify withdrawals and reject infeasible controls. |
+| 17A | Market states, wealth dynamics and admissible controls | [Implemented](control.md#17a). Reconciled zero consumption and withdrawals, including rejection after a price gap. |
 | 17B | Consumption, bequests, discounting and recursive preferences | Match time-additive CRRA at ψ = 1/γ under consistent normalization. Vary γ and ψ independently under Epstein–Zin. Test logarithmic and unit-elasticity limits or reject unsupported cases explicitly. |
 | 17C | Single- and multi-asset Merton benchmarks | Recover the unconstrained risky weights Σ⁻¹(μ − r𝟙)/γ and optimal consumption for a specified horizon and terminal condition. Verify the one-asset reduction. |
 | 17D | Dynamic programming, HJB equations and finite differences | Check boundary conditions, residuals and convergence of values and policies to 17C. Verify the recursive utility solver against the additive restriction. |
