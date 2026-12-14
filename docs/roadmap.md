@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 18A — Variance and term premia
+### Phase 18B — Scenario revaluation
 
-Match physical forecasts to risk-neutral prices by horizon, units, calendar and cutoff.
+Revalue nonlinear portfolios under Q along P paths and reconcile all cash flows.
 
 ## Execution sequence
 
@@ -267,7 +267,7 @@ separately from pricing fit.
 
 | Step | First acceptance check |
 | --- | --- |
-| 18A · Variance and term premia | Align P forecasts and Q prices by horizon, units, calendar and information cutoff. |
+| 18A · Variance and term premia | [Verified](joint.md). Align P forecasts and Q prices by horizon, units, calendar and information cutoff. |
 | 18B · Scenario revaluation | Mark under Q along P paths and reconcile nonlinear portfolio P&L including all cash flows exactly once. |
 | 18C · Structural scenarios | Use CE6–7 scenarios for the matched comparison above. Record pricing, forecasting and welfare results separately. |
 
