@@ -154,8 +154,7 @@ or compiled project extensions.
 ### Computational economics with Julia
 
 **CE1–CE5 implemented.** The numbers group related work.
-CE4 precedes CE3 in the default schedule because discrete-time DSGE work
-can proceed while Phase 17 develops its continuous-time methods.
+CE4 preceded CE3 because its discrete-time DSGE methods did not depend on 17D.
 
 **CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
 [Python and Julia process boundary](architecture.md#python-and-julia-process-boundary).
@@ -321,6 +320,33 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-14 at `5422da2`, **991 tests passed** with no skips, including
+17 on a disposable PostgreSQL 16.16 instance. This adds 67 tests since
+`3501770`. Python 3.12.3, NumPy 2.5.3, SciPy 1.18.1, Julia 1.13.0 and
+JSON.jl 1.12.2 ran the synthetic benchmarks. A wheel installed outside
+the checkout with a second Julia depot reproduced the source and input hashes
+and numerical diagnostics for all six CE3 grids and both CE5 economies.
+
+- [17A–17D](control.md) reconciled withdrawals and financing, matched the
+  additive restriction and checked Merton policies. With 161 nodes and 256
+  steps the recursive example had maximum relative value and consumption
+  errors of at most 0.00528 and 0.00134, and weight error below 6.24e−6.
+- [CE3](economics.md#ce3) cleared assets within 9e−9. Mean interior Euler
+  errors declined with grid refinement in both economies. The Huggett maximum increased
+  next to the borrowing constraint. Transient mass errors stayed below 1e−12.
+- [CE5](economics.md#ce5) verified 12-period response matrices against
+  household derivatives within 3.26e−8. Normalized errors against nonlinear
+  perturbations stayed below 2.06e−9. Both output errors fell fourfold
+  when halving the monetary shock.
+
+| Local run | Julia process incl. transfer | First / repeat solve | Peak RSS | Response | Python verification |
+| --- | --- | --- | --- | --- | --- |
+| CE3 | 8.49 s | 5.89 / 0.65 s | 464 MiB | 2,165,973 bytes | 102 ms |
+| CE5 | 7.21 s | 5.06 / 0.37 s | 449 MiB | 246,900 bytes | 10 ms |
+
+First solves include compilation. These are single-run measurements.
+The subprocess total includes both solves, startup and serialization.
 
 On 2026-12-14 at `729738f`, **924 tests passed** with no skips, including
 17 on disposable PostgreSQL 16.16. This adds 56 tests since `7d7a5ff`.
