@@ -21,10 +21,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 21B — Continuous control
+### Phase 21B — Execution and routing
 
-Recover Phase 17C consumption and weights, test martingale conditions and
-check the Phase 17D grid limit before adding frictions.
+Train on synthetic books and stress latency and impact with the same parent,
+deadline, TWAP and ex-ante volume forecast baselines.
 
 ## Execution sequence
 
@@ -303,11 +303,11 @@ native kernels. Verify identical event ordering, observations and ledger entries
 | --- | --- |
 | Dynamic programming and learning | [Verified](learning_basics.md). Solve a finite-horizon Markov decision process (MDP) by backward induction. Check temporal-difference evaluation and Q-learning against exact values. Hide a state variable and verify it stays out of observations and action masks. |
 | Policy gradients and actor–critic methods | [Verified](learning_basics.md). Check a policy gradient against finite differences. Compare PPO and SAC on a bounded continuous action problem with matched interaction budgets and explicit regularization. |
-| [Continuous-time RL](https://arxiv.org/abs/2111.11232) | Test martingale conditions for a known value function. Recover Phase 17C weights and consumption under matching assumptions, then compare with 17D as the time grid is refined. |
-| [Deep hedging](https://arxiv.org/abs/1802.03042) | Compare a differentiable policy optimizer and an RL hedge with discrete delta hedging on identical P paths and Q marks. Reconcile terminal losses, trading costs and tail risk through settlement. |
+| [Continuous-time RL](https://arxiv.org/abs/2111.11232) | [Verified](learning_control.md). Test martingale conditions for a known value function. Recover Phase 17C weights and consumption under matching assumptions, then compare with 17D as the time grid is refined. |
+| [Deep hedging](https://arxiv.org/abs/1802.03042) | [Verified](learning_control.md). Compare a differentiable policy optimizer and an RL hedge with discrete delta hedging on identical P paths and Q marks. Reconcile terminal losses, trading costs and tail risk through settlement. |
 | Execution and routing | Fix parent quantity, side and deadline. Compare shortfall and completion with TWAP and a VWAP schedule based on then-available volume forecasts. Account for unfilled quantity and stress latency and impact. |
 | Market making | Compare quotes with an Avellaneda–Stoikov benchmark under matched assumptions. Attribute net P&L to spread capture, inventory moves and fees. Stress queue position and adverse selection. |
-| Risk-sensitive portfolio choice | Check feasibility and consumption-equivalent welfare against Phase 17 under costs, stochastic income and liabilities. Vary risk aversion and substitution separately. Test recursive utility at the additive limit. |
+| Risk-sensitive portfolio choice | [Verified](learning_control.md). Check feasibility and consumption-equivalent welfare against Phase 17 under costs, stochastic income and liabilities. Vary risk aversion and substitution separately. Test recursive utility at the additive limit. |
 | Offline RL and off-policy evaluation | [Verified](learning_basics.md). Train [implicit Q-learning (IQL)](https://arxiv.org/abs/2110.06169) and [conservative Q-learning (CQL)](https://arxiv.org/abs/2006.04779) policies on fixed simulation logs. Compare off-policy estimates with independent rollouts. Withhold estimates when action coverage is insufficient. |
 | [Formulaic factor discovery](https://arxiv.org/abs/2306.12964) | Compare the learned generator with Phase 13C at equal search budgets. Reproduce the entire adaptive search on noise to measure false discoveries. Changing test data must leave the proposals unchanged. |
 | Multi-agent markets | Compare fixed and adaptive opponents under common exogenous shocks. Measure price discovery, liquidity and inventory. Test profitable unilateral deviations before making equilibrium claims. |

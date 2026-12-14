@@ -121,6 +121,7 @@ The forecast archive and reference accounts are under `references/`.
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
 | Do L1 inputs help boosting or GRU forecasts? | `examples/advanced_models.py` | [Matched forecasts and neural SDF](docs/advanced_models.md) |
 | Can RL recover known optima and value a logged policy? | `examples/learning_basics.py` | [Control, gradients and offline RL](docs/learning_basics.md) |
+| How close are learned policies to pricing and welfare benchmarks? | `examples/learning_control.py` | [Martingale tests, hedges and welfare](docs/learning_control.md) |
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | Can an agent defend a preregistered conclusion? | `examples/autonomous_research.py` and `-m examples.evaluate_agents` | [Research evaluation](docs/llm_agents.md#llm7) |
