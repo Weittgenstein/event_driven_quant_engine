@@ -270,7 +270,8 @@ class LabTools:
             try:
                 key = declare_family(registry, hypothesis=request.hypothesis, factors=request.factors,
                                      horizons=request.horizons, embargo=request.embargo,
-                                     round_trip_bps=request.round_trip_bps, seed=42)
+                                     round_trip_bps=request.round_trip_bps,
+                                     seed=int(request.dataset.split("_")[1]))
             except (KeyError, ValueError):
                 raise _Reject("invalid_request") from None
             result = _summary(registry, key, [])

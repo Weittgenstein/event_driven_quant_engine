@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM6 — Autonomous research
+### LLM7 — Evaluation and optimization
 
-Plan, preregister, evaluate and reproduce a hypothesis. Audit the complete search budget and sealed holdout. Allow supported negative or inconclusive results.
+Compare deterministic jobs, a minimal loop, external clients and QAH. Report failures, cost, reliability and matched ablations on held-out tasks.
 
 ## Execution sequence
 
@@ -181,7 +181,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM5 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM6 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -194,7 +194,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM3 · Independent runtime | LLM1 | [Implemented](llm_agents.md#llm3). Scripted and local GGUF loops matched the CLI baseline. Tested permissions, budgets, retries and evidence checks. |
 | LLM4 · Context and memory | LLM3 | [Implemented](llm_agents.md#llm4). Compared four bounded evidence views and tested revisions, isolation and retention of counterevidence and task limits. |
 | LLM5 · Durable missions | LLM3–4 | [Implemented](llm_agents.md#llm5). Recovered committed effects across worker loss and checked cancellation, expiry, concurrent resume and CLI/MCP reconnection. |
-| LLM6 · Autonomous research | LLM5, 13 | Plan, preregister, evaluate and reproduce a hypothesis. Return a supported negative or inconclusive result when appropriate. Audit the full search budget and sealed holdout. |
+| LLM6 · Autonomous research | LLM5, 13 | [Implemented](llm_agents.md#llm6). Preregistered a primary, replayed all six trials, verified budgets and the sealed holdout, and rejected unsupported claims. |
 | LLM7 · Evaluation and optimization | LLM6, LLM2 for external comparisons | Compare deterministic jobs, a minimal loop, external clients and QAH. Report failure analysis and matched ablations on held-out tasks with cost and reliability. |
 | LLM8 · Event-driven missions | LLM5–7 | Replay a dated release, duplicate notification, correction and stale event. Wake the right mission once per eligible event and honor limits. |
 | LLM9 · Multi-LLM-agent coordination | LLM7–8 | Compare isolated research and review roles with one LLM agent at equal budget. Audit handoffs, conflicting evidence and reviewer independence. |

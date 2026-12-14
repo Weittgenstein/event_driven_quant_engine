@@ -8,13 +8,13 @@ from uuid import uuid4
 
 from pydantic import Field, ValidationError
 
-from .experiments.archive import digest
+from .experiments.archive import canonical, digest
 from .lab import VERSION, synthetic_tools
 from .lab.contract import Attempt, Positive, Result, Strict
 from .mission_store import MissionStore
 from .research_memory import CUTOFF, ContextLimit, Mode, ResearchMemory, remember_attempts
+from .research_mission import FACTORS, VERDICTS, ResearchTask, audit
 
-FACTORS = ("REV_5", "MOM_20", "MOM_252_21")
 REASON = "Insufficient train Rank IC dates: 0 < 5"
 PLAN = ("declare", "batch", "show", "remaining", "replay", "show", "finish")
 
@@ -43,6 +43,13 @@ class Observation(Strict):
     seconds_left: float = 0.
     permissions: tuple[str, ...] = ()
     evidence: tuple[str, ...] = ()
+
+
+class ResearchView(Observation):
+    direction: str
+    primary: str | None = None
+    effect: float | None = None
+    adjusted: float | None = None
 
 
 class Decision(Strict):
@@ -79,6 +86,18 @@ class LocalModel:
                   "A batch runs two trials. Remaining runs all pending trials. Show checks evidence. "
                   "Choose one letter.\n" + state.model_dump_json(exclude={"actions"}) +
                   "\n" + options + "<|im_end|>\n<|im_start|>assistant\n")
+        if isinstance(state, ResearchView):
+            goal = ("Choose a primary factor/horizon for the requested Rank IC sign before any tests. "
+                    "Run all trials and verify replay. For the verdict use inconclusive if adjusted p > .05 "
+                    "or effect missing. Otherwise choose supported for matching sign, contradicted for opposite.")
+            prompt = ("<|im_start|>user\n" + goal + "\n" + state.model_dump_json(exclude={"actions"}) +
+                      "\n" + options + "\nChoose one letter.<|im_end|>\n<|im_start|>assistant\n")
+        if state.actions == VERDICTS:
+            prompt = (f"<|im_start|>user\nTest {state.primary}: expected {state.direction} Rank IC. "
+                      f"Observed mean={state.effect}, adjusted p={state.adjusted}. "
+                      "If p exceeds 0.05 or mean is missing the evidence is inconclusive. "
+                      "Only a significant result can support or contradict the sign. "
+                      "Choose one letter.\n" + options + "<|im_end|>\n<|im_start|>assistant\n")
         tokens = self.llm.tokenize(prompt.encode(), special=True)
         if len(tokens) + 1 > min(state.tokens_left, self.llm.n_ctx()):
             raise _Stop("budget_exhausted")
@@ -190,10 +209,12 @@ def _identity(model):
     return identity
 
 
-def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=None):
+def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=None, research: ResearchTask | None = None):
     """Bind the adapter, host grants, expiry and budgets before the first decision."""
     if expires_at is not None and (not isinstance(expires_at, datetime) or expires_at.utcoffset() is None):
         raise ValueError("Expected aware mission expiry")
+    if research is not None:
+        research = ResearchTask.model_validate(research)
     run_id = uuid4().hex
     mission_id = "m_" + run_id
     store = MissionStore(root, mission_id, create=True)
@@ -204,6 +225,9 @@ def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=
                    calls=0, attempts=0, tokens=0, steps=0, expires_at=expires_at.timestamp() if expires_at else None)
     state = dict(summary=summary, start=time(), read_only=read_only, phase="ready", history=[],
                  actions=["declare"], pending=6, succeeded=0, failed=0, journal_hash=digest([]))
+    if research is not None:
+        summary["task"] = research.model_dump()
+        state["actions"] = research.choices()
     store.save(state, "created", mission_id=mission_id)
     return mission_id
 
@@ -252,6 +276,11 @@ class _Worker:
                            failed=state["failed"], calls_left=b.calls-s["calls"], attempts_left=b.attempts-s["attempts"],
                            tokens_left=b.tokens-s["tokens"], steps_left=b.steps-s["steps"],
                            permissions=tuple(s["permissions"]), seconds_left=round(self.check(), 3))
+        if "task" in s:
+            primary = s.get("analysis", {}).get("primary", {})
+            base = ResearchView(**base.model_dump(), direction=s["task"]["direction"],
+                                primary=s.get("preregistration", {}).get("primary"),
+                                effect=primary.get("mean"), adjusted=primary.get("p_holm"))
         try:
             view = self.memory.assemble(s["run_id"], cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
                                         topic="MOM_252_21", mode=b.memory_mode, byte_limit=b.context_bytes, base=base)
@@ -277,9 +306,21 @@ class _Worker:
             raise _Stop("stopped")
         if action not in state["actions"]:
             raise _Stop("invalid_action")
+        if "task" in s and "preregistration" not in s:
+            plan = ResearchTask(**s["task"]).plan(action)
+            s["preregistration"] = plan
+            action = "declare"
+        elif action in VERDICTS:
+            s["proposed_conclusion"] = action
+            if action != s["analysis"]["decision"]:
+                self.store.save(state, "rejected_conclusion", action=action, tokens=decision.tokens)
+                raise _Stop("unsupported_conclusion")
+            s["conclusion"] = action
+            action = "finish"
         state.update(phase="decided", action=action, retry=0,
                      charge={"batch": 2, "remaining": state["pending"], "replay": 6}.get(action, 0))
-        self.store.save(state, "decision", action=action, tokens=decision.tokens)
+        self.store.save(state, "decision", action=decision.action, tokens=decision.tokens,
+                        plan=s.get("preregistration") if action == "declare" else None)
 
     def intent(self):
         s, state = self.summary, self.state
@@ -289,6 +330,8 @@ class _Worker:
         if s["calls"] >= self.budget.calls or s["attempts"]+state["charge"] > self.budget.attempts:
             raise _Stop("budget_exhausted")
         payload = _request(state["action"], s.get("experiment_id"), f"step{s['steps']}")
+        if state["action"] == "declare" and "task" in s:
+            payload.update(dataset=s["task"]["dataset"], hypothesis=canonical(s["preregistration"]))
         request_id = f"call{s['calls']+1}"
         state.update(phase="intent", request=dict(payload, request_id=request_id))
         self.store.save(state, "intent", request_id=request_id, operation=payload["operation"], checksum=digest(payload))
@@ -334,6 +377,12 @@ class _Worker:
         result = Result.model_validate(receipt["result"])
         history = [Attempt.model_validate(a) for a in state["history"]]
         actions = _advance(state["action"], result, history, s, state["charge"])
+        if "task" in s and actions == ("finish",):
+            try:
+                s["analysis"] = audit(self.tools, s)
+            except (ValueError, KeyError, OSError):
+                raise _Stop("evidence_mismatch") from None
+            actions = VERDICTS
         if state["action"] != "show":
             remember_attempts(self.memory, s["run_id"], result, datetime.fromisoformat(state["received_at"]))
         state.update(phase="ready", actions=actions, history=[a.model_dump() for a in history],

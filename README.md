@@ -15,7 +15,8 @@ experiment through Python, a JSON CLI and local MCP stdio.
 [Client workspaces](docs/llm_agents.md#外部客户端) include a skill and configuration
 for Codex, Claude Code or Antigravity. The independent [Quant Agent Harness](docs/llm_agents.md#llm3)
 can run this task with a script or a local language model and
-[resume by mission ID](docs/llm_agents.md#llm5) through CLI or MCP. Open-ended research
+[resume by mission ID](docs/llm_agents.md#llm5) through CLI or MCP. [Preregistered research](docs/llm_agents.md#llm6)
+checks a planner’s verdict against the archived validation evidence. Open-ended research
 and paper trading remain on the [roadmap](docs/roadmap.md#execution-sequence).
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 

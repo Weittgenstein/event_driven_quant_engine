@@ -49,7 +49,7 @@ print(receipt.model_dump_json())
 保存在同目录的独立登记库。每次请求有一个事件，宿主可用 `events()` 核验。调用耗时以毫秒计，
 离线计算不调用模型，模型费用为零。
 
-`lab.v1` 不接受原始路径、替代数据集、任意可执行代码或分段覆盖。打开留出集和下单均拒绝。
+`lab.v1` 只接受明确列举的合成数据集（种子 42、107、211），拒绝原始路径、任意可执行代码或分段覆盖。打开留出集和下单均拒绝。
 任务目录只供受信任的服务进程读写。此处验证的是工具接口权限。能够直接运行 Python、读文件
 或修改宿主配置的客户端仍需要单独隔离。合成行情可由公开种子重新生成，不能充当保密盲测集。
 
@@ -375,3 +375,30 @@ MCP 另需 `.[mcp]`。为已创建的单个任务配置 stdio 进程
 和 [Codex App Server](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)
 复核边界，用 Python MCP SDK 2.3.0 实测跨进程查询、续跑、拒绝、取消与终态重连。
 本次未在外部 IDE 客户端复测。
+
+<a id="llm6"></a>
+## LLM6 · 预注册的自主研究
+
+```bash
+.venv/bin/python examples/autonomous_research.py --direction positive --horizon 5
+.venv/bin/python examples/autonomous_research.py --model outputs/models/smol-09816acd.gguf
+```
+
+脚本默认使用可复现的规则策略。第二种用法需要本地 GGUF。用 `--max-steps 2` 暂停，
+用同一适配器和 `--resume m_…` 恢复。Python 入口为
+`research_mission.start_research`、`qah.resume_mission` 和 `research_mission.run_research`。
+任务契约固定期望方向、期限与合成数据。规划器先选择主因子，宿主把假设、停止规则、
+检验配置和留出集限制写入任务日志及 Phase 13 声明，之后才允许执行。模型可选择分批
+执行、检查或停止。固定三个因子、两个期限，全族重放后才给出主假设的判定依据。
+本阶段不提供任意表达式搜索、修改数据切分或开封留出集的动作。
+
+核验器恢复登记库的训练和验证前缀，检查最后可见日期、标签成熟、尝试次数和
+各次重放引用。以验证期日 Rank IC 为统计量，用六交易日整块符号随机化
+（999 次、种子 73）和六项 Holm 校正。此推断依赖零假设下块符号可交换。
+历史不足的两项保留在分母中，p 值置 1。仅在校正后 p ≤ .05 时才按方向判断支持或反驳。
+没有显著证据、数据不足或零效应均为 `inconclusive`。主假设一经登记不能改选。
+`summary.json` 保留模型提议和独立分析，`trace.jsonl` 保留每个步骤与费用依据。
+
+合成种子 42 的 REV_5 五日验证结果有 52 个成熟日期，平均 Rank IC 约 .00971，
+校正后 p=1。规则策略如实报告证据不足。本地 SmolLM2 在 12 次尝试后选择支持，
+宿主以 `unsupported_conclusion` 终止。重放成功只证明试验可以复现。

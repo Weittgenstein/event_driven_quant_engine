@@ -38,7 +38,7 @@ class Declare(Request):
 
     operation: Literal["declare"]
     idempotency_key: Token
-    dataset: Literal["synthetic_42"]
+    dataset: Literal["synthetic_42", "synthetic_107", "synthetic_211"]
     hypothesis: str = Field(min_length=1, max_length=512, pattern=r"\S")
     factors: list[Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]{0,63}$")]] = Field(
         min_length=1, max_length=32)

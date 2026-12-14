@@ -216,6 +216,8 @@ model and protocol SDKs, storage, isolation and telemetry libraries. Study the
 [App Server](https://openai.com/index/unlocking-the-codex-harness/) as references.
 [LLM4](llm_agents.md#llm4) projects typed observations from a mission-local evidence store.
 Filter by information date before selecting revisions or compressing references.
+[LLM6](llm_agents.md#llm6) binds a primary hypothesis before any scores and checks
+the proposed verdict against a replayed fixed family. The holdout stays sealed.
 Keep the QAH loop and recovery logic independent of any external agent runtime.
 Use simpler deterministic jobs when all decisions are known in advance.
 There is no chat UI or general-purpose coding assistant deliverable.
