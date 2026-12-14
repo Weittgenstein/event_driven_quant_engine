@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
 import subprocess
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -22,13 +23,17 @@ DEPOT = Path("outputs/ce-depot")
 TOL = 1e-10
 
 
+def _encode(value):
+    return json.dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
+
+
 def _manifest(sample, cutoff):
     periods = sample.index.levels[0]
     pairs = sample.index.droplevel("period").unique()
     if len(sample) != len(periods) * len(pairs) or not sample.index.is_unique:
         raise ValueError("CE1 requires a balanced panel")
     keys = {pair: i for i, pair in enumerate(pairs, 1)}
-    rows = []
+    rows, vintages = [], []
     for r in sample.itertuples():
         day, asset, investor = r.Index
         known = max(r.published_at, r.available_at).value
@@ -36,9 +41,13 @@ def _manifest(sample, cutoff):
             raise ValueError("Future observation")
         rows.append([int(periods.get_loc(day))+1, keys[asset, investor], known,
                      r.quantity, r.price, r.supply_shift])
-    return dict(schema="ce.demand.v1", request_id=uuid4().hex, cutoff_ns=cutoff.value,
+        vintages.append([r.source, r.revision, r.published_at.value, r.available_at.value])
+    data = dict(schema="ce.demand.v1", cutoff_ns=cutoff.value,
                 units=["shares", "USD/share", "standardized shock"],
                 periods=[d.isoformat() for d in periods], pairs=list(pairs), rows=rows)
+    # Keep provider metadata on the Python side. The request ID must not affect snapshot identity.
+    snapshot = sha256(_encode(dict(data, vintages=vintages))).hexdigest()
+    return dict(data, request_id=uuid4().hex, snapshot_sha256=snapshot)
 
 
 def _invoke(raw, *, julia, depot, timeout):
@@ -65,15 +74,16 @@ def _invoke(raw, *, julia, depot, timeout):
 def _verify(req, raw, output, slope):
     try:
         data = json.loads(output)
-        for key in ("schema", "request_id", "units", "cutoff_ns"):
-            if data[key] != req[key]:
+        for key in ("schema", "request_id", "snapshot_sha256", "units", "cutoff_ns"):
+            if type(data[key]) is not type(req[key]) or data[key] != req[key]:
                 raise ValueError(key)
         if data["input_sha256"] != sha256(raw).hexdigest() or data["status"] != "ok":
             raise ValueError("Input or solver failure")
         if not all(isinstance(data[k], str) and data[k] for k in ("julia", "json_version")):
             raise ValueError("Missing versions")
         for k in ("beta", "residual", "first_seconds", "repeat_seconds", "repeat_bytes", "peak_rss_bytes"):
-            if type(data[k]) not in (float, int) or not math.isfinite(data[k]) or (k not in ("beta", "residual") and data[k] < 0):
+            if (type(data[k]) not in (float, int) or not math.isfinite(data[k])
+                    or (k not in ("beta", "residual") and data[k] < 0)):
                 raise ValueError(k)
         rows = data.pop("rows")
         if len(rows) != len(req["rows"]) or any(
@@ -108,12 +118,15 @@ def verify_demand(holdings, *, as_of, identification, julia="julia", depot=DEPOT
     slope = float(study.iv.regression.params.log_price)
     start = perf_counter()
     req = _manifest(study.sample, _instant(as_of))
-    raw = json.dumps(req, allow_nan=False, separators=(",", ":")).encode()
+    raw = _encode(req)
     prepared = perf_counter()
     output = _invoke(raw, julia=julia, depot=depot, timeout=timeout)
     finished = perf_counter()
     data = _verify(req, raw, output, slope)
+    sources = (Path(__file__), PROJECT.parent / "demand.py", PROJECT / "demand.jl")
     return dict(**data, observations=len(req["rows"]), python_beta=slope,
+                python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__,
+                source_sha256={p.name: sha256(p.read_bytes()).hexdigest() for p in sources},
                 abs_error=abs(slope-data["beta"]), tolerance=TOL, library=version("linearmodels"),
                 preparation_seconds=prepared-start, subprocess_seconds=finished-prepared,
                 validation_seconds=perf_counter()-finished, request_bytes=len(raw), response_bytes=len(output),

@@ -33,7 +33,8 @@ function run(path)
     beta, residual, within = repeat.value
     rows = [(t,i,within[:,t,i]...) for t in axes(panel,2) for i in axes(panel,3)]
     JSON.json((; schema=req.schema, request_id=req.request_id, cutoff_ns=req.cutoff_ns,
-        units=req.units, input_sha256=bytes2hex(sha256(raw)), status="ok",
+        units=req.units, snapshot_sha256=req.snapshot_sha256,
+        input_sha256=bytes2hex(sha256(raw)), status="ok",
         julia=string(VERSION), json_version=string(pkgversion(JSON)), beta, residual, rows,
         peak_rss_bytes=Sys.maxrss(), first_seconds=first.time, repeat_seconds=repeat.time, repeat_bytes=repeat.bytes))
 end
