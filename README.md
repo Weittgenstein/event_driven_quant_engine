@@ -119,6 +119,7 @@ The forecast archive and reference accounts are under `references/`.
 | How accurate are linear macro responses? | `examples/dsge.py` with Julia | [RBC and New Keynesian paths](docs/economics.md#ce4) |
 | How does policy affect heterogeneous households? | `examples/hank.py` with Julia | [Life-cycle HANK](docs/economics.md#ce5) |
 | Can a structural model forecast GDP first releases? | `examples/structural_estimation.py` with Julia and `.[econometrics]` | [Synthetic recovery and offline GDP replay](docs/economics.md#ce6) |
+| How do equilibrium and empirical pricing kernels compare? | `examples/equilibrium.py` with Julia and `.[econometrics]` | [Lucas trees and held-out Euler errors](docs/equilibrium.md) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
 | How do European option prices converge to Black–Scholes? | `examples/european_pricing.py` with `.[pricing]` | [P/Q diagnostics and pricing errors](docs/derivatives.md#reproduce-the-benchmark) |
 | Can dated option quotes reprice held-out strikes? | `examples/option_surface.py` with `.[pricing]` | [Synthetic surface and Greeks](docs/derivatives.md#dated-european-surface) |

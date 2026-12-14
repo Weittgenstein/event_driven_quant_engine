@@ -357,8 +357,7 @@ checks. Preserve the original fixed-family replay contract.
 
 ### General equilibrium asset pricing
 
-[CE7](roadmap.md#ce7-general-equilibrium-asset-pricing) is a planned research
-deliverable. It specifies representative or heterogeneous agents,
+[CE7](equilibrium.md) specifies representative or heterogeneous agents,
 endowments, asset supplies and trading opportunities. Solve for prices and
 allocations jointly. Record how agent preferences were identified or calibrated.
 Keep these parameters separate from the individual investor's settings even when
