@@ -287,7 +287,7 @@ separately from pricing fit.
 | --- | --- |
 | 21A · Predictive models | [Verified](advanced_models.md). Compare tuned boosted trees, sequence models and order-book features on matched splits and costs. Assess neural SDF pricing errors separately. |
 | 21B · Reinforcement learning | Follow the [control and learning benchmarks](#reinforcement-learning-in-phase-21) from a known optimum to hedging, execution and offline evaluation. |
-| 21C · Multi-agent markets | Compare policies in 20C against fixed opponents and CE8. Test unilateral gains before claiming equilibrium. |
+| 21C · Multi-agent markets | [Verified](learning_competition.md). Compare policies in 20C against fixed opponents and CE8. Test unilateral gains before claiming equilibrium. |
 | 21D · Multi-strategy accounts | Reconcile individual books, net exposure and shared costs. Compare capital allocation with frozen weights. |
 
 ### Reinforcement learning in Phase 21
@@ -310,7 +310,7 @@ native kernels. Verify identical event ordering, observations and ledger entries
 | Risk-sensitive portfolio choice | [Verified](learning_control.md). Check feasibility and consumption-equivalent welfare against Phase 17 under costs, stochastic income and liabilities. Vary risk aversion and substitution separately. Test recursive utility at the additive limit. |
 | Offline RL and off-policy evaluation | [Verified](learning_basics.md). Train [implicit Q-learning (IQL)](https://arxiv.org/abs/2110.06169) and [conservative Q-learning (CQL)](https://arxiv.org/abs/2006.04779) policies on fixed simulation logs. Compare off-policy estimates with independent rollouts. Withhold estimates when action coverage is insufficient. |
 | [Formulaic factor discovery](https://arxiv.org/abs/2306.12964) | Compare the learned generator with Phase 13C at equal search budgets. Reproduce the entire adaptive search on noise to measure false discoveries. Changing test data must leave the proposals unchanged. |
-| Multi-agent markets | Compare fixed and adaptive opponents under common exogenous shocks. Measure price discovery, liquidity and inventory. Test profitable unilateral deviations before making equilibrium claims. |
+| Multi-agent markets | [Verified](learning_competition.md). Compare fixed and adaptive opponents under common exogenous shocks. Measure price discovery, liquidity and inventory. Test profitable unilateral deviations before making equilibrium claims. |
 
 Predeclare the objective, constraints, baselines, training budget, seeds and
 selection rule. Freeze the policy or walk-forward update rule before opening
@@ -735,6 +735,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 20B [synthetic venue](venue.md) with FIFO queues, partial fills and independently delayed market and private information.
 - Phase 20C [interactive books and finite populations](interactive.md) with paired shocks and a CE8 comparison.
 - Phase 21A [boosting, GRU and neural SDF](advanced_models.md) on two independent synthetic samples.
+- Phase 21C [policy deviations](learning_competition.md) against fixed and adaptive opponents in 20C and CE8.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
