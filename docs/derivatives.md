@@ -140,3 +140,36 @@ both slopes against grid spacing between 1.9 and 2.1. The wider-domain
 price change must be under USD 1e-9 and put–call parity error under USD
 1e-10. These thresholds apply to this smooth, constant-coefficient example
 with the strike and valuation point on the refinement grids.
+
+## Curves and forwards
+
+Run `.venv/bin/python -m examples.forward_carry` from the project root.
+[DiscountCurve](../src/quant_engine/derivatives/curves.py) uses a deterministic
+USD money-market account and ACT/365 Fixed. Each synthetic `ParRate` starts
+at par on the UTC valuation date and supplies every coupon date. Use the
+latest observation that day and latest publication for that observation,
+requiring both publication and availability by the cutoff. Keep the selected
+revisions. Do not treat macro constant-maturity yields as zero rates.
+
+For annual coupon c, accruals α and final date n, solve
+`Dₙ = (1 − c Σᵢ<ₙ αᵢ Dᵢ) / (1 + c αₙ)`. Require every earlier coupon pillar.
+Allow negative rates with positive discount factors. Interpolate log discounts
+as in [QuantLib DiscountCurve](https://quantlib-python-docs.readthedocs.io/en/latest/termstructures/yield.html).
+No extrapolation. Forward rates are annual continuous rates.
+
+Supply a contemporaneous, unadjusted spot. The prepaid value A is spot less
+discounted known cash income through delivery, or spot times `exp((storage − yield) T)`
+for continuous proportional carry. The delivery price is A/D and a long
+forward struck at K is worth A − KD. The caller controls the information date
+of spot and income assumptions. No stochastic-rate convexity adjustment.
+
+The example sets spot to give a fair forward of 100 at the March 11 close
+and assumes the same futures quote at the next open. The
+[15C clearing ledger](backtesting.md#futures-account) uses the dated contract
+and [normal futures rounding](https://www.cmegroup.com/clearing/files/CME-Money-Calculations-Futures-and-Options.pdf).
+Two contracts at USD 50 per point end at 101.75. The daily flows are
+125, −75 (including a +25 correction), 150, 0 and −25 USD. Total 175 USD,
+fees 4 USD, closing cash 15,171 USD. With 5% simple annual funding, the realized
+gross flows discounted to March 11 give 174.965769 USD versus 174.832353 USD
+for one terminal payment. The timing comparison excludes fees, margin funding
+and reinvestment. These realized values are distinct from the zero entry PV.
