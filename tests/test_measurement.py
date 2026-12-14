@@ -45,7 +45,7 @@ def test_dense_gaussian_filter_and_prefix(batch, index):
 
 
 def test_scalar_gaussian_update_by_hand():
-    model = measurement.System(np.array([[.5]]), np.ones(1), np.array([[4/3]]), np.ones(1), 2., 1.)
+    model = measurement.System(np.array([[.5]]), np.ones(1), np.array([[4/3]]), np.ones(1), 2., 1., .5)
     result = model.filter([3], 1.)
     assert result.llf == pytest.approx(-.5*(np.log(2*np.pi*7/3)+3/7))
     assert result.filtered_state[0, 0] == pytest.approx(4/7)

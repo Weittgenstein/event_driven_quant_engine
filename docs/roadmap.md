@@ -22,8 +22,8 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ### CE6 — Structural estimation
 
-[Measurement, identification and filtering](economics.md#ce6) verified on synthetic data.
-Next check parameter recovery, prior sensitivity and Bayesian diagnostics before the vintage replay.
+[Synthetic recovery and Bayesian diagnostics](economics.md#ce6) verified for RBC and two finite HANK responses.
+Next evaluate dated historical vintages against a frozen empirical baseline.
 
 ## Execution sequence
 

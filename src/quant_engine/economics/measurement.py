@@ -19,6 +19,7 @@ class System:
     design: np.ndarray
     drift: float
     noise_sd: float
+    rho: float
 
     def cross_covariances(self, n):
         """Cov(state[t], signal[t-j]) for j=0,...,n-1 excluding measurement noise."""
@@ -30,7 +31,7 @@ class System:
 
     def simulate(self, n, sd, seed):
         rng = np.random.default_rng(seed)
-        x = sd * rng.multivariate_normal(np.zeros(len(self.design)), self.stationary)
+        x = sd * (np.linalg.cholesky(self.stationary) @ rng.normal(size=len(self.design)))
         observations = np.empty(n)
         for i in range(n):
             observations[i] = self.drift + self.design @ x + self.noise_sd*rng.normal()
@@ -87,7 +88,7 @@ def check_filter(system, observations, sd):
 def _system(p, row):
     return System(array(row["transition"], (3, 3)), np.array([0., 1., 0.]),
                   array(row["stationary"], (3, 3)), array(row["design"], (3,)),
-                  p["drift"], p["noise_sd"])
+                  p["drift"], p["noise_sd"], row["rho"])
 
 
 def _verify(p, result):
