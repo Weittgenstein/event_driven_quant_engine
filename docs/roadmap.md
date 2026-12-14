@@ -20,12 +20,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE2 — Discrete-time households
+### CE4 — RBC and representative-agent New Keynesian DSGE
 
-Compare value function iteration and the endogenous grid method on the same
-Aiyagari calibration. Check policies, stationary wealth, Bellman residuals,
-capital and the clearing rate against a small Python reference and QuantEcon
-examples.
+Recover the real business cycle steady state. Check determinacy and compare
+linear impulse responses with nonlinear perturbations under matched shock
+units and policy rules.
 
 ## Execution sequence
 
@@ -156,7 +155,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1 implemented.** The numbers group related work.
+**CE1 and CE2 implemented.** The numbers group related work.
 CE4 precedes CE3 in the default schedule because discrete-time DSGE work
 can proceed while Phase 17 develops its continuous-time methods.
 
@@ -167,7 +166,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 
 | Step | Inputs | Deliverable and acceptance check |
 | --- | --- | --- |
-| CE2 · Discrete-time households | CE1 | Compare value function iteration and the endogenous grid method on a common Aiyagari calibration. Against a small Python reference and QuantEcon examples, check policies, stationary wealth, Bellman residuals, capital and the clearing rate. |
+| CE2 · Discrete-time households | CE1 | [Implemented](economics.md#ce2). Replicated QuantEcon and compared VFI and EGM on two grids against Python policy, distribution and clearing checks. |
 | CE3 · Continuous-time Huggett and Aiyagari | CE1, 17D numerical methods | Check HJB borrowing boundaries and Euler errors, KFE probability conservation, nonnegative mass and market clearing. Refine space and time grids separately. |
 | CE4 · RBC and representative-agent New Keynesian DSGE | CE1 | Recover a real business cycle steady state. Check determinacy and compare linear impulse responses with small nonlinear perturbations under identical shock units and policy rules. |
 | CE5 · HANK | CE2, CE4 | Start with one asset, then two. Check sequence-space responses against small perturbations, household and government budgets and market clearing. Separate direct interest rate effects from income and fiscal feedback. CE3 is optional here. |

@@ -50,7 +50,7 @@ def _manifest(sample, cutoff):
     return dict(data, request_id=uuid4().hex, snapshot_sha256=snapshot)
 
 
-def _invoke(raw, *, julia, depot, timeout):
+def _invoke(raw, *, julia, depot, timeout, script="demand.jl"):
     env = dict(PATH=os.environ.get("PATH", ""), HOME=os.environ.get("HOME", ""),
                JULIA_DEPOT_PATH=str(Path(depot).resolve()) + os.pathsep,
                JULIA_LOAD_PATH=os.pathsep.join(["@", "@stdlib"]), JULIA_PKG_OFFLINE="true",
@@ -59,15 +59,15 @@ def _invoke(raw, *, julia, depot, timeout):
         path = Path(tmp) / "request.json"
         path.write_bytes(raw)
         cmd = [julia, "--startup-file=no", "--history-file=no", "--threads=1",
-               f"--project={PROJECT}", PROJECT / "demand.jl", path]
+               f"--project={PROJECT}", PROJECT / script, path]
         try:
             result = subprocess.run(cmd, env=env, cwd=tmp, capture_output=True, timeout=timeout, check=True)
         except FileNotFoundError:
             raise RuntimeError("Julia executable unavailable") from None
         except subprocess.TimeoutExpired:
-            raise RuntimeError("Julia demand timeout") from None
+            raise RuntimeError("Julia solve timeout") from None
         except subprocess.CalledProcessError:
-            raise RuntimeError("Julia solve failed. Check the CE1 environment and input panel.") from None
+            raise RuntimeError("Julia solve failed. Check the Julia environment and inputs.") from None
         return result.stdout
 
 
