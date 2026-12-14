@@ -167,7 +167,7 @@ key = db.declare(panel, trials, search=search, hypothesis="短期量价排序",
 
 登记库检查生成的每个名称都有试验，记录语法版本、预算、窗口、复杂度上限和实际公式。
 预算超过可行集合会报错。复现使用归档公式，后续修改生成器不会静默替换候选。
-自适应 RL 搜索仍是后续规划。
+[Phase 21B 自适应搜索](learning_factors.md)单独声明反馈规则并在提案评分前写入日志。
 
 ## Phase 13D · 训练段增量筛选
 
