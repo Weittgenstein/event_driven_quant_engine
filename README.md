@@ -130,6 +130,7 @@ The forecast archive and reference accounts are under `references/`.
 | How does assignment affect a covered call? | `examples/option_account.py` | [Option ledger](docs/derivatives.md#european-lifecycle) |
 | How fast is receive-ordered tick sequence validation? | `examples/tick_benchmark.py` | [Python and optional C++20](docs/ticks.md) |
 | How do books and order flow recover after a sequence gap? | `examples/book_replay.py` | [Trades and L1–L3 replay](docs/book_replay.md) |
+| Can a partial fill beat a cancellation? | `examples/venue.py` | [Exchange and trader clocks](docs/venue.md) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
 | How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |
 | How are partial fills charged and cancelled? | `python -m examples.order_replay` | [Order revisions](docs/backtesting.md#order-changes-and-partial-fills) |

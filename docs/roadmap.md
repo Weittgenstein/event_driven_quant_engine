@@ -21,9 +21,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 20B — Order handling
+### Phase 20C — Interactive markets
 
-Test deterministic event ties, latency, queues, partial fills and the trader’s delayed information set.
+Compare fixed and adaptive traders under common shocks, distinguish endogenous
+impact from replay and check the CE8 benchmark.
 
 ## Execution sequence
 
@@ -277,7 +278,7 @@ separately from pricing fit.
 | Step | First acceptance check |
 | --- | --- |
 | 20A · Historical replay | [Verified](book_replay.md). Reconstruct trades and L1, then L2 and L3 books. Match snapshots and detect sequence gaps. |
-| 20B · Order handling | Test deterministic event ties, latency, queues, partial fills and the trader's delayed information set. |
+| 20B · Order handling | [Verified](venue.md). Test deterministic event ties, latency, queues, partial fills and the trader's delayed information set. |
 | 20C · Interactive markets | Compare fixed and adaptive traders under common shocks. Check the CE8 benchmark and separate endogenous market impact from historical replay. |
 
 ### Phase 21 research sequence
@@ -698,6 +699,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 18A–18C [P/Q research](joint.md) with matched premia, hedged revaluation and paired investor policies.
 - Phase 19 [typed tick batches](ticks.md) with a Python reference and an optional C++20 sequence scanner.
 - Phase 20A [normalized historical replay](book_replay.md) with snapshot recovery and receive-time order flow.
+- Phase 20B [synthetic venue](venue.md) with FIFO queues, partial fills and independently delayed market and private information.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
