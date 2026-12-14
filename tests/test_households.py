@@ -68,3 +68,16 @@ def test_reject_bad_envelope(monkeypatch):
     monkeypatch.setattr(structural, "_invoke", lambda *a, **k: b'{"status":"failed"}')
     with pytest.raises(ValueError, match="Mismatched"):
         h.household_study()
+
+
+def test_structural_imports_without_demand_or_agent_packages():
+    import subprocess
+    import sys
+    subprocess.run([sys.executable, "-c", """
+import sys
+for module in ("linearmodels", "statsmodels", "arch", "pyarrow", "llama_cpp", "pydantic", "scipy"):
+    sys.modules[module] = None
+from quant_engine.economics import households, dsge
+assert dsge.determinacy(dsge.calibration())["nk"]["determinate"]
+assert len(households.calibration()["grids"]) == 3
+"""], check=True)

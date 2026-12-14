@@ -15,7 +15,6 @@ import numpy as np
 import pandas as pd
 
 from ..fundamentals.statements import _instant
-from .demand import estimate_demand
 
 
 PROJECT = Path(__file__).with_name("julia")
@@ -114,6 +113,7 @@ def _verify(req, raw, output, slope):
 
 def verify_demand(holdings, *, as_of, identification, julia="julia", depot=DEPOT, timeout=90):
     """Compare a just-identified point estimate. No Julia installation is touched at import."""
+    from .demand import estimate_demand
     study = estimate_demand(holdings, as_of=as_of, identification=identification)
     slope = float(study.iv.regression.params.log_price)
     start = perf_counter()

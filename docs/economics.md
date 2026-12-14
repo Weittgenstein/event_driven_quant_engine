@@ -229,7 +229,7 @@ Julia 返回结果前的峰值 RSS 约 368 MiB。首轮内核计时不涵盖进�
 <a id="ce2"></a>
 ## CE2 · 离散时间异质家庭
 
-先按 [CE1](#ce1) 准备 Julia，Python 另需 SciPy。运行
+按 [CE1](#ce1) 准备 Julia。Python 只需基础包与 SciPy，CE4 只需基础包。运行
 `.venv/bin/python examples/households.py`，在 `outputs/households` 查看参数、
 逐状态策略、价值和概率质量。CSV 中的资产节点和劳动状态从 1 编号，取值见 JSON 的 grids。
 
