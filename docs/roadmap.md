@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 17B — Consumption, bequests, discounting and recursive preferences
+### Phase 17C — Single- and multi-asset Merton benchmarks
 
-Match additive CRRA at ψ = 1/γ and vary γ and ψ independently. Test or reject singular limits.
+Recover unconstrained risky weights and consumption for a specified horizon and bequest. Verify the one-asset reduction.
 
 ## Execution sequence
 
@@ -233,7 +233,7 @@ can use these benchmarks later.
 | Step | Scope | Acceptance check |
 | --- | --- | --- |
 | 17A | Market states, wealth dynamics and admissible controls | [Implemented](control.md#17a). Reconciled zero consumption and withdrawals, including rejection after a price gap. |
-| 17B | Consumption, bequests, discounting and recursive preferences | Match time-additive CRRA at ψ = 1/γ under consistent normalization. Vary γ and ψ independently under Epstein–Zin. Test logarithmic and unit-elasticity limits or reject unsupported cases explicitly. |
+| 17B | Consumption, bequests, discounting and recursive preferences | [Implemented](control.md#17b). Verified the additive restriction, independent γ and ψ, and continuous flow limit. Reject logarithmic and unit-elasticity limits. |
 | 17C | Single- and multi-asset Merton benchmarks | Recover the unconstrained risky weights Σ⁻¹(μ − r𝟙)/γ and optimal consumption for a specified horizon and terminal condition. Verify the one-asset reduction. |
 | 17D | Dynamic programming, HJB equations and finite differences | Check boundary conditions, residuals and convergence of values and policies to 17C. Verify the recursive utility solver against the additive restriction. |
 | 17E | Stochastic investment opportunities and intertemporal hedging | Separate myopic demand from hedging demand. Recover the constant-opportunity benchmark when state dependence vanishes. |

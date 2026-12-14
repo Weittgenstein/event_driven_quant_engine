@@ -12,3 +12,18 @@
 每条 `Settlement` 保留观察、请求、开盘交易前后与收盘账户。
 
 这里允许碎股，无费用和外部收入。完整事件引擎的成交和拒单归因留给 17H。
+
+## 17B
+
+`Preferences(gamma, rho, bequest, psi=None)` 采用正消费流量和正遗赠乘数 b。
+设 q = 1−γ，p = 1−1/ψ，终值为 (bW)^q/q。年化主观贴现率 ρ > 0 独立于短率。
+`psi=None` 按时间可加 CRRA 直接积分。指定 ψ 采用
+[Epstein–Zin](https://people.bu.edu/lepstein/files-research/EZ1989.pdf) 的风险与跨期替代分离，
+本项目的时间归一化如下。d = exp(−ρΔt)，常数流量权重为 (1−d)/ρ。
+
+`step(c, dt, continuation, probabilities)` 先对下一期效用 V 取期望，
+再返回 [c^p(1−d)/ρ + d(q E[V])^(p/q)]^(q/p)/q。
+[连续时间递归效用](https://people.bu.edu/lepstein/files-research/SDU1992.pdf)
+对应的 `aggregator` 给出 f = (qV/p)[c^p(qV)^(−p/q)−ρ] 和固定 c 时的偏导 f_V。
+当 ψ = 1/γ 时，f = c^q/q − ρV。γ 或 ψ 在 1 的相对误差 1e−9 内显式拒绝。
+17A 的现金提款须先按模型时间换算为流量才能用于该目标。
