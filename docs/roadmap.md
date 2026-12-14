@@ -325,6 +325,23 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-14 at `1f11fbf`, **868 tests passed** with no skips, including
+17 on an isolated disposable PostgreSQL 16.16 instance. This adds 82 tests
+since Phase 16A. The Python-only quickstart still closed at USD 100,798.70
+with Julia off PATH. The wheel included the solver and both Julia TOML files.
+
+- [CE1](economics.md#ce1) matched the IV slope within 6.27e−14 on 2,016
+  synthetic rows. Reversing the input in a second depot preserved the dated
+  snapshot digest. A different visible vintage changed the digest.
+- [LLM3](llm_agents.md#llm3) reproduced all 12 CLI attempt records in separate
+  scripted and local SmolLM2 runs. Four trials succeeded and two failed for
+  the expected history limitation. Changing the final receipt's event, usage
+  or experiment split triggered rejection against the Lab journal.
+- [Phase 16B–16D](derivatives.md#curves-and-forwards) reconciled USD 175 gross
+  variation and the terminal payoff, recovered two synthetic volatilities
+  with USD 1.28e−14 holdout RMSE, and closed the assigned covered call at
+  USD 15,296 with zero shares. These are offline synthetic checks.
+
 On 2026-12-14 at `14b6570`, **786 tests passed** with no skips, including
 17 on disposable PostgreSQL 16.16. Phase 16A added 86 tests. The
 [synthetic pricing study](derivatives.md#reproduce-the-benchmark) used seed
