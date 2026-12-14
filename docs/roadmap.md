@@ -1,10 +1,11 @@
 # Quant Research Lab · Roadmap
 
-**Phase 18 and CE1–CE7 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 19 and CE1–CE8 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
-Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md), [CE1–CE7](economics.md#ce1),
+Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
+[Phase 19](ticks.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
 LLM1 and [LLM3–LLM8](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -20,10 +21,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE8 — Mean field games
+### Phase 20A — Historical replay
 
-Check the crowding fixed point, zero-interaction controls and unilateral gains
-against an independent solution.
+Reconstruct trades, L1, L2 and L3 books and verify snapshots, gap handling and recovery.
 
 ## Execution sequence
 
@@ -153,7 +153,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1–CE7 implemented.** The numbers group related work.
+**CE1–CE8 implemented.** The numbers group related work.
 CE4 preceded CE3 because its discrete-time DSGE methods did not depend on 17D.
 
 **CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
@@ -169,7 +169,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE5 · HANK | CE2, CE4 | [Implemented](economics.md#ce5). Checked one- and two-asset sequence-space responses, constrained portfolio choices, budgets, markets and six consumption channels against independent derivatives and nonlinear perturbations. |
 | CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | [Implemented](economics.md#ce6). Checked measurement, identification and Gaussian likelihood, recovered shock dynamics in RBC and finite HANK responses, compared priors and replayed GDP first releases against a frozen AR(1). |
 | CE7 · General equilibrium asset pricing | 12, 17B, CE2, CE6 for estimated scenarios | [Implemented](equilibrium.md). See the [pricing benchmarks](#ce7-general-equilibrium-asset-pricing). Check optimality, clearing and pricing errors separately from investor welfare. |
-| CE8 · Mean field games | CE1, 17D | Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
+| CE8 · Mean field games | CE1, 17D | [Implemented](crowding.md). Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
 
 For the economic benchmarks, predeclare residual norms and tolerances. Report
 accuracy alongside cold start, repeated solve time, transfer cost and peak
@@ -703,6 +703,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - CE5 [life-cycle HANK](economics.md#ce5) with nonlinear path checks and channel attribution.
 - CE6 [structural estimation](economics.md#ce6) with Bayesian shock recovery and dated GDP forecast comparisons.
 - CE7 [equilibrium pricing](equilibrium.md) with recursive consumption claims, constrained households and held-out Euler errors.
+- CE8 [trade crowding](crowding.md) with population consistency, unilateral deviation costs and a continuous limit.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

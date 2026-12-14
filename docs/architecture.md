@@ -422,6 +422,8 @@ the coupling can be aggregate trading speed through price impact. Specify that
 interaction separately from the market-clearing equations in HANK. With common
 shocks the relevant distribution is conditional on the shared history. The
 deterministic forward equation above covers the initial benchmark only.
+[CE8](crowding.md) solves a deterministic crowding game in Julia. Python checks
+the aggregate path, individual deviation costs and convergence to a continuous solution.
 
 ### Economic research priorities
 

@@ -195,7 +195,7 @@ Phase 14 提供可按历史时点重建的状态与经验基准。CE4、CE5 先�
 
 [CE7](equilibrium.md) 连接一般均衡资产定价和 Phase 12 的实证检验。
 [Phase 18C](joint.md) 将 CE6 的冲击估计用于 CE7 情景校准，分别检验定价、预测和投资者福利。
-CE8 研究平均场博弈，Phase 20–21 在交互式市场中研究有限数量的经济主体。
+[CE8](crowding.md) 研究平均场博弈，Phase 20–21 在交互式市场中研究有限数量的经济主体。
 这些 Agent 与组织研究、调用 Julia 求解器的 [LLM Agent](architecture.md#agents-and-llm-agents) 分属不同角色。
 
 <a id="ce1"></a>
