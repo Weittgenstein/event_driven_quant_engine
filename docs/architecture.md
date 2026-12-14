@@ -496,6 +496,14 @@ deterministic forward equation above covers the initial benchmark only.
 [CE8](crowding.md) solves a deterministic crowding game in Julia. Python checks
 the aggregate path, individual deviation costs and convergence to a continuous solution.
 
+[CE9](investment.md) solves the issuer's annual investment policy with a
+nonnegative gross investment constraint and a separate cap on equity financing.
+Julia iterates the marginal value of capital backward and simulates investment
+forward. Python solves the full finite horizon directly, verifies the cash flows
+and checks marginal values by perturbing individual constraints. Owner value
+includes distributions net of injections and a single terminal liquidation.
+The monthly portfolio archive does not identify these firm-level parameters.
+
 ### Economic research priorities
 
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,
