@@ -201,8 +201,8 @@ flowchart TD
   Restrict access to files and processes independently. Conversation history
   belongs to the client. The Lab owns experimental evidence. LLM5 will add
   delegation of long missions and reconnection by ID.
-- **Quant Agent Harness (QAH).** Build the core in this project, starting with
-  a local Python worker. Own model dispatch, the observation and action loop,
+- **Quant Agent Harness (QAH).** The [LLM3 loop](llm_agents.md#llm3) runs in
+  a local Python worker. The project owns model dispatch, the observation and action loop,
   planning, context, memory, scheduling, durable state, permissions, budgets,
   traces and evaluation. Its unit of work is a mission with a verifiable
   stopping condition. It can progress without an attached chat client.

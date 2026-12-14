@@ -19,11 +19,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM3 — Independent runtime
+### Phase 16B — Curves and forwards
 
-Complete the synthetic Lab mission with a scripted model and the project's own
-action loop. Bound tool calls, attempts, time and inference. Verify a separate
-local model run against the same evidence.
+Rebuild dated discount factors, value carry and reconcile forward and daily
+futures cash flows with Phase 15C.
 
 ## Execution sequence
 
@@ -183,7 +182,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1 and LLM2 adapters implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM3 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -193,7 +192,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | --- | --- | --- |
 | LLM1 · Lab tools | 13 | [Implemented](llm_agents.md#本地研究工具). Typed operations, permissions, budgets, recovery and audit. Match six synthetic trials, including two expected failures. Reject holdout access. |
 | LLM2 · External harnesses | LLM1 | [CLI, MCP and skills implemented](llm_agents.md#外部客户端). Discovery, execution, recovery, replay and denial verified via three SDK profiles and Codex App Server. Actual Claude Code and Antigravity clients unavailable. |
-| LLM3 · Independent runtime | LLM1 | Own the model adapter, task loop, action validation and budgets. Solve a bounded mission with a scripted model and no external harness. Verify a model-backed run separately. |
+| LLM3 · Independent runtime | LLM1 | [Implemented](llm_agents.md#llm3). Scripted and local GGUF loops matched the CLI baseline. Tested permissions, budgets, retries and evidence checks. |
 | LLM4 · Context and memory | LLM3 | Compare retrieval and compaction with a fixed context baseline. Preserve source IDs, disconfirming evidence and task limits. Test future and cross-mission leakage. |
 | LLM5 · Durable missions | LLM3–4 | Persist events and checkpoints. Interrupt before and after a tool effect, recover the same mission and reconcile attempts without duplicating the effect. Test cancellation, expiry and client reconnection by mission ID. |
 | LLM6 · Autonomous research | LLM5, 13 | Plan, preregister, evaluate and reproduce a hypothesis. Return a supported negative or inconclusive result when appropriate. Audit the full search budget and sealed holdout. |

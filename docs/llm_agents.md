@@ -4,7 +4,7 @@
 
 已实现 [LLM1 的本地研究工具](#本地研究工具)。当前 Python API 和 CLI 继续独立运行。
 LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
-自研 Quant Agent Harness（QAH）和自主交易账户仍在规划中。
+[LLM3](#llm3) 用自研 Quant Agent Harness（QAH）执行有界合成任务。自主交易账户仍在规划中。
 
 ## 本地研究工具
 
@@ -257,3 +257,35 @@ JSON 请求，标准输出返回一份 JSON 回执。成功返回 0，调用错�
 优化器计算目标，独立风控和订单系统检查约束，账本核对实际成交。用失联、过期行情、
 重复订单、超限和紧急停止测试模拟账户。高频撮合不等待模型推理。
 LLM11 的验收范围止于模拟交易，实盘部署需要单独明确决定。
+
+<a id="llm3"></a>
+## LLM3 · 独立的本地任务循环
+
+脚本基线只需 `.[tools]`。第二条命令另需 `.[qah]`（含可能需要本机编译的
+[llama-cpp-python](https://llama-cpp-python.readthedocs.io/en/latest/api-reference/)）
+和用户准备的本地模型。两者都可断网运行，无需外部 Harness。
+
+```bash
+.venv/bin/python examples/agent_mission.py
+.venv/bin/python examples/agent_mission.py --model outputs/models/smol-09816acd.gguf
+```
+
+[运行时](../src/quant_engine/qah.py) 每次在 `outputs/qah/<run_id>` 新建登记库，
+写入 `trace.jsonl` 和 `summary.json`。模型只看到进度、可选操作与剩余预算。
+宿主固定种子、候选、日期、成本、身份和实验 ID，在每次调用前验证动作并写入意图。
+首次执行两项后必须查询历史。模型可以再查证据、分批或一次完成剩余项。
+最后用登记库核对十二条记录的编号、引用、摘要、失败原因和指标后才允许结束。
+脚本适配器另可提前停止。无任意参数、文件、Shell、交易和留出集工具。
+
+默认最多 12 步、10 次工具调用、12 次实验尝试、4096 个模型令牌。
+90 秒是调用边界的调度期限，不强行中断正在执行的同步调用。
+仅支持本地零 API 费用适配器，计算资源另计。可重试且未开始实验的错误沿用同一操作键
+重试一次，未知副作用立即停止。当前轨迹用于检查，跨进程续跑留给 LLM5。
+
+2026-12-14 实测 [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct)
+的 [Q4_K_M 文件](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/tree/09816acd5d99df7be770d85ea30822623dab342c)，
+SHA-256 为 `2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d`。
+llama-cpp-python 0.3.38，CPU 两线程，512 上下文，种子 42，温度 0，语法约束单字母动作。
+同一次对照中，脚本与模型各通过 1/1，均 7 步、6 次调用、4 项成功、2 项预期失败，
+全部重放与独立 CLI 基准相符。脚本约 0.94 s，模型约 3.14 s、658 令牌，均不含加载。
+这只验证受约束的推理和工具循环，不能据此判断开放研究规划能力或相对脚本的增益。
