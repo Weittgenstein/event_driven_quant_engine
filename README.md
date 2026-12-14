@@ -4,6 +4,8 @@
 
 Today, Quant Research Lab is a Python library and command-line toolkit for studying US equities.
 Separate account replays cover synthetic USD futures, equity margin and European option settlement.
+[Order-book replay](docs/book_replay.md) and [interactive markets](docs/interactive.md) run
+independently of the daily engine.
 A [European pricing study](docs/derivatives.md) checks physical and risk-neutral
 stock dynamics and compares three option valuation methods.
 It connects historical data, cross-sectional factors, walk-forward forecasts and portfolio
@@ -16,7 +18,8 @@ experiment through Python, a JSON CLI and local MCP stdio.
 for Codex, Claude Code or Antigravity. The independent [Quant Agent Harness](docs/llm_agents.md#llm3)
 can run this task with a script or a local language model and
 [resume by mission ID](docs/llm_agents.md#llm5) through CLI or MCP. [Preregistered research](docs/llm_agents.md#llm6)
-checks a planner’s verdict against the archived validation evidence. Open-ended research
+checks a planner’s verdict against the archived validation evidence.
+[Event-driven missions](docs/llm_agents.md#llm8) handle dated releases and corrections. Open-ended research
 and paper trading remain on the [roadmap](docs/roadmap.md#execution-sequence).
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 
@@ -130,6 +133,7 @@ The forecast archive and reference accounts are under `references/`.
 | How does assignment affect a covered call? | `examples/option_account.py` | [Option ledger](docs/derivatives.md#european-lifecycle) |
 | How fast is receive-ordered tick sequence validation? | `examples/tick_benchmark.py` | [Python and optional C++20](docs/ticks.md) |
 | How do books and order flow recover after a sequence gap? | `examples/book_replay.py` | [Trades and L1–L3 replay](docs/book_replay.md) |
+| What changes when traders react to liquidity? | `examples/interactive_markets.py` | [Interactive books and finite populations](docs/interactive.md) |
 | Can a partial fill beat a cancellation? | `examples/venue.py` | [Exchange and trader clocks](docs/venue.md) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
 | How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |

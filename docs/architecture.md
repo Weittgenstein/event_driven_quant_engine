@@ -509,18 +509,20 @@ and net consumption have separate diagnostics.
   consume the same close-time `OrderEvent`. Their decimal execution records
   retain each fill sequence and fee. The equity margin ledger owns stock
   loans, forced exits, working orders and [group exposure](backtesting.md#paired-and-linked-orders).
-  These finite input replays accept explicit opening capacity. Market simulation
-  will model how that capacity arises. The two account types have separate
+  These finite input replays accept explicit opening capacity. The [synthetic venue](venue.md)
+  derives capacity from resting orders in a separate simulation. The two account types have separate
   funding and reconciliation rules. They do not cross-margin positions.
-- **Separate microstructure simulator.** Start with recorded trades and best quotes,
-  then price-level depth (MBP) and order-level messages (MBO). Record exchange time,
+- **Separate microstructure simulator.** [Historical replay](book_replay.md) covers
+  trades and best quotes, price-level depth (MBP) and order-level messages (MBO). Record exchange time,
   receive time, sequence, order arrival, execution and response. Keep exchange state
   separate from the strategy's local view. Specify deterministic ordering for ties,
   gap recovery and venue-specific allocation. Historical replay cannot reproduce
   counterfactual market impact. For agent-based computational economics (ACE),
   compare fixed and adaptive economic agents in a separate interactive market.
   Use the same exogenous shocks to study price formation, liquidity and crowding.
-  Test unilateral deviations separately from learning performance.
+  [Phase 20C](interactive.md) pairs fresh FIFO simulations under identical
+  external orders. A separate continuous-quantity experiment compares a finite
+  population with CE8. Test unilateral deviations separately from learning performance.
 - **Order flow.** Share features across frequencies. Declare required depth, direction
   inference, confidence, sampling clock and availability. Compare reconstructed books
   against known snapshots before using imbalance or realized-volatility features.
