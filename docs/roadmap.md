@@ -21,10 +21,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 22 — Paper trading and operations
+### Phase 22 — Paper operations and recovery
 
-Demonstrate restart, duplicate notification handling, stale-feed detection and
-reconciliation in a paper account. Live deployment requires a separate explicit decision.
+Drive the [local paper broker](paper_broker.md) from a durable operator.
+Recover an unacknowledged submission, reject stale and duplicate input,
+and reconcile orders, fills, cash and positions before resuming.
 
 ## Execution sequence
 
@@ -776,6 +777,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   [logged adaptive search](learning_factors.md) with full-search noise calibration.
 - Phase 21C [policy deviations](learning_competition.md) against fixed and adaptive opponents in 20C and CE8.
 - Phase 21D [strategy books](strategy_books.md) with shared execution, transfers and cost attribution.
+- Phase 22 [paper feeds](paper_feed.md), [local broker](paper_broker.md) and [process transport](paper_transport.md).
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
