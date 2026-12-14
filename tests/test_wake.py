@@ -44,6 +44,8 @@ def test_replay_cli_and_trace(tmp_path):
     views = [r["state"] for r in rows if r["kind"] == "observation"]
     assert [v["revision"] for v in views] == [1]*4+[2]*3
     assert [v["trigger"] for v in views] == [triggers[0]]*4+[triggers[1]]*3
+    assert [v["steps_left"] for v in views] == [8, 7, 6, 5, 4, 3, 2]
+    assert [v["wake_steps_left"] for v in views] == [4, 3, 2, 1, 4, 3, 2]
     assert mission_status(path.parent, d["other"])["phase"] == "waiting"
 
 
@@ -134,3 +136,22 @@ def test_canonical_instant_and_strict_revalidation(tmp_path):
     assert notify(tmp_path, mid, duplicate, as_of=CUTOFF) == "duplicate"
     with pytest.raises(ValueError):
         notify(tmp_path, mid, event().model_copy(update={"revision": True}), as_of=CUTOFF)
+
+
+def test_smaller_global_limit_is_visible(tmp_path):
+    mid = create_mission(tmp_path, Scripted(), subscription=RULE.model_copy(update={"steps_per_wake": 4}),
+                         budget=Budget(steps=1))
+    assert notify(tmp_path, mid, event(), as_of=CUTOFF) == "wake"
+    status = resume_mission(tmp_path, mid, Scripted())
+    assert status["status"] == "budget_exhausted"
+    log = (MissionStore(tmp_path, mid).path/"trace.jsonl").read_text()
+    view, = [r["state"] for r in map(json.loads, log.splitlines()) if r["kind"] == "observation"]
+    assert view["steps_left"] == view["wake_steps_left"] == 1
+
+
+def test_cli_immediate_control(tmp_path):
+    p = subprocess.check_output([sys.executable, "examples/event_missions.py", "--immediate",
+                                 "--output-dir", tmp_path], text=True)
+    d = json.loads(Path(p.strip()).read_text())
+    assert d["status"] == "completed" and d["steps"] == 7 and d["replay_matched"]
+    assert d["calls"] == 6 and d["attempts"] == 12 and "wakes" not in d

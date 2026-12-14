@@ -56,6 +56,7 @@ class ResearchView(Observation):
 class WakeView(Observation):
     trigger: str
     revision: int
+    wake_steps_left: int
 
 
 class ResearchWakeView(ResearchView, WakeView):
@@ -294,7 +295,12 @@ class _Worker:
                                 effect=primary.get("mean"), adjusted=primary.get("p_holm"))
         if "subscription" in s:
             view_type = ResearchWakeView if "task" in s else WakeView
-            base = view_type(**base.model_dump(), trigger=state["trigger"],
+            rule = s["subscription"]
+            window = state["wake_through"]-s["steps"]
+            future = (rule["max_wakes"]-s["wakes"])*rule["steps_per_wake"]
+            fields = base.model_dump()
+            fields["steps_left"] = min(base.steps_left, window+future)
+            base = view_type(**fields, trigger=state["trigger"], wake_steps_left=min(base.steps_left, window),
                              revision=state["accepted"][-1]["revision"])
         try:
             view = self.memory.assemble(s["run_id"], cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
