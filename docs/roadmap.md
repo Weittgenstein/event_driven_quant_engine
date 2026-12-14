@@ -365,6 +365,19 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 the code in `0ebd15a` passed **1,639 tests** with no skips in
+387.18 s, including 95 additions and 17 tests on isolated disposable
+PostgreSQL 16.16. [Phase 23](account_integrity.md) used the existing local
+2022–24 snapshot. The three-stock survivor subset has 753 sessions and
+25 corporate actions. Reconstructed membership covered 1,721 member-days.
+
+Both the fixed set and the dated subset matched their independent decimal
+reference every day. The maximum daily engine NAV difference was
+8.7312e−11 USD or less. A wheel outside the checkout reproduced both daily
+CSV files byte for byte and both economic histories. Two additional worker
+exits on opposite sides of the SQLite commit each recovered to one order
+and one fill. Historical delivery and execution were simulated.
+
 On 2026-12-15 the code in `23205e1` passed **1,544 tests** with no skips in
 318.91 s, including 111 additions and 17 tests on isolated disposable
 PostgreSQL 16.16. Python 3.12.3, SQLite 3.45.1, Pydantic 2.14.4,
