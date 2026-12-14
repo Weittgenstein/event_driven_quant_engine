@@ -361,3 +361,31 @@ Julia 分别差分家庭和宏观模块，解资产市场隐函数的线性系�
 扰动包括首期 1e−4 对数点、持续系数 .5 的路径，幅度减半的同一路径，以及已预告的
 第七期单次冲击。减半比为两次产出水平线性化最大误差之比。结果依赖有限寿命、截断、
 风险与财政设定，无法单独识别改变资产数量的因果效应，也没有估计现实政策乘数。
+
+<a id="ce6"></a>
+## CE6 · 结构估计
+
+### 观测方程与识别
+
+采用 [CE4](#ce4) 固定劳动 RBC 的一阶稳定解。β=.99、α=.33、δ=.025、
+年化对数趋势 μ=2 和独立测量误差标准差 τ=.5 均为校准值。估计季度对数技术
+冲击的持续系数 ρ 和创新标准差 σ。令 k、z、y 为资本、技术、产出的对数偏离，
+两类冲击为相互独立的标准正态白噪声。每期一季度。
+
+- zₜ=ρzₜ₋₁+σεₜ，kₜ₊₁=a kₜ+b(ρ)zₜ，yₜ=αkₜ+zₜ。
+- 令 g 为 [GDP 季环比折年增速](https://fred.stlouisfed.org/series/A191RL1Q225SBEA)（百分数）。
+  按 [BEA 复利口径](https://www.bea.gov/help/faq/122)，观测为
+  wₜ=100 log(1+gₜ/100)=μ+400(yₜ−yₜ₋₁)+τηₜ。趋势仅进入测量方程。
+- 状态依次为 kₜ、zₜ、yₜ₋₁。Julia 迭代线性消费规则，更新误差低于 1e−13 后
+  求单位创新的平稳协方差 P。Python 对照 CE4 的特征根解和离散 Lyapunov 方程，
+  分别要求最大误差小于 1e−10。已知 τ 时，Cov(wₜ,wₜ₋₁)/(Var(wₜ)−τ²)
+  消去 σ²。在候选网格上检查该比值对 ρ 严格递增，差商下限 1e−4，再由方差
+  区分正的 σ。这是给定模型和网格的总体矩识别。单条 GDP 序列不足以区分任意
+  结构冲击和测量误差，更不能据此识别偏好或政策效应。
+
+按 [CE1](#ce1) 配置 Julia，并安装 Python 的 `.[econometrics]`。
+[measurement.rbc_systems](../src/quant_engine/economics/measurement.py) 只把参数网格送入
+Julia。观测留在 Python，采用 [statsmodels KalmanFilter](https://www.statsmodels.org/v0.14.6/generated/statsmodels.tsa.statespace.kalman_filter.KalmanFilter.html)
+的前向递推，以零均值和 σ²P 初始化，不做平滑。要求连续完整的观测。
+`check_filter` 对小样本的联合正态协方差做 Cholesky 分解，逐期核对预测、方差、
+滤波状态及协方差、似然增量和总对数似然，绝对误差上限 1e−8。
