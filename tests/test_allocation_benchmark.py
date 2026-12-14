@@ -90,3 +90,49 @@ def test_explicit_permission_and_distinct_models(tmp_path):
     with pytest.raises(ValueError, match="Duplicate"):
         ab.benchmark(tmp_path, paper_orders=True, paper_account="exercise", models=[__file__]*2)
     assert not list(tmp_path.iterdir())
+
+
+def test_failure_preserves_prior_rejections(tmp_path):
+    class RejectedThenInvalid:
+        configuration_sha256 = digest("reject-first")
+
+        def propose(self, view):
+            return dict(request=view.request, as_of=view.as_of, tokens=1,
+                        rule="expand" if view.steps_left == 13 else "invalid")
+
+    model = RejectedThenInvalid()
+    for row in (ab._minimal(model, 21401, 72), ab._qah(tmp_path, model, 21401, "LLM10", None)):
+        assert row["status"] == "invalid_intent"
+        assert ab._finish(row, 13)["rejected"] == 1 and row["tokens"] == 2
+
+
+def test_pre_dispatch_expiry_is_not_an_order_or_lost_reply(tmp_path, monkeypatch):
+    from quant_engine.paper import operations
+    from quant_engine.paper_mission import _Agent
+
+    check = _Agent.check
+
+    def expire(worker, frame=None):
+        if (worker.state["operation"] or {}).get("kind") == "submit":
+            raise operations._Halt("budget_exhausted")
+        check(worker, frame)
+
+    monkeypatch.setattr(_Agent, "check", expire)
+    r = ab._qah(tmp_path, ab._Rule(), 21401, "LLM11", ab.Grant(account="p", clock="replay"))
+    assert r["status"] == "budget_exhausted" and r["recovery"] is None
+    assert r["submissions"] == 1 and r["orders"] == 0 and not ab._finish(r, 3)["success"]
+
+
+def test_model_cannot_replace_host_request_by_mutating_view(tmp_path):
+    class Mutable:
+        configuration_sha256 = digest("mutate")
+
+        def propose(self, view):
+            view.__dict__.update(as_of="2030-01-01", request="f"*64)
+            return dict(as_of=view.as_of, request=view.request, tokens=1, rule="minimum")
+
+    grant = ab.Grant(account="p", clock="replay")
+    for run in (ab._minimal(Mutable(), 21401, 21), ab._qah(tmp_path, Mutable(), 21401, "LLM10", None),
+                ab._qah(tmp_path, Mutable(), 21401, "LLM11", grant)):
+        assert run["status"] == "stale_intent" and not run["decisions"]
+        assert run.get("orders", 0) == 0

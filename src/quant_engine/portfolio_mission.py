@@ -144,7 +144,8 @@ def allocation_view(ctx, request, budget, s):
 def checked_intent(model, view, budget, s, check):
     """Apply the same token, schema and freshness checks with or without persistence."""
     try:
-        reply = model.propose(view)
+        # Retain host evidence even if a Python adapter mutates its copy of a frozen model.
+        reply = model.propose(view.model_copy(deep=True))
         used = reply.get("tokens") if type(reply) is dict else getattr(reply, "tokens", None)
         if type(used) is int and used >= 0:
             s["tokens"] += used

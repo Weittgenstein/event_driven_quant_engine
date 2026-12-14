@@ -67,7 +67,7 @@ def _minimal(model, seed=None, periods=None, probe=None):
     """Direct host loop. No checkpoints, broker, permissions or recovery credit."""
     start = perf_counter()
     s = dict(steps=0, tokens=0, tokens_complete=True)
-    rows = []
+    rows, contexts = [], []
 
     def check():
         if perf_counter()-start >= DEFAULT.seconds:
@@ -79,6 +79,7 @@ def _minimal(model, seed=None, periods=None, probe=None):
         s["steps"] += 1
         s["tokens_complete"] = False
         intent = checked_intent(model, view, DEFAULT, s, check)
+        contexts.append(ctx)
         rows.append(_score(view, intent))
         return intent.rule
 
@@ -94,6 +95,10 @@ def _minimal(model, seed=None, periods=None, probe=None):
         status = "completed"
     except _Stop as exc:
         status = str(exc)
+        # An interrupted replay returns no ledger. Earlier risk rejections still count.
+        if probe is None:
+            for row, ctx in zip(rows, contexts, strict=True):
+                row["rejection"] = sleeves.plan(ctx, row["choice"]).rejection
     return dict(s, elapsed_seconds=perf_counter()-start, status=status, decisions=rows)
 
 
@@ -110,14 +115,18 @@ def _paper(root, model, seed, grant):
         result = stop(root, mid, paper_account=grant.account, process=True)
     folder = MissionStore(root, mid).path
     final = PaperBroker(folder/"paper.sqlite3", grant.account).snapshot()
+    unapplied = [e["operation"]["data"]["client_id"]
+                for line in (folder/"trace.jsonl").read_text().splitlines()
+                if (e := json.loads(line))["kind"] == "not_applied" and e["operation"]["kind"] == "submit"]
     if (not final.stopped or result["working"] or result["phase"] != "terminal"
-            or result["submissions"] != len(final.orders)
+            or result["submissions"] != len(final.orders)+len(unapplied)
+            or {o.client_id for o in final.orders}.intersection(unapplied)
             or len({o.client_id for o in final.orders}) != len(final.orders)
             or json.loads((folder/"confirmed.json").read_text()) != final.model_dump(mode="json")):
         raise ValueError("Unreconciled paper account")
     result["status"] = result["halt_reason"]
-    if result["status"] == "cancelled":
-        if (report["phase"] != "waiting" or report["frame_count"] != 42
+    if result["status"] == "cancelled" and report["phase"] == "waiting":
+        if (unapplied or report["frame_count"] != 42
                 or result["cancelled"] != len(report["working"])
                 or result["duplicates"] != duplicates or result["recovered"] != int(lost)
                 or lost != bool(final.orders)):
@@ -151,6 +160,9 @@ def _qah(root, model, seed, task, grant):
     record = {k: result[k] for k in ("mission_id", "status", "steps", "tokens", "tokens_complete",
                                      "elapsed_seconds")}
     record.update(decisions=rows, interrupted=interrupted, recovery=None)
+    if task == "LLM11":
+        record.update(orders=result["order_count"], submissions=result["submissions"],
+                      duplicates=result["duplicates"], cancelled=result["cancelled"])
     if result["status"] != "completed":
         if interrupted:
             record["recovery"] = False
@@ -181,8 +193,6 @@ def _qah(root, model, seed, task, grant):
         if (any(result[k] != ledger[-1][k] for k in ("cash", "positions", "nav"))
                 or result["fees"] != sleeves.metrics(run)["fees"]):
             raise ValueError("Paper settlement disagrees with daily replay")
-        record.update(orders=result["submissions"], duplicates=result["duplicates"],
-                      cancelled=result["cancelled"])
     record["recovery"] = True if interrupted else None
     return record
 
