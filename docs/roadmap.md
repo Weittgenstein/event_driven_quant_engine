@@ -4,8 +4,8 @@
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
-Phase 15, [Phase 16](derivatives.md), [CE1](economics.md#ce1), LLM1 and
-[LLM3](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
+Phase 15, [Phase 16](derivatives.md), CE1, [CE2](economics.md#ce2), [CE4](economics.md#ce4),
+LLM1 and [LLM3–LLM5](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
@@ -20,11 +20,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM5 — Durable missions
+### Phase 17A — Market states, wealth dynamics and admissible controls
 
-Persist events and checkpoints. Interrupt before and after a tool effect,
-recover the same mission and reconcile attempts without duplicating the
-effect. Test cancellation, expiry and client reconnection by mission ID.
+Reconcile a self-financing portfolio with zero consumption, verify withdrawals
+and reject infeasible controls. Keep state observations, policy decisions
+and execution timing separate.
 
 ## Execution sequence
 
@@ -184,7 +184,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM4 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM5 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -196,7 +196,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM2 · External harnesses | LLM1 | [CLI, MCP and skills implemented](llm_agents.md#外部客户端). Discovery, execution, recovery, replay and denial verified via three SDK profiles and Codex App Server. Actual Claude Code and Antigravity clients unavailable. |
 | LLM3 · Independent runtime | LLM1 | [Implemented](llm_agents.md#llm3). Scripted and local GGUF loops matched the CLI baseline. Tested permissions, budgets, retries and evidence checks. |
 | LLM4 · Context and memory | LLM3 | [Implemented](llm_agents.md#llm4). Compared four bounded evidence views and tested revisions, isolation and retention of counterevidence and task limits. |
-| LLM5 · Durable missions | LLM3–4 | Persist events and checkpoints. Interrupt before and after a tool effect, recover the same mission and reconcile attempts without duplicating the effect. Test cancellation, expiry and client reconnection by mission ID. |
+| LLM5 · Durable missions | LLM3–4 | [Implemented](llm_agents.md#llm5). Recovered committed effects across worker loss and checked cancellation, expiry, concurrent resume and CLI/MCP reconnection. |
 | LLM6 · Autonomous research | LLM5, 13 | Plan, preregister, evaluate and reproduce a hypothesis. Return a supported negative or inconclusive result when appropriate. Audit the full search budget and sealed holdout. |
 | LLM7 · Evaluation and optimization | LLM6, LLM2 for external comparisons | Compare deterministic jobs, a minimal loop, external clients and QAH. Report failure analysis and matched ablations on held-out tasks with cost and reliability. |
 | LLM8 · Event-driven missions | LLM5–7 | Replay a dated release, duplicate notification, correction and stale event. Wake the right mission once per eligible event and honor limits. |
@@ -571,11 +571,13 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   increments, P/Q checks and separate Monte Carlo and finite-difference convergence studies.
 - Phase 16B–16D [discount curves, strike holdout and European settlement](derivatives.md#curves-and-forwards).
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
+- CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,
   one skill, restart and denial checks and separate filesystem controls.
 - LLM3 [bounded independent missions](llm_agents.md#llm3) with scripted and local model adapters.
+- LLM4 [bounded evidence](llm_agents.md#llm4) and LLM5 [reconnectable missions](llm_agents.md#llm5).
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

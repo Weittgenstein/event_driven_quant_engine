@@ -201,8 +201,9 @@ flowchart TD
   task accessible via CLI and MCP stdio. The server binds the protocol version
   and operation before authorization. A workspace keeps settings separate.
   Restrict access to files and processes independently. Conversation history
-  belongs to the client. The Lab owns experimental evidence. LLM5 will add
-  delegation of long missions and reconnection by ID.
+  belongs to the client. The Lab owns experimental evidence. [LLM5](llm_agents.md#llm5) binds a
+  separate stdio service to one host-created mission. Its client can reconnect
+  without receiving general access to the worker or the Lab directory.
 - **Quant Agent Harness (QAH).** The [LLM3 loop](llm_agents.md#llm3) runs in
   a local Python worker. The project owns model dispatch, the observation and action loop,
   planning, context, memory, scheduling, durable state, permissions, budgets,

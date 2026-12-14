@@ -152,7 +152,7 @@ SDK 默认协商 2026-07-28。另有 2025-11-25 兼容测试。若环境禁止�
 使用 [App Server](https://developers.openai.com/codex/app-server/) 的临时作用域调用
 `skills/list`、`mcpServerStatus/list` 和 `mcpServer/tool/call`。八次请求全走 MCP。
 隔离挂载跨文件系统，显式允许 Git 跨挂载点查找修订号，否则实验 ID 会与基准不同。
-流程不启动模型轮次，未评估自主规划、技能触发率或真实模型成本。LLM5 再接入长期任务。
+流程不启动模型轮次，未评估自主规划、技能触发率或真实模型成本。任务重连由 [LLM5](#llm5) 的独立服务提供。
 
 另运行 `.venv/bin/python -m examples.lab_isolation` 检查文件权限。
 [对照实验](../examples/lab_isolation.py)在临时目录创建合成留出文件和工具审计库。
@@ -346,3 +346,29 @@ llama-cpp-python 0.3.38，CPU 两线程，512 上下文，种子 42，温度 0�
 故障注入用子进程在调用前、操作提交后和回执提交后分别执行硬退出。三次恢复都得到
 6 个工具事件、12 个唯一尝试和同一组重放结果。另测失联期间取消、过期、并发写者、
 重复重连、预算耗尽、回执与检查点损坏。此保证仅覆盖本地合成任务及已验证的提交边界。
+
+### 断开和重连
+
+CLI 使用 `.[tools]`。下面通过不同进程创建任务、执行两步、读取进度，再完成余下步骤。
+
+```bash
+qah=(.venv/bin/python -m quant_engine.missions --root outputs/qah)
+mid=$("${qah[@]}" create --seconds 300 | .venv/bin/python -c 'import sys,json; print(json.load(sys.stdin)["mission_id"])')
+"${qah[@]}" resume "$mid" --max-steps 2
+"${qah[@]}" status "$mid"
+"${qah[@]}" resume "$mid"
+```
+
+可用 `"${qah[@]}" cancel "$mid"` 请求取消。模型任务在 create 和每次 resume
+都加 `--model outputs/models/smol-09816acd.gguf`。模型在宿主侧加载。实测同一 SmolLM2
+任务在两步后断开，累计令牌由 383 增至 1,866，恢复后尝试记录与脚本基线相同。
+
+MCP 另需 `.[mcp]`。为已创建的单个任务配置 stdio 进程
+`"${qah[@]}" stdio "$mid" --read-only`，只暴露 `qah_status`。可信宿主移除只读参数
+才允许 `qah_resume` 与 `qah_cancel`，模型任务还需指定相同的模型文件。
+三个工具仅接受已绑定的 mission_id。新的进程可用原 ID 重连，无法通过参数换任务、
+放宽预算或指定文件。此服务与四个 lab.v1 工具分开授权，不启动后台驻留服务。
+2026-12-14 按 [MCP 工具规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+和 [Codex App Server](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)
+复核边界，用 Python MCP SDK 2.3.0 实测跨进程查询、续跑、拒绝、取消与终态重连。
+本次未在外部 IDE 客户端复测。

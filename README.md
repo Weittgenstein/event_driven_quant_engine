@@ -14,7 +14,8 @@ The [local lab.v1 tools](docs/llm_agents.md#本地研究工具) expose a bounded
 experiment through Python, a JSON CLI and local MCP stdio.
 [Client workspaces](docs/llm_agents.md#外部客户端) include a skill and configuration
 for Codex, Claude Code or Antigravity. The independent [Quant Agent Harness](docs/llm_agents.md#llm3)
-can run this task with a script or a local language model. Long-running research
+can run this task with a script or a local language model and
+[resume by mission ID](docs/llm_agents.md#llm5) through CLI or MCP. Open-ended research
 and paper trading remain on the [roadmap](docs/roadmap.md#execution-sequence).
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 
@@ -59,9 +60,8 @@ For the synthetic pricing benchmark, install `.[pricing]` and run
 summary with separate sampling and discretization checks. The same folder
 contains the convergence tables.
 
-Python drives the Lab. An optional [Julia check](docs/economics.md#ce1) starts the
-[computational economics](docs/roadmap.md#computational-economics-with-julia)
-track. We plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
+Python drives the Lab. Optional [Julia benchmarks](docs/economics.md#ce1) cover
+demand estimation, household saving and general equilibrium responses. We plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
 Neither is required for these examples.
 
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.
