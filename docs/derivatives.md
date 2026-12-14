@@ -208,3 +208,45 @@ Four withheld quotes at strike 105 give USD 1.28e−14 RMSE with SciPy 1.18.1.
 Moving just those quotes up one cent changes holdout RMSE to one cent and
 leaves the fit unchanged. This tests cross-sectional repricing within a
 known model family. It provides no time-series forecast or live market evidence.
+
+## European lifecycle
+
+Run `.venv/bin/python examples/option_account.py`. In
+[accounts.options](../src/quant_engine/accounts/options.py), pass an
+`OptionBook` to `replay_option`, then call `reconcile_option(rows, book)`.
+Use one fixed European series and one action-free underlying in USD.
+Supply sessions from the order close to the delivery close, in order.
+The first statement covers the next session. Its option fill uses the
+supplied raw opening premium per share. Live close marks are separate
+inputs. All ledger amounts use Decimal, with fees per contract.
+
+The [stock account](backtesting.md#equity-margin-account) starts with cash
+after the signed premium and entry fee. Hedge orders submitted from that
+close onward trade at subsequent eligible opens. Borrow, interest and stock
+commissions are charged there once. The option neither grants margin credit
+for its mark nor changes the stock routing rules.
+
+The synthetic series mandates [exercise](https://www.optionseducation.org/optionsoverview/exercising-options)
+for positive intrinsic value at the expiry close and
+[assignment](https://www.optionseducation.org/referencelibrary/faq/options-assignment)
+on every corresponding short. Other contracts expire worthless. Cash settlement
+locks the expiry payoff. Physical settlement locks the share count and strike
+cash. Revalue the pending shares at each close until delivery, with no interest
+on pending cash. Delivery can coincide with expiry. Post both legs once and
+charge a settlement fee only on exercise or assignment. End the replay there.
+Reject unresolved hedges, cash deficits and insufficient stock loans or initial
+margin at delivery. No early exercise, adjusted deliverables, portfolio margin,
+exchange assignment lottery or broker-specific thresholds are modeled.
+
+The auditor replays the stock book and reconstructs cash from each execution.
+It independently prices the obligation as signed intrinsic value plus the
+post-expiry move on the deliverable shares. The synthetic short call starts
+with USD 15,000 and covers 100 shares at a strike of USD 100.
+
+| Date in March 2024 | Event | Cash | Stock | NAV |
+| --- | --- | ---: | ---: | ---: |
+| 12 | Receive 300 premium, pay 1 fee, mark the short at −300 | 15,299 | 0 | 14,999 |
+| 13 | Buy 100 shares at 100, pay 1 commission | 5,298 | 100 | 14,998 |
+| 14 | Stock closes at 103 and option at 5 | 5,298 | 100 | 15,098 |
+| 15 | Assigned at 110, pending +10,000 USD and −100 shares | 5,298 | 100 | 15,298 |
+| 18 | Deliver the shares and pay 2 fee | 15,296 | 0 | 15,296 |

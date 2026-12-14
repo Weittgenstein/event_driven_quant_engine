@@ -152,7 +152,7 @@ Keep language crossings outside the per-event replay loop.
 
 ## Target design
 
-Everything below describes planned interfaces and research directions. Keep existing
+The design below includes working components and proposed interfaces. Keep existing
 modules and migrate incrementally. Introduce each abstraction with a working use case
 and parity tests. A proposed name here does not imply an importable API.
 
@@ -459,8 +459,10 @@ scenario and a hand-priced contract before scaling up.
   The [futures account](backtesting.md#futures-account) banks corrections
   when observed and reconciles each dated fill against the latest endpoint.
   Continuous futures series remain research inputs.
-  For options, distinguish exercise style, assignment, adjusted deliverables
-  and cash versus physical settlement.
+  The [European account](derivatives.md#european-lifecycle) composes a stock
+  hedge with one fixed deliverable. Exercise and assignment create obligations.
+  Settlement posts cash or shares against strike cash. Adjusted deliverables
+  and early exercise require separate contract rules.
 - **Daily replay.** Retain the existing cash book and full-fill callbacks for
   strategy compatibility. The opt-in [accounts](../src/quant_engine/accounts)
   consume the same close-time `OrderEvent`. Their decimal execution records

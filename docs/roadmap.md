@@ -1,11 +1,12 @@
 # Quant Research Lab · Roadmap
 
-**Phase 16 in progress** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 16 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
-Phase 15, [Phase 16A](derivatives.md) and the LLM1 offline tools are complete. LLM2 adapters
-are implemented with [partial client coverage](llm_agents.md#外部客户端). [CE1](economics.md#ce1) is complete.
+Phase 15, [Phase 16](derivatives.md), [CE1](economics.md#ce1), LLM1 and
+[LLM3](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
+[partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
 | --- | --- |
@@ -19,10 +20,12 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 16D — Option lifecycle
+### CE2 — Discrete-time households
 
-Reconcile option premiums, hedges, exercise, assignment, expiry and
-settlement with a hand-priced position and the account ledger.
+Compare value function iteration and the endogenous grid method on the same
+Aiyagari calibration. Check policies, stationary wealth, Bellman residuals,
+capital and the clearing rate against a small Python reference and QuantEcon
+examples.
 
 ## Execution sequence
 
@@ -204,7 +207,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 
 ### Shared stochastic analysis for Phases 16 and 17
 
-**16A implemented.** The [offline European study](derivatives.md#reproduce-the-benchmark)
+**16A–16D implemented.** The [offline European study](derivatives.md#reproduce-the-benchmark)
 uses the [shared numerical tools](architecture.md#shared-stochastic-analysis).
 It reproduces correlated Brownian increments, checks analytic P moments and
 tests the discounted stock martingale under Q. For a non-dividend-paying
@@ -217,7 +220,7 @@ controlled wealth dynamics and its own objective.
 | --- | --- |
 | 16B · Curves and forwards | [Implemented](derivatives.md#curves-and-forwards). Bootstrapped dated par quotes and reconciled carry and daily versus terminal cash flows with 15C. |
 | 16C · Options and calibration | [Implemented](derivatives.md#dated-european-surface). Checked static bounds, parity, sensitivities and strike holdout on a dated synthetic chain. |
-| 16D · Lifecycle | Reconcile premiums, hedges, exercise, assignment, expiry and settlement with a hand-priced position and the account ledger. |
+| 16D · Lifecycle | [Implemented](derivatives.md#european-lifecycle). Audited premiums, stock hedges, exercise, assignment, expiry and delivery against a hand-priced covered call. |
 
 ### Phase 17 — Stochastic control and dynamic portfolio choice
 
@@ -339,8 +342,7 @@ For both claims, the RMS sampling standard error across 16 streams scaled
 with path count to the power −0.500 (rounded). The empirical RMSE slopes
 were −0.515 and −0.417 respectively. Spatial and temporal orders were
 2.000 and 2.005. The worst PDE parity error was below USD 1e-12.
-These are constant-coefficient model checks. Market calibration and exercise
-remain future work.
+These are constant-coefficient model checks. Later phases add synthetic calibration and exercise.
 
 On 2026-12-14 at `0b80c4c`, **700 tests passed** with no skips, including
 17 on disposable PostgreSQL 16.16. Phase 15C–15F added 88 tests. The runs
@@ -551,10 +553,13 @@ The package version remains 0.1.0; these additions are not a separately tagged r
   equity financing and liquidation, order revisions, partial fills and linked orders.
 - Phase 16A [shared diffusions and European pricing](derivatives.md) with reproducible
   increments, P/Q checks and separate Monte Carlo and finite-difference convergence studies.
+- Phase 16B–16D [discount curves, strike holdout and European settlement](derivatives.md#curves-and-forwards).
+- CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,
   one skill, restart and denial checks and separate filesystem controls.
+- LLM3 [bounded independent missions](llm_agents.md#llm3) with scripted and local model adapters.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

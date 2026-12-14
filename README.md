@@ -3,7 +3,7 @@
 **Programmable quantitative research and trading infrastructure for human researchers and LLM agents.**
 
 Today, Quant Research Lab is a Python library and command-line toolkit for studying US equities.
-Separate account replays cover synthetic USD futures and equity margin.
+Separate account replays cover synthetic USD futures, equity margin and European option settlement.
 A [European pricing study](docs/derivatives.md) checks physical and risk-neutral
 stock dynamics and compares three option valuation methods.
 It connects historical data, cross-sectional factors, walk-forward forecasts and portfolio
@@ -13,9 +13,9 @@ the filing version, model fit and market observations available at that close.
 The [local lab.v1 tools](docs/llm_agents.md#本地研究工具) expose a bounded synthetic
 experiment through Python, a JSON CLI and local MCP stdio.
 [Client workspaces](docs/llm_agents.md#外部客户端) include a skill and configuration
-for Codex, Claude Code or Antigravity. The [roadmap](docs/roadmap.md#execution-sequence)
-adds computational economics and an independent
-[Quant Agent Harness](docs/llm_agents.md) for long-running research and paper trading.
+for Codex, Claude Code or Antigravity. The independent [Quant Agent Harness](docs/llm_agents.md#llm3)
+can run this task with a script or a local language model. Long-running research
+and paper trading remain on the [roadmap](docs/roadmap.md#execution-sequence).
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 
 [Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
@@ -104,6 +104,7 @@ The forecast archive and reference accounts are under `references/`.
 | How do 30 market factors and 11 financial factors compare? | `examples/evaluate_factors.py --demo-statements` | [Evaluation](docs/research.md) · [Filings](docs/fundamentals.md) |
 | Can I reproduce every factor trial, including failures? | `-m quant_engine.experiments --help` | [Experiment registry](docs/experiments.md) |
 | Can a tool resume the same six trials and deny holdout access? | `examples/lab_tools.py` with `.[tools]` | [Offline benchmark](docs/llm_agents.md#首个验收任务) |
+| Can the Lab run a mission independently? | `examples/agent_mission.py` with `.[tools]` | [Script and model verification](docs/llm_agents.md#llm3) |
 | Do the three client configurations match the CLI? | `python -m examples.lab_clients` with `.[mcp]` | [Adapter and client checks](docs/llm_agents.md#外部客户端) |
 | Does a bounded search improve on a fixed factor? | `examples/discover_factors.py` | [Rolling selection and frozen holdout](docs/experiments.md#phase-13g--冻结留出与账本核对) |
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
@@ -112,6 +113,8 @@ The forecast archive and reference accounts are under `references/`.
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
 | How do European option prices converge to Black–Scholes? | `examples/european_pricing.py` with `.[pricing]` | [P/Q diagnostics and pricing errors](docs/derivatives.md#reproduce-the-benchmark) |
 | Can dated option quotes reprice held-out strikes? | `examples/option_surface.py` with `.[pricing]` | [Synthetic surface and Greeks](docs/derivatives.md#dated-european-surface) |
+| How do forward and futures cash flows differ? | `python -m examples.forward_carry` | [Forward and futures payments](docs/derivatives.md#curves-and-forwards) |
+| How does assignment affect a covered call? | `examples/option_account.py` | [Option ledger](docs/derivatives.md#european-lifecycle) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
 | How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |
 | How are partial fills charged and cancelled? | `python -m examples.order_replay` | [Order revisions](docs/backtesting.md#order-changes-and-partial-fills) |
