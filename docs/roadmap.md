@@ -21,10 +21,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 21A — Predictive models
+### Phase 21B — Finite-horizon learning
 
-Compare tuned boosted trees, sequence models and order-book features on
-matched splits and costs. Assess neural SDF pricing errors separately.
+Recover a known optimum by backward induction. Check TD and Q-learning,
+then restrict the observation without leaking the hidden state.
 
 ## Execution sequence
 
@@ -285,7 +285,7 @@ separately from pricing fit.
 
 | Step | First acceptance check |
 | --- | --- |
-| 21A · Predictive models | Compare tuned boosted trees, sequence models and order-book features on matched splits and costs. Assess neural SDF pricing errors separately. |
+| 21A · Predictive models | [Verified](advanced_models.md). Compare tuned boosted trees, sequence models and order-book features on matched splits and costs. Assess neural SDF pricing errors separately. |
 | 21B · Reinforcement learning | Follow the [control and learning benchmarks](#reinforcement-learning-in-phase-21) from a known optimum to hedging, execution and offline evaluation. |
 | 21C · Multi-agent markets | Compare policies in 20C against fixed opponents and CE8. Test unilateral gains before claiming equilibrium. |
 | 21D · Multi-strategy accounts | Reconcile individual books, net exposure and shared costs. Compare capital allocation with frozen weights. |
@@ -734,6 +734,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 20A [normalized historical replay](book_replay.md) with snapshot recovery and receive-time order flow.
 - Phase 20B [synthetic venue](venue.md) with FIFO queues, partial fills and independently delayed market and private information.
 - Phase 20C [interactive books and finite populations](interactive.md) with paired shocks and a CE8 comparison.
+- Phase 21A [boosting, GRU and neural SDF](advanced_models.md) on two independent synthetic samples.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.

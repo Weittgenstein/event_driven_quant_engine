@@ -59,6 +59,11 @@ the [econometrics guide](docs/econometrics.md). The same extra supports
 [two-pass pricing and SDF tests](docs/asset_pricing.md) and the
 [GDP nowcast study](docs/economics.md).
 
+The [advanced studies](docs/advanced_models.md) use `.[advanced]`. For CPU-only
+Linux, install [PyTorch](https://pytorch.org/get-started/locally/) first with
+`.venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.6,<3'`,
+then run `.venv/bin/python -m pip install -e ".[advanced]"`.
+
 For the synthetic pricing benchmark, install `.[pricing]` and run
 `.venv/bin/python examples/european_pricing.py`. It prints the path to a JSON
 summary with separate sampling and discretization checks. The same folder
@@ -114,6 +119,7 @@ The forecast archive and reference accounts are under `references/`.
 | Do the three client configurations match the CLI? | `python -m examples.lab_clients` with `.[mcp]` | [Adapter and client checks](docs/llm_agents.md#外部客户端) |
 | Does a bounded search improve on a fixed factor? | `examples/discover_factors.py` | [Rolling selection and frozen holdout](docs/experiments.md#phase-13g--冻结留出与账本核对) |
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
+| Do L1 inputs help boosting or GRU forecasts? | `examples/advanced_models.py` | [Matched forecasts and neural SDF](docs/advanced_models.md) |
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | Can an agent defend a preregistered conclusion? | `examples/autonomous_research.py` and `-m examples.evaluate_agents` | [Research evaluation](docs/llm_agents.md#llm7) |
