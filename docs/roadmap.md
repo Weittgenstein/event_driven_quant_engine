@@ -1,10 +1,10 @@
 # Quant Research Lab · Roadmap
 
-**17A–17D and CE1–CE5 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 17 and CE1–CE5 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
-Phase 15, [Phase 16](derivatives.md), [17A–17D](control.md), [CE1–CE5](economics.md#ce1),
+Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [CE1–CE5](economics.md#ce1),
 LLM1 and [LLM3–LLM7](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 17H — Event-driven policy replay
+### CE6 — Structural estimation
 
-Observe marked holdings at the close, execute at later opens and reconcile positions, withdrawals, financing, fees, cash and NAV. Attribute frequency, execution and cost gaps.
+Specify measurement equations and identification. Verify the state-space likelihood and Kalman filter on synthetic data before parameter recovery, prior sensitivity, Bayesian diagnostics and dated historical comparisons.
 
 ## Execution sequence
 
@@ -238,7 +238,7 @@ can use these benchmarks later.
 | 17E | Stochastic investment opportunities and intertemporal hedging | [Implemented](control.md#17e). Solved the correlated predictor HJB and verified zero hedging and constant-opportunity limits. |
 | 17F | Trading costs, borrowing and portfolio constraints | [Implemented](control.md#17f). Verified no-trade bands, gross and credit limits, cash identities and the constrained zero-cost limit. |
 | 17G | Incomplete markets, labor income and liabilities | [Implemented](control.md#17g). Varied joint shocks on a nonanticipating income tree, measured funding gaps and verified recovery of 17F without flows. |
-| 17H | Event-driven policy replay | Use actual marked holdings at the close and fill trades only at later opens. Reconcile positions, consumption, financing, fees, cash and NAV. Attribute gaps to rebalancing frequency, execution and costs. |
+| 17H | Event-driven policy replay | [Implemented](control.md#17h). Reconciled marked holdings, later opens, withdrawals, financing, fees, cash and NAV. Attributed frequency, execution and cost gaps. |
 
 ### CE7 general equilibrium asset pricing
 
@@ -616,6 +616,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 16B–16D [discount curves, strike holdout and European settlement](derivatives.md#curves-and-forwards).
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - Phase 17A–17D [individual control](control.md) with recursive utility, Merton and implicit HJB policies.
+- Phase 17E–17H [predictors, costs, labor income and event-driven execution](control.md#17e).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE5 [life-cycle HANK](economics.md#ce5) with nonlinear path checks and channel attribution.
@@ -624,6 +625,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,
   one skill, restart and denial checks and separate filesystem controls.
 - LLM3 [bounded independent missions](llm_agents.md#llm3) with scripted and local model adapters.
+- LLM6 [autonomous research](llm_agents.md#llm6) and LLM7 [evaluation and ablations](llm_agents.md#llm7).
 - LLM4 [bounded evidence](llm_agents.md#llm4) and LLM5 [reconnectable missions](llm_agents.md#llm5).
 
 The initial data target is **US equities, USD, daily bars**. See the

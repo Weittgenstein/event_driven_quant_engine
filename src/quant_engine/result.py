@@ -30,6 +30,7 @@ class BacktestResult:
     corporate_actions: pd.DataFrame = field(default_factory=pd.DataFrame)
     session_status: pd.DataFrame = field(default_factory=pd.DataFrame)
     rebalances: pd.DataFrame = field(default_factory=pd.DataFrame)
+    policy_flows: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def save(self, output_dir) -> Path:
         # Validate metadata before creating any output files.
@@ -44,6 +45,8 @@ class BacktestResult:
             self.corporate_actions.to_csv(destination / "corporate_actions.csv", index=False)
         if not self.rebalances.empty:
             self.rebalances.to_csv(destination / "rebalances.csv", index=False)
+        if not self.policy_flows.empty:
+            self.policy_flows.to_csv(destination / "policy_flows.csv")
         if not self.session_status.empty:
             self.session_status.to_csv(destination / "session_status.csv", index=False)
         (destination / "summary.json").write_text(payload + "\n", encoding="utf-8")

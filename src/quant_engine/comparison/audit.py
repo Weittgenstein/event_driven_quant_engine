@@ -97,7 +97,37 @@ def reconcile(result, panel):
         principal = (signed * fills.fill_price).groupby(fills.timeindex).sum().reindex(days, fill_value=0)
         fees = fills.commission.groupby(fills.timeindex).sum().reindex(days, fill_value=0)
     _check("positions", positions.iloc[1:], post_split.round() + trades, exact=True)
-    cash = initial + (cash_dividends - principal - fees).cumsum()
+    flows = result.policy_flows
+    policy = result.metadata.get("policy_account")
+    changes = cash_dividends - principal - fees
+    if policy is not None or not flows.empty:
+        if policy is None or not flows.index.equals(days):
+            raise ValueError("Policy ledger axes mismatch")
+        required = flows[["requested", "withdrawal", "interest"]]
+        if not np.isfinite(required).all().all() or (flows.requested < 0).any():
+            raise ValueError("Invalid policy cash flows")
+        horizon, every = policy["horizon_steps"], policy["every"]
+        scheduled = (np.arange(len(days)) < horizon) & (np.arange(len(days)) % every == 0)
+        if (policy["truncated"] != (len(days) <= horizon) or len(days) > horizon+1
+                or policy["unsettled"] != flows.requested.iloc[-1]
+                or (not policy["truncated"] and flows.requested.iloc[-1] != 0)
+                or not np.array_equal(scheduled, flows.rebalance)
+                or (flows.requested > book.cash.loc[days]+1e-8).any()):
+            raise ValueError("Policy schedule or funding mismatch")
+        if scheduled.any():
+            signals = result.signals.pivot(index="datetime", columns="symbol", values="target_weight")
+            if not signals.index.equals(days[scheduled]) or set(signals.columns) != set(symbols):
+                raise ValueError("Policy signal schedule mismatch")
+            _check("policy weights", signals[symbols], flows.loc[scheduled, ["target_"+s for s in symbols]])
+        withdrawals = flows.requested.shift(fill_value=0.)
+        interest = book.cash.shift().loc[days] * np.expm1(policy["rate"]/config["periods_per_year"])
+        interest.iloc[0] = 0.
+        _check("cash interest", flows.interest, interest)
+        _check("withdrawal", flows.withdrawal, withdrawals)
+        if (withdrawals > book.cash.shift().loc[days]+interest+1e-8).any():
+            raise ValueError("Unfunded withdrawal")
+        changes = changes + interest - withdrawals
+    cash = initial + changes.cumsum()
     close = field("close")
     marks = close.ffill()
     if (marks.isna() & positions.iloc[1:].ne(0)).any().any():
@@ -115,7 +145,11 @@ def reconcile(result, panel):
     _check("equity curve", book.equity_curve, expected / initial)
     _check("returns", book.returns, expected.pct_change().fillna(0))
     _check("drawdown", book.drawdown, 1 - expected / expected.cummax())
-    return pd.DataFrame(dict(dividends=cash_dividends, net_purchases=principal, fees=fees,
+    ledger = pd.DataFrame(dict(dividends=cash_dividends, net_purchases=principal, fees=fees,
                              cash=cash, market_value=values.sum(axis=1), total=total,
                              stale_value=values.where(close.isna(), 0).sum(axis=1),
                              equity_error=book.total.loc[days] - total))
+    if policy is not None:
+        ledger["interest"] = interest
+        ledger["withdrawal"] = withdrawals
+    return ledger

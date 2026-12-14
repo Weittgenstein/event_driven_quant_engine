@@ -6,3 +6,4 @@ from .hjb import HJBResult, solve_hjb
 from .opportunity import OpportunitySolution, solve_opportunity
 from .costs import Band, CostSolution, Trade, solve_costs
 from .income import IncomeSolution, solve_income
+from .replay import PolicyReplay, attribute_policy, replay_policy

@@ -275,6 +275,11 @@ Report discretization error separately from sampling uncertainty and trading cos
 
 ### Individual portfolio choice
 
+[17E–17H](control.md#17e) separate stochastic investment opportunities,
+proportional trading costs and unspanned income risk. The discrete terminal-wealth
+benchmarks isolate frictions from intermediate consumption. [Policy replay](control.md#17h)
+uses the existing cash equity engine, with daily financing and reserved withdrawals.
+
 The [Phase 17 investor](roadmap.md#phase-17--stochastic-control-and-dynamic-portfolio-choice)
 takes prices and conditional P dynamics as given. Specify initial wealth, horizon,
 income, liabilities, trading constraints and the bequest objective separately from
