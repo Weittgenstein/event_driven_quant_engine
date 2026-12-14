@@ -117,3 +117,17 @@ def test_offline_review(tmp_path):
     data = json.loads(Path(out.strip()).read_text())
     assert data["completed"] == {"single": 2, "isolated": 2}
     assert len({r["mission_id"] for r in data["runs"]}) == 4
+
+
+def test_deadline_during_review_prevents_publication(tmp_path, monkeypatch):
+    from quant_engine import qah
+
+    class SlowReview:
+        def decide(self, observation):
+            end = qah.time()+1000
+            monkeypatch.setattr(qah, "time", lambda: end)
+            return Decision(action="inconclusive", tokens=7)
+
+    s = run_research(tmp_path, ReviewPair(ResearchPolicy(), SlowReview()))
+    assert s["status"] == "budget_exhausted" and s["tokens"] == 7
+    assert "review" not in s and "conclusion" not in s

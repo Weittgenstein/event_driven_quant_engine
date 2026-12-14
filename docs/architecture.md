@@ -228,8 +228,9 @@ Use simpler deterministic jobs when all decisions are known in advance.
 There is no chat UI or general-purpose coding assistant deliverable.
 
 The [mission design](llm_agents.md) defines how to bound autonomous research,
-test interruptions and separate evidence from model memory. Portfolio missions
-may propose targets. Independent portfolio, risk, order and ledger components
+test interruptions and separate evidence from model memory. [LLM10](llm_agents.md#llm10) proposes one of four
+allocation rules in a synthetic mission. Each request is bound to its own
+account snapshot. Independent optimization, risk, order and ledger components
 control execution. Keep inference outside the per-tick matching loop. Phase 22
 and LLM11 end at paper accounts. Live deployment requires a separate decision.
 

@@ -89,10 +89,10 @@ class LocalModel:
         from llama_cpp import Llama
         with open(path, "rb") as stream:
             self.sha256 = file_digest(stream, "sha256").hexdigest()
-        self.llm = Llama(model_path=str(path), n_ctx=512, n_threads=2, seed=42, verbose=False)
+        self.llm = Llama(model_path=str(path), n_ctx=512, n_threads=2, n_threads_batch=2,
+                         seed=42, verbose=False)
 
     def decide(self, state):
-        from llama_cpp import LlamaGrammar
         letters = dict(zip("ABCDE", state.actions))
         options = "\n".join(f"{k}. {v}" for k, v in letters.items())
         prompt = ("<|im_start|>user\nFinish all six fixed trials and verify their replay. "
@@ -115,8 +115,13 @@ class LocalModel:
                       "If p exceeds 0.05 or mean is missing the evidence is inconclusive. "
                       "Only a significant result can support or contradict the sign. "
                       "Choose one letter.\n" + options + "<|im_end|>\n<|im_start|>assistant\n")
+        return self.choose(prompt, letters, state.tokens_left)
+
+    def choose(self, prompt, letters, tokens_left):
+        """Constrain local inference to one terminal from a host-provided letter menu."""
+        from llama_cpp import LlamaGrammar
         tokens = self.llm.tokenize(prompt.encode(), special=True)
-        if len(tokens) + 1 > min(state.tokens_left, self.llm.n_ctx()):
+        if len(tokens) + 1 > min(tokens_left, self.llm.n_ctx()):
             raise _Stop("budget_exhausted")
         grammar = LlamaGrammar.from_string('root ::= [' + ''.join(letters) + ']', verbose=False)
         result = self.llm.create_completion(tokens, max_tokens=1, temperature=0, grammar=grammar)
@@ -336,13 +341,16 @@ class _Worker:
         self.check()
         try:
             decision = Decision.model_validate(adapter.decide(view))
-        except _Stop:
-            raise
+        except _Stop as exc:
+            if str(exc) == "budget_exhausted":
+                raise
+            raise _Stop("model_error") from None
         except ValidationError:
             raise _Stop("invalid_action") from None
         except Exception:
             raise _Stop("model_error") from None
         s["tokens"] += decision.tokens
+        self.check()
         if s["tokens"] > b.tokens:
             raise _Stop("budget_exhausted")
         action = decision.action

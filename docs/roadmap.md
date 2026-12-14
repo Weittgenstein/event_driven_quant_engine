@@ -6,7 +6,7 @@ The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
 [Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
-LLM1 and [LLM3–LLM9](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
+LLM1 and [LLM3–LLM10](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
@@ -21,10 +21,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM10 — Portfolio management
+### Phase 22 — Paper trading and operations
 
-Submit bounded portfolio intents in simulation. Verify independent optimization,
-risk rejection, cost attribution and ledger parity against fixed rules.
+Demonstrate restart, duplicate notification handling, stale-feed detection and
+reconciliation in a paper account. Live deployment requires a separate explicit decision.
 
 ## Execution sequence
 
@@ -182,7 +182,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM9 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM10 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -199,7 +199,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM7 · Evaluation and optimization | LLM6, LLM2 for external comparisons | [Implemented](llm_agents.md#llm7). Compared deterministic, minimal and QAH runs, two ablations and three SDK profiles. Native inference remains untested. |
 | LLM8 · Event-driven missions | LLM5–7 | [Implemented](llm_agents.md#llm8). Replay a dated release, duplicate notification, correction and stale event. Wake the right mission once per eligible event and honor limits. |
 | LLM9 · Multi-LLM-agent coordination | LLM7–8 | [Verified](llm_agents.md#llm9). Compare isolated research and review roles with one LLM agent at equal budget. Audit handoffs, conflicting evidence and reviewer independence. |
-| LLM10 · Portfolio management | LLM7–8, 21D | Submit bounded portfolio intents in simulation. Verify independent optimization, risk rejection, cost attribution and ledger parity against fixed rules. |
+| LLM10 · Portfolio management | LLM7–8, 21D | [Verified](llm_agents.md#llm10). Submit bounded portfolio intents in simulation. Verify independent optimization, risk rejection, cost attribution and ledger parity against fixed rules. |
 | LLM11 · Autonomous paper operations | LLM10, 22 | Run an authorized paper mission through a disconnect, unknown order outcome, restart and stop. Reconcile broker and local records without duplicate orders. Exclude live routing. |
 
 ### Shared stochastic analysis for Phases 16 and 17
@@ -755,6 +755,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - LLM6 [autonomous research](llm_agents.md#llm6) and LLM7 [evaluation and ablations](llm_agents.md#llm7).
 - LLM8 [event-driven missions](llm_agents.md#llm8) with durable, bounded notification handling.
 - LLM9 [independent review](llm_agents.md#llm9) with a common budget and verified handoff.
+- LLM10 [simulated portfolio intents](llm_agents.md#llm10) with independent checks and full account replay.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
