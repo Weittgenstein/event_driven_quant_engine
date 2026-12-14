@@ -322,6 +322,43 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 the code in `f5402f2` passed **1,433 tests** with no skips in
+288.95 s. This includes 114 additions and 17 tests on isolated disposable
+PostgreSQL 16.16. The studies ran with Python 3.12.3, NumPy 2.5.3,
+pandas 3.0.6, SciPy 1.18.1, scikit-learn 1.10.0, PyTorch 2.15.0+cpu and
+llama-cpp-python 0.3.38.
+
+The new checks use synthetic paths, local CPU inference and offline replays.
+No provider calls, broker connections or Phase 13 holdout access were needed.
+
+- [LLM9](llm_agents.md#llm9) verified self-review and isolated review on the
+  same two tasks. Both deterministic controls finished. Both local model
+  configurations agreed on unsupported claims on both tasks and were blocked.
+  A process killed after the handoff resumed to eight steps and twelve attempts.
+- [21A](advanced_models.md) compared five frozen forecasting rules on the same
+  35 dates. All four loss-difference intervals against ridge included zero.
+  Neural SDF estimation used an independent synthetic pricing sample.
+- [21B](#reinforcement-learning-in-phase-21) and [21C](learning_competition.md)
+  include the ten learning checks, with outcomes reported separately by study.
+  The [adaptive search](learning_factors.md) reproduced 31,205 events. Joint
+  calibration reduced null paths with a rejection from 26 to 8 out of 200.
+- [21D](strategy_books.md) reconciled all three books in paid and zero-fee
+  replays. Enumerating the binding caps in the minimum-variance KKT system
+  independently checked 208 allocations. Maximum differences after rounding
+  were 0.667 bp in weights and 1.02e−10 in annual variance.
+- [LLM10](llm_agents.md#llm10) matched every deterministic control ledger,
+  rejected 39 out of 39 excessive requests and reproduced all three model
+  journals during concurrent review. The local model matched its volatility
+  instruction only 3 out of 39 times. Process termination after the fourth
+  committed intent recovered a matching ledger. Termination during the fourth
+  inference kept three intents and stopped without retrying.
+
+An installed wheel outside the checkout ran all nine new examples. Six studies
+matched 48 CSVs byte for byte. The two agent examples ran with deterministic
+policies and the four strategy journals and summary matched with an empty PATH.
+Blocking optional dependencies also preserved the Quickstart's USD 100,798.70
+final equity and the MDP, execution and competition examples.
+
 On 2026-12-15 the code in `526c165` passed **1,319 tests** with no skips in
 222.45 s. This includes 139 additions and 17 tests on isolated disposable
 PostgreSQL 16.16. Python 3.12.3, NumPy 2.5.3, pandas 3.0.6, SciPy 1.18.1,

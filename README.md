@@ -19,8 +19,11 @@ for Codex, Claude Code or Antigravity. The independent [Quant Agent Harness](doc
 can run this task with a script or a local language model and
 [resume by mission ID](docs/llm_agents.md#llm5) through CLI or MCP. [Preregistered research](docs/llm_agents.md#llm6)
 checks a planner’s verdict against the archived validation evidence.
-[Event-driven missions](docs/llm_agents.md#llm8) handle dated releases and corrections. Open-ended research
-and paper trading remain on the [roadmap](docs/roadmap.md#execution-sequence).
+[Event-driven missions](docs/llm_agents.md#llm8) handle dated releases and corrections.
+[Independent review](docs/llm_agents.md#llm9) verifies research claims against the registry.
+In [portfolio simulations](docs/llm_agents.md#llm10) a model can propose an allocation rule.
+The Lab optimizes, checks risk and reconciles [three strategy books](docs/strategy_books.md).
+Paper trading remains on the [roadmap](docs/roadmap.md#execution-sequence).
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 
 [Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
