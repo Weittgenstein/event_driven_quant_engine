@@ -220,6 +220,9 @@ Filter by information date before selecting revisions or compressing references.
 the proposed verdict against a replayed fixed family. The holdout stays sealed.
 [LLM8](llm_agents.md#llm8) commits a host-admitted release and its bounded
 work allowance together before a worker resumes.
+[LLM9](llm_agents.md#llm9) records a checked handoff and exposes only
+reconstructed validation statistics to a separate reviewer. The same total
+budget and deterministic evidence gate apply to self-review.
 Keep the QAH loop and recovery logic independent of any external agent runtime.
 Use simpler deterministic jobs when all decisions are known in advance.
 There is no chat UI or general-purpose coding assistant deliverable.

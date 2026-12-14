@@ -6,8 +6,9 @@ from time import time
 from typing import Protocol
 from uuid import uuid4
 
-from pydantic import Field, ValidationError
+from pydantic import ConfigDict, Field, ValidationError
 
+from .coordination import ReviewPair, ReviewView, handoff, review_view
 from .experiments.archive import canonical, digest
 from .lab import VERSION, synthetic_tools
 from .lab.contract import Attempt, Positive, Result, Strict
@@ -64,6 +65,7 @@ class ResearchWakeView(ResearchView, WakeView):
 
 
 class Decision(Strict):
+    model_config = ConfigDict(revalidate_instances="always")
     action: str
     tokens: int = Field(ge=0)
 
@@ -104,8 +106,12 @@ class LocalModel:
             prompt = ("<|im_start|>user\n" + goal + "\n" + state.model_dump_json(exclude={"actions"}) +
                       "\n" + options + "\nChoose one letter.<|im_end|>\n<|im_start|>assistant\n")
         if state.actions == VERDICTS:
+            prior = ""
+            if isinstance(state, ReviewView) and state.prior_proposal is not None:
+                prior = f"Your earlier proposal was {state.prior_proposal}. Recheck it independently. "
             prompt = (f"<|im_start|>user\nTest {state.primary}: expected {state.direction} Rank IC. "
                       f"Observed mean={state.effect}, adjusted p={state.adjusted}. "
+                      f"{prior}"
                       "If p exceeds 0.05 or mean is missing the evidence is inconclusive. "
                       "Only a significant result can support or contradict the sign. "
                       "Choose one letter.\n" + options + "<|im_end|>\n<|im_start|>assistant\n")
@@ -213,6 +219,8 @@ def _advance(action, result, history, summary, charge):
 
 def _identity(model):
     identity = dict(model=type(model).__name__)
+    if isinstance(model, ReviewPair):
+        identity.update(mode=model.mode, researcher=_identity(model.researcher), reviewer=_identity(model.second))
     if isinstance(model, LocalModel):
         identity.update(model_sha256=model.sha256, llama_cpp_python=version("llama-cpp-python"))
     if isinstance(model, Scripted):
@@ -227,6 +235,8 @@ def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=
         raise ValueError("Expected aware mission expiry")
     if research is not None:
         research = ResearchTask.model_validate(research)
+    elif isinstance(model, ReviewPair):
+        raise ValueError("Review requires a research task")
     if subscription is not None:
         subscription = Subscription.model_validate(subscription)
     run_id = uuid4().hex
@@ -302,17 +312,30 @@ class _Worker:
             fields["steps_left"] = min(base.steps_left, window+future)
             base = view_type(**fields, trigger=state["trigger"], wake_steps_left=min(base.steps_left, window),
                              revision=state["accepted"][-1]["revision"])
-        try:
-            view = self.memory.assemble(s["run_id"], cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
-                                        topic="MOM_252_21", mode=b.memory_mode, byte_limit=b.context_bytes, base=base)
-        except ContextLimit:
-            raise _Stop("context_exhausted") from None
+        pair = isinstance(self.model, ReviewPair)
+        reviewing = pair and "handoff" in s
+        if reviewing:
+            try:
+                view = review_view(s, self.tools, b.tokens-s["tokens"])
+            except (ValueError, KeyError, OSError):
+                raise _Stop("evidence_mismatch") from None
+            if len(view.model_dump_json().encode()) > b.context_bytes:
+                raise _Stop("context_exhausted")
+            adapter = self.model.second
+        else:
+            try:
+                view = self.memory.assemble(s["run_id"], cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
+                                            topic="MOM_252_21", mode=b.memory_mode, byte_limit=b.context_bytes, base=base)
+            except ContextLimit:
+                raise _Stop("context_exhausted") from None
+            adapter = self.model.researcher if pair else self.model
         s["steps"] += 1
         state["phase"] = "inference"
-        self.store.save(state, "observation", model_call_id=f"{s['run_id']}-{s['steps']}", state=view.model_dump())
+        self.store.save(state, "observation", model_call_id=f"{s['run_id']}-{s['steps']}",
+                        role="review" if reviewing else "research", state=view.model_dump())
         self.check()
         try:
-            decision = Decision.model_validate(self.model.decide(view))
+            decision = Decision.model_validate(adapter.decide(view))
         except _Stop:
             raise
         except ValidationError:
@@ -325,14 +348,29 @@ class _Worker:
         action = decision.action
         if action == "stop":
             raise _Stop("stopped")
-        if action not in state["actions"]:
+        if action not in state["actions"] or action not in view.actions:
             raise _Stop("invalid_action")
         if "task" in s and "preregistration" not in s:
             plan = ResearchTask(**s["task"]).plan(action)
             s["preregistration"] = plan
             action = "declare"
         elif action in VERDICTS:
-            s["proposed_conclusion"] = action
+            if not reviewing:
+                s["proposed_conclusion"] = action
+            if pair and not reviewing:
+                s["handoff"] = handoff(s)
+                s["handoff_sha256"] = digest(s["handoff"])
+                state.update(phase="ready")
+                self.store.save(state, "handoff", record=s["handoff"], checksum=s["handoff_sha256"],
+                                tokens=decision.tokens, proposal=action)
+                return
+            if reviewing:
+                s["review"] = action
+                s["conflict"] = action != s["proposed_conclusion"]
+                if s["conflict"]:
+                    self.store.save(state, "review_conflict", action=action, tokens=decision.tokens,
+                                    checksum=s["handoff_sha256"])
+                    raise _Stop("review_conflict")
             if action != s["analysis"]["decision"]:
                 self.store.save(state, "rejected_conclusion", action=action, tokens=decision.tokens)
                 raise _Stop("unsupported_conclusion")
@@ -341,6 +379,7 @@ class _Worker:
         state.update(phase="decided", action=action, retry=0,
                      charge={"batch": 2, "remaining": state["pending"], "replay": 6}.get(action, 0))
         self.store.save(state, "decision", action=decision.action, tokens=decision.tokens,
+                        handoff_sha256=s.get("handoff_sha256") if reviewing else None,
                         plan=s.get("preregistration") if action == "declare" else None)
 
     def intent(self):
@@ -414,8 +453,11 @@ class _Worker:
     def run(self, max_steps):
         state, s = self.state, self.summary
         initial = s["steps"]
-        if isinstance(self.model, Scripted):
-            self.model.actions = iter(self.model.sequence[initial:])
+        author = self.model.researcher if isinstance(self.model, ReviewPair) else self.model
+        if isinstance(author, Scripted):
+            author.actions = iter(author.sequence[initial:])
+        if isinstance(self.model, ReviewPair) and isinstance(self.model.reviewer, Scripted):
+            self.model.reviewer.actions = iter(self.model.reviewer.sequence)
         try:
             if state["phase"] == "inference":
                 raise _Stop("unknown_inference")

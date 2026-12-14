@@ -495,3 +495,36 @@ MCP 另需 `.[mcp]`。为已创建的单个任务配置 stdio 进程
 无等待对照三次均完成，各 7 步、6 次工具调用，令牌中位数 1,862。
 这些是调试期间的重复测量，观测还包含实时剩余秒数。样本不足以识别提示变化的因果效应，
 也未评估真实模型对发布内容的理解。
+
+<a id="llm9"></a>
+## LLM9 · 独立复核
+
+```bash
+.venv/bin/python examples/review_missions.py
+.venv/bin/python examples/review_missions.py --model outputs/models/smol-09816acd.gguf
+```
+
+`ReviewPair(author)` 让研究者自审，`ReviewPair(author, reviewer)` 要求独立实例。
+两组都先完成 LLM6 的六项验证和六项重放，提交初判后再作一次判断。共享 12 步、
+10 次工具调用、12 次实验尝试、4,096 个令牌、每次观测 768 字节和 90 秒。
+LLM8 事件任务可以在交接处暂停。恢复检查角色配置、事件账本和剩余额度。
+推理结果未知时沿用 LLM5 的停止语义。
+
+宿主把任务、实验、代码、输入、预注册、试验族、证据和提案摘要写入同一检查点。
+复核前从登记库重建历史和统计量，核对摘要。复核者只有三种结论可选，
+看不到作者记忆、工具句柄、宿主结论和留出样本。仅自审组可见初判。
+意见冲突记录 `review_conflict`，两者一致仍需通过宿主检验，否则记录
+`unsupported_conclusion`。失败不发布结论。两个可信适配器共享宿主进程，
+角色隔离限于模型上下文和工具权限，不提供进程隔离或模型误差独立性。
+
+2026-12-15，在两个合成符号任务上，确定性对照每组都完成 2/2，每次 8 步、
+6 次调用和 12 次尝试。使用与 LLM8 相同的本地权重，每组完成 0/2。
+四次均用满 12 步，初判和复核均错误选择 supported，宿主拒绝发布。
+自审消耗 3,154 和 3,156 个令牌，独立复核消耗 3,143 和 3,153 个令牌，
+耗时 7.62–7.82 秒，API 费用为零。比较报告保留失败并返回非零退出码。
+共同权重可能重复同一种错误，这个小样本无法证明增加角色改善了判断。
+
+工程参考见 [CS329Z 项目评估](https://cs329z.stanford.edu/project.html)、
+[Codex 子任务](https://developers.openai.com/codex/subagents/)和
+[开源 App Server](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)。
+QAH 在本地自行实现交接和验收，以上对照没有调用外部客户端。
