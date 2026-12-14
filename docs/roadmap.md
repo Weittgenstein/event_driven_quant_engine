@@ -325,6 +325,25 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 the code in `23205e1` passed **1,544 tests** with no skips in
+318.91 s, including 111 additions and 17 tests on isolated disposable
+PostgreSQL 16.16. Python 3.12.3, SQLite 3.45.1, Pydantic 2.14.4,
+exchange-calendars 4.13.4 and llama-cpp-python 0.3.38 were used.
+The installed wheel ran outside the checkout with an empty PATH.
+No external brokerage, data provider or remote inference service was used.
+
+- [Phase 22](paper.md) recovered the same six fills and USD 20.42 in fees
+  after losing a broker acknowledgment. A separate CLI stop fenced a blocked
+  worker and cancelled two orders before a late open. On the 64-frame local
+  historical sample the wheel reproduced both rules' fees and NAV to the cent.
+- [LLM11](llm_agents.md#llm11) matched three pairs of deterministic runs and
+  three pairs of local model runs across disconnect, restart and stop.
+  Only one of nine model choices matched the volatility instruction.
+  With the first 62 historical frames, clean and recovered CLI runs each used
+  933 tokens, filled nine orders and cancelled three. Their complete broker
+  snapshots agreed after normalizing mission-specific order identifiers.
+  Market delivery and execution were simulated in every historical check.
+
 On 2026-12-15 the code in `f5402f2` passed **1,433 tests** with no skips in
 288.95 s. This includes 114 additions and 17 tests on isolated disposable
 PostgreSQL 16.16. The studies ran with Python 3.12.3, NumPy 2.5.3,

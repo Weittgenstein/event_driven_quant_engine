@@ -677,3 +677,31 @@ stop 只需任务和授权账户，工作进程繁忙时也可发出。以 `stop
 令牌、成交、撤销和费用均按单次模型任务计。阈值按模型自己的观测评分，恢复副本不重复计样本。
 九次决策中八次减仓，只有一次符合指令。小样本支持验证恢复协议，无法证明模型的投资能力。
 未接入在线数据商、外部券商或实盘。
+
+### 离线历史与安装包复核
+
+在仓库外安装 wheel，清空 PATH 后用不同进程调用 CLI。复用
+[同一三股历史窗口](paper_feed.md#本地历史核验)和本地模型，
+沿用分步示例的 `paper_cli` 函数。先将 `snapshot` 指向快照目录，再用相同参数创建两个独立任务。
+
+```bash
+auth=(--paper-account drill --model outputs/models/smol-09816acd.gguf --authorize-paper-agent)
+frames=(--snapshot "$snapshot" --start 2023-11-16 --end 2024-01-03 --limit 62)
+for mode in clean recovered; do
+    mid=$(paper_cli start "${auth[@]}" --clock replay |
+          .venv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["mission_id"])')
+    if [[ $mode == recovered ]]; then
+        paper_cli run "$mid" "${auth[@]}" "${frames[@]}" --lose-reply
+    fi
+    paper_cli run "$mid" "${auth[@]}" "${frames[@]}"
+    paper_cli stop "$mid" --paper-account drill
+done
+```
+
+断线组首次 run 同样预期返回 2。两组都在第 31 个交易日收盘后停止，
+保留最后一批委托用于验证撤单。定价采用真实历史开收盘价，送达和执行时钟均为模拟。
+
+连续组和断线组分别调用模型 5 次、消耗 933 个令牌，先选一次最小方差，再选四次减仓。
+各提交 12 单，成交 9 单，停止时撤销 3 单，费用 12.20 美元，净值 99,979.00 美元。
+恢复组确认了 1 笔未知委托，识别 22 帧重投。统一任务内的订单编号后，
+两份完整经纪商快照相同。该窗口仅检查工程一致性，不能代表更广泛的股票或交易条件。

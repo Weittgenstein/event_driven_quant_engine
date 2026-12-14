@@ -76,3 +76,9 @@ paper_cli stop "$mid" --paper-account drill
 [客户订单标识](https://docs.alpaca.markets/us/docs/working-with-orders)，
 本项目没有实现该厂商接口。故障注入覆盖进程退出、并发、响应丢失和重复投递，
 不保证跨主机断电恢复。SQLite 原子性边界见[官方说明](https://www.sqlite.org/atomiccommit.html)。
+
+另用命名管道向独立 CLI 工作进程投递 22 帧合成数据。最小方差任务
+有 2 笔挂单时保持管道打开，让工作进程等待下一帧。第二个 CLI 进程发出 stop，
+先得到 `stop_requested=true`、`stopped=false`，此时经纪商已撤掉两单。
+再投递第 23 帧开盘数据，工作进程确认停止，已确认帧数仍为 22，成交为零。
+这条停止路径可在等待输入时保护账户，读取操作本身仍需数据或文件结束才能返回。
