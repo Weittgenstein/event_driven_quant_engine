@@ -264,9 +264,16 @@ def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=
     return mission_id
 
 
+def _nonpaper_state(store):
+    state = store.load()
+    if state["summary"].get("kind") == "paper.v1":
+        raise PermissionError("Use the dedicated paper account controls")
+    return state
+
+
 def mission_status(root, mission_id):
     store = MissionStore(root, mission_id)
-    state = store.load()
+    state = _nonpaper_state(store)
     summary = state["summary"]
     if summary["status"] == "running":
         return dict(summary, phase=state["phase"], cancel_requested=store.cancelled())
@@ -276,6 +283,7 @@ def mission_status(root, mission_id):
 def cancel_mission(root, mission_id):
     """Signal cancellation. The worker reconciles any in-flight effect before stopping."""
     store = MissionStore(root, mission_id)
+    _nonpaper_state(store)
     store.cancel()
     return mission_status(root, mission_id)
 
@@ -512,7 +520,7 @@ def resume_mission(root, mission_id, model: Model, *, max_steps=None, read_only=
         raise ValueError("Expected positive step limit")
     store = MissionStore(root, mission_id)
     with store.writer():
-        state = store.load()
+        state = _nonpaper_state(store)
         summary = state["summary"]
         if summary["status"] != "running":
             store.export(summary)

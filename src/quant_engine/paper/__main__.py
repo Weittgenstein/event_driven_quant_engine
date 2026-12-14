@@ -37,9 +37,16 @@ def main():
             cmd.add_argument("mission_id")
         if name != "status":
             cmd.add_argument("--paper-account", required=True)
+        if name in ("start", "run"):
+            cmd.add_argument("--authorize-paper-agent", action="store_true")
+            adapter = cmd.add_mutually_exclusive_group()
+            adapter.add_argument("--model", type=Path, help="Host-selected local SmolLM2 GGUF")
+            adapter.add_argument("--agent-rule", choices=("fixed", "minimum", "reduce", "expand"))
         if name == "start":
             cmd.add_argument("--clock", choices=("wall", "replay"), default="wall")
-            cmd.add_argument("--rule", choices=("fixed", "minimum", "reduce", "expand"), default="fixed")
+            cmd.add_argument("--rule", choices=("fixed", "minimum", "reduce", "expand"))
+            cmd.add_argument("--steps", type=int)
+            cmd.add_argument("--tokens", type=int)
             cmd.add_argument("--max-orders", type=int, default=64)
             cmd.add_argument("--max-age", type=int, default=60)
             cmd.add_argument("--seconds", type=int, default=3600)
@@ -58,14 +65,37 @@ def main():
             cmd.add_argument("--as-of", type=datetime.fromisoformat, help="Aware host time for replay only")
     args = parser.parse_args()
     try:
+        agent = None
+        if args.action in ("start", "run"):
+            if args.authorize_paper_agent != bool(args.agent_rule or args.model):
+                raise ValueError("Both paper agent permission and an adapter are required")
+            if args.authorize_paper_agent:
+                from ..paper_mission import resume_paper, start_paper
+                from ..portfolio_mission import Constant, PortfolioModel
+                from ..qah import Budget
+                agent = PortfolioModel(args.model) if args.model else Constant(args.agent_rule)
         if args.action == "start":
             grant = Grant(account=args.paper_account, clock=args.clock, max_orders=args.max_orders,
                           max_age_seconds=args.max_age, lifetime_seconds=args.seconds)
-            result = status(args.root, start(args.root, grant=grant, rule=args.rule))
+            if agent is None:
+                if args.steps is not None or args.tokens is not None:
+                    raise ValueError("Model limits require an authorized paper agent")
+                mid = start(args.root, grant=grant, rule=args.rule or "fixed")
+            else:
+                if args.rule:
+                    raise ValueError("Cannot combine agent and direct rules")
+                budget = Budget(steps=13 if args.steps is None else args.steps,
+                                tokens=4096 if args.tokens is None else args.tokens,
+                                seconds=args.seconds, calls=0, attempts=0)
+                mid = start_paper(args.root, agent, grant=grant, paper_orders=True, budget=budget)
+            result = status(args.root, mid)
         elif args.action == "status":
             result = status(args.root, args.mission_id, as_of=args.as_of)
         elif args.action == "stop":
             result = stop(args.root, args.mission_id, paper_account=args.paper_account, process=True)
+        elif agent is not None:
+            result = resume_paper(args.root, args.mission_id, agent, _source(args), paper_orders=True,
+                                  paper_account=args.paper_account, as_of=args.as_of, lose_reply=args.lose_reply)
         else:
             result = run(args.root, args.mission_id, _source(args), paper_account=args.paper_account,
                          as_of=args.as_of, process=True, lose_reply=args.lose_reply)
@@ -78,7 +108,7 @@ def main():
                                       or result["last_event"] not in ("accepted", "duplicate", None)):
             return 2
         return 0
-    except (OSError, ValueError, sqlite3.Error, ExperimentBusy):
+    except (ImportError, OSError, ValueError, sqlite3.Error, ExperimentBusy):
         print(json.dumps({"error": "paper_operation_unavailable"}))
         return 1
 

@@ -125,6 +125,48 @@ def _export(store, state):
     store.export(state["summary"])
 
 
+def infer_allocation(model, ctx, request, budget, store, state, check):
+    """Common QAH decision boundary. The caller controls authorization and all effects."""
+    s = state["summary"]
+    if s["steps"] >= budget.steps or s["tokens"] >= budget.tokens:
+        raise _Stop("budget_exhausted")
+    view = AllocationView(as_of=ctx.day, request=request, nav_cents=ctx.nav,
+                          cash_cents=ctx.cash, observations=ctx.observations,
+                          vol_bps=volatilities(ctx),
+                          steps_left=budget.steps-s["steps"], tokens_left=budget.tokens-s["tokens"])
+    if len(view.model_dump_json().encode()) > budget.context_bytes:
+        raise _Stop("context_exhausted")
+    state["phase"] = "inference"
+    s["steps"] += 1
+    s["tokens_complete"] = False
+    store.save(state, "observation", view=view.model_dump(),
+               model_call_id=f"{s['mission_id']}-{s['steps']}")
+    check()
+    try:
+        reply = model.propose(view)
+        used = reply.get("tokens") if type(reply) is dict else getattr(reply, "tokens", None)
+        if type(used) is int and used >= 0:
+            s["tokens"] += used
+            s["tokens_complete"] = True
+        intent = Intent.model_validate(reply)
+        if not s["tokens_complete"] or intent.tokens != used:
+            raise _Stop("invalid_intent")
+    except ValidationError:
+        raise _Stop("invalid_intent") from None
+    except _Stop as exc:
+        if str(exc) in {"budget_exhausted", "invalid_intent"}:
+            raise
+        raise _Stop("model_error") from None
+    except Exception:
+        raise _Stop("model_error") from None
+    check()
+    if s["tokens"] > budget.tokens:
+        raise _Stop("budget_exhausted")
+    if intent.as_of != ctx.day or intent.request != request:
+        raise _Stop("stale_intent")
+    return intent
+
+
 def resume_portfolio(root, mid, model, *, simulation=False, max_steps=None):
     """Rebuild solely from committed proposals. Never reissue an uncertain model call."""
     _authorize(simulation)
@@ -165,41 +207,7 @@ def resume_portfolio(root, mid, model, *, simulation=False, max_steps=None):
                 return intent.rule
             if max_steps is not None and index-prior >= max_steps:
                 raise _Pause
-            if s["steps"] >= budget.steps or s["tokens"] >= budget.tokens:
-                raise _Stop("budget_exhausted")
-            view = AllocationView(as_of=ctx.day, request=request, nav_cents=ctx.nav,
-                                  cash_cents=ctx.cash, observations=ctx.observations,
-                                  vol_bps=volatilities(ctx),
-                                  steps_left=budget.steps-s["steps"], tokens_left=budget.tokens-s["tokens"])
-            if len(view.model_dump_json().encode()) > budget.context_bytes:
-                raise _Stop("context_exhausted")
-            state["phase"] = "inference"
-            s["steps"] += 1
-            s["tokens_complete"] = False
-            store.save(state, "observation", view=view.model_dump())
-            check()
-            try:
-                reply = model.propose(view)
-                used = reply.get("tokens") if type(reply) is dict else getattr(reply, "tokens", None)
-                if type(used) is int and used >= 0:
-                    s["tokens"] += used
-                    s["tokens_complete"] = True
-                intent = Intent.model_validate(reply)
-                if not s["tokens_complete"] or intent.tokens != used:
-                    raise _Stop("invalid_intent")
-            except ValidationError:
-                raise _Stop("invalid_intent") from None
-            except _Stop as exc:
-                if str(exc) in {"budget_exhausted", "invalid_intent"}:
-                    raise
-                raise _Stop("model_error") from None
-            except Exception:
-                raise _Stop("model_error") from None
-            check()
-            if s["tokens"] > budget.tokens:
-                raise _Stop("budget_exhausted")
-            if intent.as_of != ctx.day or intent.request != request:
-                raise _Stop("stale_intent")
+            intent = infer_allocation(model, ctx, request, budget, store, state, check)
             result = plan(ctx, intent.rule)
             entry = dict(intent=intent.model_dump(), plan_sha256=digest(asdict(result)),
                          rejection=result.rejection, weights=result.weights)

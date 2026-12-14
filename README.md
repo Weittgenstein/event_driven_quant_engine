@@ -23,7 +23,9 @@ checks a planner’s verdict against the archived validation evidence.
 [Independent review](docs/llm_agents.md#llm9) verifies research claims against the registry.
 In [portfolio simulations](docs/llm_agents.md#llm10) a model can propose an allocation rule.
 The Lab optimizes, checks risk and reconciles [three strategy books](docs/strategy_books.md).
-A [local paper account](docs/paper.md) can reconcile pending orders across a restart.
+A [local paper account](docs/paper.md) reconciles pending orders across a restart.
+A [separately authorized agent](docs/llm_agents.md#llm11) can propose allocations
+on that account. The host owns order submission and an independent stop control.
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 
 [Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
@@ -151,6 +153,7 @@ The forecast archive and reference accounts are under `references/`.
 | How fast is receive-ordered tick sequence validation? | `examples/tick_benchmark.py` | [Python and optional C++20](docs/ticks.md) |
 | How do books and order flow recover after a sequence gap? | `examples/book_replay.py` | [Trades and L1–L3 replay](docs/book_replay.md) |
 | What changes when traders react to liquidity? | `examples/interactive_markets.py` | [Interactive books and finite populations](docs/interactive.md) |
+| Will an autonomous worker repeat an order after reconnecting? | `examples/paper_missions.py --paper-account drill` with `.[tools,risk]` | [Paper mission comparison](docs/llm_agents.md#llm11) |
 | Can a worker recover after losing a broker reply? | `-m quant_engine.paper --help` with `.[tools,risk]` | [Local paper operations](docs/paper.md) |
 | Can a partial fill beat a cancellation? | `examples/venue.py` | [Exchange and trader clocks](docs/venue.md) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |

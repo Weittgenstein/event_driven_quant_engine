@@ -1,6 +1,6 @@
 # Phase 22 · 本地模拟交易与运行
 
-[输入流](paper_feed.md) · [经纪商](paper_broker.md) · [独立进程](paper_transport.md) · [策略账簿](strategy_books.md)
+[输入流](paper_feed.md) · [经纪商](paper_broker.md) · [独立进程](paper_transport.md) · [策略账簿](strategy_books.md) · [LLM11 单独授权](llm_agents.md#llm11)
 
 在 Linux 或 WSL 运行。安装 `.[tools,risk]`，使用本地历史快照另装 `.[research]`。
 CLI 启动固定的本机子进程。一个工作目录下每个任务单独开户，任务 ID 与授权账户名
@@ -53,7 +53,8 @@ paper_cli stop "$mid" --paper-account drill
 
 1. 客户端只在连续行情前缀上推进。收盘后用实际成交重建三个策略账簿，沿用 21D 的
    目标和风险上限。先卖后买，不预支卖款。开盘容量不足时只分配实成交股数及佣金，
-   剩余取消。规则、执行和对账均可脱离语言模型。
+   剩余取消。极端跳价可能让个别账簿失去收益率的分母，任务按 `portfolio_unavailable`
+   停止，保留已确认的现金和持仓。规则、执行和对账均可脱离语言模型。
 2. 每次外部写入前，客户端把唯一未决操作与参数写入 `mission.sqlite3`。
    订单键由任务、收盘序号和证券生成。经纪商在 `paper.sqlite3` 独立提交。
    支持查询的本地强一致账本是重试前提。未知时先核对完整快照、通知前缀和原订单。

@@ -146,6 +146,10 @@ def requests(mid, frame, proposal):
                        signed=o.quantity if o.direction == "BUY" else -o.quantity) for o in batch)
 
 
+def request_key(mid, frame, ctx):
+    return digest(["paper.v1", mid, frame.seq, frame.model_dump(mode="json"), asdict(ctx)])
+
+
 def portfolio(mid, snapshot, ledger, decisions):
     """Rebuild only from observed fills, including rejected and partial market orders."""
     sessions, history, expected, prior_plan = [], [], [], None
@@ -176,6 +180,10 @@ def portfolio(mid, snapshot, ledger, decisions):
             context = ctx
             break
         prior_plan = sleeves.plan(ctx, record["rule"])
+        if "intent" in record:
+            intent = record["intent"]
+            require(intent["rule"] == record["rule"] and intent["as_of"] == ctx.day
+                    and intent["request"] == request_key(mid, frame, ctx), "intent binding")
         require(record["frame_seq"] == frame.seq and digest(asdict(prior_plan)) == record["plan_sha256"]
                 and record["rejection"] == prior_plan.rejection, "frozen allocation")
         expected.extend(requests(mid, frame, prior_plan))

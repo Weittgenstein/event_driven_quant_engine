@@ -108,6 +108,8 @@ def test_stream_stale_gap_delayed_duplicate_and_invalid(tmp_path):
     assert run(tmp_path, mid, [FEED[0]])["stale"]
     with pytest.raises(ValueError):
         run(tmp_path, mid, as_of=FEED[0].received_at)
+    with pytest.raises(ValueError, match="backwards"):
+        op.status(tmp_path, mid, as_of=FEED[0].received_at)
     path = tmp_path/"broken.jsonl"
     path.write_text("{")
     assert run(tmp_path, mid, read_stream(path))["last_event"] == "malformed_stream"

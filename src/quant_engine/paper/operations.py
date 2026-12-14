@@ -83,10 +83,16 @@ def _report(store, state, now):
     ledger = audit(snap)
     s = state["summary"]
     latest = snap.frames[-1] if snap.frames else None
+    if state["watermark"] and now < datetime.fromisoformat(state["watermark"]):
+        if not store.cancelled():
+            raise ValueError("Clock moved backwards")
+        # A rollback must never prevent or obscure an emergency stop.
+        now = datetime.fromisoformat(state["watermark"])
     if latest and (now is None or now < latest.at) and not store.cancelled():
         raise ValueError("Clock predates the local ledger")
     pending = state["operation"]
     return dict(s, phase=state["phase"], stop_requested=store.cancelled(), stopped=snap.stopped,
+                choices=[r["rule"] for r in state["decisions"]],
                 last_at=latest.at.isoformat() if latest else None, frame_count=len(snap.frames),
                 age_seconds=(now-latest.at).total_seconds() if latest else None,
                 stale=not latest or not freshness(latest, as_of=now, max_age_seconds=s["grant"]["max_age_seconds"]),
@@ -231,22 +237,35 @@ class _Worker:
 
     def choose(self, ctx, frame):
         self.s["steps"] += 1
-        return self.s["strategy"]["rule"]
+        return self.s["strategy"]["rule"], {}
+
+    def validate(self):
+        require(self.s["steps"] == len(self.state["decisions"]), "decision count")
+        require(len(self.snap.orders) <= self.s["submissions"] <= self.grant.max_submissions
+                and len(self.snap.orders) <= self.grant.max_orders
+                and len(self.snap.frames) <= self.grant.max_frames, "paper limits")
 
     def settle_close(self):
         ledger = audit(self.snap)
         mid = self.s["mission_id"]
         choices = self.state["decisions"]
-        ctx, missing, _ = portfolio(mid, self.snap, ledger, choices)
+        try:
+            ctx, missing, _ = portfolio(mid, self.snap, ledger, choices)
+        except Conflict:
+            raise
+        except (ValueError, ArithmeticError):
+            # A legal opening fill can leave an individual strategy without
+            # capital. Keep the confirmed account and stop before estimating returns.
+            raise _Halt("portfolio_unavailable") from None
         if ctx is not None:
             frame = self.snap.frames[-1]
             self.check(frame)
-            choice = self.choose(ctx, frame)
+            choice, evidence = self.choose(ctx, frame)
             self.check(frame)
             plan = sleeves.plan(ctx, choice)
             missing = requests(mid, frame, plan)
             record = dict(frame_seq=frame.seq, rule=choice, rejection=plan.rejection,
-                          plan_sha256=digest(asdict(plan)))
+                          plan_sha256=digest(asdict(plan)), **evidence)
             choices.append(record)
             self.state["phase"] = "ready"
             self.save("allocation", decision=record, orders=[o.model_dump() for o in missing])
@@ -267,7 +286,11 @@ class _Worker:
 
     def ingest(self, delivery):
         self.check()
-        d = Delivery.model_validate(delivery)
+        try:
+            d = Delivery.model_validate(delivery)
+        except (ValueError, OverflowError):
+            self.alert("malformed_stream")
+            return False
         if d.received_at > utc_now():
             self.s["notifications"] += 1
             self.alert("future")
@@ -318,6 +341,7 @@ class _Worker:
             if pending == "inference":
                 raise _Halt("unknown_inference")
             self.check()
+            self.validate()
             self.reconcile()
             self.check()
             self.settle_close()

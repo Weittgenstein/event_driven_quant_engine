@@ -231,8 +231,12 @@ The [mission design](llm_agents.md) defines how to bound autonomous research,
 test interruptions and separate evidence from model memory. [LLM10](llm_agents.md#llm10) proposes one of four
 allocation rules in a synthetic mission. Each request is bound to its own
 account snapshot. Independent optimization, risk, order and ledger components
-control execution. Keep inference outside the per-tick matching loop. Phase 22
-and LLM11 end at paper accounts. Live deployment requires a separate decision.
+control execution. Keep inference outside the per-tick matching loop.
+[LLM11](llm_agents.md#llm11) reuses that proposal interface with a separate
+paper grant and an account-bound worker. An uncertain model call stops the
+mission because inference lacks an authoritative lookup. An uncertain order
+has a durable identity and can be queried at the [local broker](#local-paper-execution).
+The host can fence the account without the model. Live deployment requires a separate decision.
 
 ### Model responsibilities
 
@@ -554,6 +558,7 @@ callback for every tick on the native fast path. Rust is deferred.
 Keep PostgreSQL for structured state and provenance, and Parquet for research tables.
 Evaluate Arrow or memory-mapped replay formats against measured workloads. New commands
 should support unattended use, clear exit codes and machine-readable output.
+
 ### Local paper execution
 
 [Phase 22](paper.md) isolates the daily operator from a dedicated, simulated

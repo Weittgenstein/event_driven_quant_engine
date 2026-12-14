@@ -5,6 +5,7 @@
 已实现 [LLM1 的本地研究工具](#本地研究工具)。当前 Python API 和 CLI 继续独立运行。
 LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
 [LLM3](#llm3) 用自研 Quant Agent Harness（QAH）执行有界合成任务。[LLM9](#llm9)增加独立复核，[LLM10](#llm10)在合成账户中验证有界意图。
+[LLM11](#llm11)在专用本地模拟账户上演练单独授权、断线恢复与紧急停止。
 
 ## 本地研究工具
 
@@ -599,3 +600,80 @@ summary = resume_portfolio("outputs/allocation", mid, model, simulation=True)
 与单独运行的三份账本摘要逐一相同，四次研究复核均在时限内拒绝了错误结论。
 样本只验证协议和会计。模型常选低敞口，即使某些路径期末资产更高，
 也没有稳定遵循指令。明确定义的阈值规则应由确定性策略执行。
+
+<a id="llm11"></a>
+## LLM11 · 自主模拟交易
+
+以 [Phase 22 的本地经纪商和行情流](paper.md) 为执行环境。进程内和独立进程
+均可用。先安装 `.[tools,risk]`，使用本地 GGUF 另需 `.[qah,risk]`。
+以下演练使用隔离账户和合成数据。第二条命令使用已有的可信权重，脚本不下载模型。
+
+```bash
+.venv/bin/python examples/paper_missions.py --paper-account drill --seed 21401
+.venv/bin/python examples/paper_missions.py --paper-account drill --seed 21401 \
+    --model outputs/models/smol-09816acd.gguf
+```
+
+为每种策略分别运行连续组和故障组。故障组在第一单已提交、尚未回执时杀掉本地经纪商
+子进程。重新接入时，先查清未知订单，再从头投递 42 帧。前 22 帧是重复消息。
+第 21 天收盘后有意停在次日开盘前，撤销挂单。对两组分别验证经纪商快照、
+本地账本、订单唯一性和停止回执，用 21D 日频回放复核每次观测和最终账户。
+跨任务比较时按提交顺序统一订单 ID，逐笔核对订单内容与回报，再核对现金、持仓、
+费用、净值、选择和令牌数。详见新建目录下的 `comparison.json`，金额单位为美分。
+
+### 分步运行与停机
+
+```bash
+paper_cli() { .venv/bin/python -m quant_engine.paper --root outputs/paper "$@"; }
+auth=(--paper-account drill --agent-rule minimum --authorize-paper-agent)
+mid=$(paper_cli start "${auth[@]}" --clock replay |
+      .venv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["mission_id"])')
+paper_cli run "$mid" "${auth[@]}" --synthetic --lose-reply
+paper_cli status "$mid"
+paper_cli run "$mid" "${auth[@]}" --synthetic --limit 42
+paper_cli stop "$mid" --paper-account drill
+```
+
+首次 run 和随后的 status 预期返回 2，并报告 `unknown=submit`。
+第二次 run 用新进程恢复。把数组中的 `--agent-rule minimum` 换成
+`--model outputs/models/smol-09816acd.gguf` 可改用本地推理。
+stop 只需任务和授权账户，工作进程繁忙时也可发出。以 `stopped=true`
+且 `working=[]` 为确认条件。已成交持仓保留。若对账进入 `blocked`，
+本地视图保留上次确认的数据，即使经纪商已停机也需要人工核对。
+
+- Python API 为 `quant_engine.paper_mission.start_paper(root, model, grant=grant, paper_orders=True)`
+  和 `resume_paper(root, mid, model, deliveries, paper_account=grant.account, paper_orders=True)`。
+  `Grant`、`status` 和 `stop` 见 [Phase 22](paper.md)。研究、留出集和 LLM10 的
+  `simulation` 授权均不能下模拟订单。通用 QAH CLI 和研究 MCP 无权管理此类账户。
+- 每个合格收盘只可提出一次 [LLM10 的四选一意图](#llm10)。主机提供当时的资金、
+  波动率和剩余额度，绑定任务、帧、账户输入与适配器版本。模型不能选择账户、改限额
+  或发送裸订单。权重求解、风控、预留、成交和对账全部由确定性代码执行。
+  自定义 Python 适配器运行在主机内，必须可信。权限检查不能隔离任意 Python 代码。
+- 默认最多 13 步、4,096 个令牌、每次观测 768 字节，外部研究工具和试验额度均为零。
+  Python 默认推理任务预算 90 秒，另受账户实际寿命约束。CLI 用 `--seconds` 同时设置两者，
+  默认一小时。预算包含进程离线时间。重连不重置，模型返回后重新检查时限、行情年龄及停止信号。
+  回放逻辑时钟和任务预算分别计时。阻塞推理依赖宿主管理超时。
+- 推理前持久化唯一调用号和观测，意图与计划在下单前另行提交。已确认意图不会重新推理。
+  推理结果未知时保留 `tokens_complete=false`，按 `unknown_inference` 停机。
+  未知订单则必须先向经纪商按原键查单。即使重连再次失败也保留停机原因。
+
+### 对照结果与局限
+
+2026-12-15 复核 [CS329Z 的项目评估](https://cs329z.stanford.edu/project.html)和
+[Codex App Server 的会话与事件接口](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)。
+本地 QAH 自行记录可核验的业务回执与预算，不依赖外部对话会话。
+使用 Python 3.12.3、Pydantic 2.14.4、llama-cpp-python 0.3.38 与
+[LLM3](#llm3) 的 SmolLM2-135M-Instruct Q4_K_M。上下文 512，种子 42，
+解码和批处理各两个线程，单字母贪心解码。行情种子与模型种子分离。
+
+| 行情种子 | 最小方差对照净值（美元） | 模型净值（美元） | 模型成交 / 撤销 | 费用（美元） | 令牌 | 阈值一致 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 21401 | 98,932.11 | 99,405.19 | 4 / 3 | 8.34 | 557 | 1/3 |
+| 21402 | 101,154.76 | 100,641.47 | 5 / 3 | 12.53 | 559 | 0/3 |
+| 21403 | 99,585.30 | 99,768.78 | 6 / 3 | 12.75 | 558 | 0/3 |
+
+三组对照与三组模型任务全部匹配各自的连续运行，无重复下单。
+本轮模型任务连续组耗时 2.07–2.43 秒，恢复组 2.68–2.84 秒，模型 API 费用为零。
+令牌、成交、撤销和费用均按单次模型任务计。阈值按模型自己的观测评分，恢复副本不重复计样本。
+九次决策中八次减仓，只有一次符合指令。小样本支持验证恢复协议，无法证明模型的投资能力。
+未接入在线数据商、外部券商或实盘。
