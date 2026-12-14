@@ -5,7 +5,7 @@
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
 Phase 15, [Phase 16A](derivatives.md) and the LLM1 offline tools are complete. LLM2 adapters
-are implemented with [partial client coverage](llm_agents.md#外部客户端). CE1 is planned.
+are implemented with [partial client coverage](llm_agents.md#外部客户端). [CE1](economics.md#ce1) is complete.
 
 | Track | Owns |
 | --- | --- |
@@ -19,13 +19,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE1 — Python and Julia integration
+### LLM3 — Independent runtime
 
-Automate the [synthetic demand check](#computational-economics-with-julia)
-in a reproducible Julia environment. Validate the process boundary, including
-input keys, units, cutoffs and solver failures. Verify the IV slope by independent
-two-way demeaning to within `1e-10` absolute error. Keep Python-only commands
-operational without Julia.
+Complete the synthetic Lab mission with a scripted model and the project's own
+action loop. Bound tool calls, attempts, time and inference. Verify a separate
+local model run against the same evidence.
 
 ## Execution sequence
 
@@ -156,16 +154,14 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1 is next.** The numbers group related work.
+**CE1 implemented.** The numbers group related work.
 CE4 precedes CE3 in the default schedule because discrete-time DSGE work
 can proceed while Phase 17 develops its continuous-time methods.
 
-**CE1 · Julia integration.** Automate the [manual Phase 14E check](#validation) across the
+**CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
 [Python and Julia process boundary](architecture.md#python-and-julia-process-boundary).
-Rebuild the isolated environment and run the [synthetic demand panel](../tests/test_demand.py)
-offline. Check row keys, units and cutoff, then match the IV slope using
-independent two-way demeaning within `1e-10` absolute error. Test missing Julia,
-incompatible output and failed solves without affecting Python-only commands.
+A clean depot reproduced the synthetic IV slope within `6.27e-14` (limit `1e-10`).
+The bridge checks units, cutoff, keyed residuals and solver failures offline.
 
 | Step | Inputs | Deliverable and acceptance check |
 | --- | --- | --- |
@@ -417,9 +413,7 @@ Independent ledger reconstruction differed by at most USD `2.91e-11`.
 On 2026-12-13 a manual check at `6a43650` compared the Python 3.12.3 Phase 14E
 IV slope with a separate Julia 1.13.0 calculation using only its standard
 library. On the balanced synthetic panel (2,016 rows, seed 1415) the absolute
-difference was `6.31e-14`. This checked a point estimate only. Automated Julia
-integration, cross-language covariance checks, Julia package compatibility
-and performance measurements remain open.
+difference was `6.31e-14`. This checked a point estimate only. [CE1](economics.md#ce1) automated this estimate. Cross-language covariance checks remain open.
 
 On 2026-12-13 the Phase 14 suite passed **525 tests** with disposable PostgreSQL
 16. At `40fdc9f` the offline FRED study reproduced 264 paired forecasts across

@@ -59,9 +59,9 @@ For the synthetic pricing benchmark, install `.[pricing]` and run
 summary with separate sampling and discretization checks. The same folder
 contains the convergence tables.
 
-All current workflows run in Python. We have selected Julia for
+Python drives the Lab. An optional [Julia check](docs/economics.md#ce1) starts the
 [computational economics](docs/roadmap.md#computational-economics-with-julia)
-and plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
+track. We plan to use C++20 for [measured bottlenecks](docs/architecture.md#languages-and-dependencies).
 Neither is required for these examples.
 
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.

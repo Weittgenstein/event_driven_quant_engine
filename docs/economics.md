@@ -196,3 +196,27 @@ CE6 再明确可观测变量、测量方程和可识别参数，把校准值与�
 [CE7](roadmap.md#ce7-general-equilibrium-asset-pricing) 连接一般均衡资产定价和 Phase 12 的实证检验。
 CE8 研究平均场博弈，Phase 20–21 在交互式市场中研究有限数量的经济主体。
 这些 Agent 与组织研究、调用 Julia 求解器的 [LLM Agent](architecture.md#agents-and-llm-agents) 分属不同角色。
+
+<a id="ce1"></a>
+## CE1 · 跨语言核对需求弹性
+
+在仓库根目录安装 Python 的 `.[econometrics]` 依赖。首次联网用
+[Pkg](https://pkgdocs.julialang.org/v1/environments/) 按项目内的 Manifest 构建专用 depot。
+之后可离线执行第二条命令。
+
+```bash
+JULIA_DEPOT_PATH="$PWD/outputs/ce-depot:" julia --startup-file=no --project=src/quant_engine/economics/julia -e 'using Pkg; Pkg.instantiate()'
+OPENBLAS_NUM_THREADS=1 .venv/bin/python examples/julia_demand.py
+```
+
+Python 选择截至 2023-01-01 00:00 UTC 可见的版本，对 36 期、56 个资产与投资者组合
+做双向固定效应 IV。每批传一份 `ce.demand.v1` JSON，内含日期、组合字典、从 1 开始的
+整数键、可得时点（UTC 纳秒）和单位。Julia 用 [JSON.jl](https://github.com/JuliaIO/JSON.jl)
+读取，独立去均值。Python 按键核对三列变换、矩条件和弹性，拒绝缺行、重复、超时、
+求解失败和请求摘要不符。限平衡面板与单工具点估计，未核验聚类协方差。
+
+空 depot 重建后，Julia 1.13.0、JSON.jl 1.12.2 得到 −1.2581173913060284，
+与 linearmodels 7.1 相差 6.26e−14（容差 1e−10）。单次本地测量中，准备和验证分别
+约 7 和 8 ms，子进程 2.41 s（含启动、编译与传输），重复求解约 26 μs，分配 102176 字节。
+Julia 返回结果前的峰值 RSS 约 363 MiB。首轮内核计时不涵盖进程初始化和全部编译，
+这些数字仅用于评估边界开销。

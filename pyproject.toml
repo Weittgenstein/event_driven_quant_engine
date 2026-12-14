@@ -22,6 +22,7 @@ database = ["psycopg[binary]>=3.2,<4", "tzdata>=2024.1", "exchange-calendars>=4.
 
 [tool.setuptools.package-data]
 "quant_engine.lab" = ["skills/*/SKILL.md"]
+"quant_engine.economics" = ["julia/*.jl", "julia/*.toml"]
 "quant_engine.datasets" = ["migrations/*.sql"]
 
 [tool.setuptools.packages.find]

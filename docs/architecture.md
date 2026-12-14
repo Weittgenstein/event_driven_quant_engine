@@ -90,7 +90,7 @@ without interacting with account execution or a limit order book.
 
 Python remains the public entry point. **Julia is the selected language for
 computational economics.** The [Julia integration](roadmap.md#computational-economics-with-julia)
-and Phase 19 native modules are planned. Existing Python imports, CLI commands,
+now verifies Phase 14E offline. Phase 19 native modules remain planned. Core imports, CLI commands,
 research studies and daily replay must run without Julia or a native build.
 
 | Language | Responsibility | Reason for the boundary |
@@ -133,7 +133,7 @@ should affect only a command that requests it.
 1. **Python prepares a batch.** Use a versioned JSON manifest with a request ID
    and keyed tables. Declare the model, parameters and units, time step, grids,
    constraints, solver tolerances and seed when relevant. Include input hashes,
-   the cutoff and source vintages for observed data. Start with CSV for small
+   the cutoff and source vintages for observed data. CE1 embeds a small keyed table in JSON. Use CSV for other small
    fixtures and use Parquet for large tables.
 2. **Julia solves the model.** Return the request ID, solver status, residuals,
    iteration counts and labeled estimates, policies, distributions or scenarios
