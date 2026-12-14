@@ -5,7 +5,7 @@
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
-[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [Phase 23](account_integrity.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
+[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
 LLM1 and [LLM3–LLM12](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -21,11 +21,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 24 — Empirical asset pricing
+### CE9 — Corporate investment
 
-Reproduce a declared reference portfolio on a broader dated panel and compare
-out-of-sample pricing errors on common dates and held-out assets. Show the
-effects of publication lags and missing histories on coverage.
+Solve a finite-horizon investment problem with a financing limit. Check the
+unconstrained policy, shadow values, capital accumulation and cash flows
+against an independent reference.
 
 ## Execution sequence
 
@@ -156,7 +156,7 @@ account mechanics and Phase 22 owns paper brokerage.
 | 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | [Verified](#phase-21-research-sequence). Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
 | 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | [Verified locally](paper.md). Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
 | 23 · Historical data and account integrity | Precision, issuer events, durable accounts, historical membership and replay | [Verified locally](#phase-23-acceptance). Reconciled every date on the three-stock snapshot. |
-| 24 · Empirical asset pricing | Broader dated cross-sections, factor replication, out-of-sample risk prices | Reproduce a declared reference portfolio and test incremental pricing errors on matched dates after sample attrition. |
+| 24 · Empirical asset pricing | Broader dated cross-sections, factor replication, out-of-sample risk prices | [Verified](empirical_pricing.md). Replicated the annual reference and monthly SMB/HML. Compared risk prices on 605 common months and 49 held-out industries. |
 | 25 · Statistical reliability | Extend Phase 13 with probability of backtest overfitting and deflated Sharpe ratio diagnostics | Preregister search size, dependence assumptions and temporal splits. Measure false discoveries on null paths and keep a final evaluation sealed. |
 | 26 · Costs and capacity | Liquidity, impact, borrow availability and financing | Stress a frozen strategy at increasing sizes. Attribute shortfall and report missing borrow inputs and uncertainty in capacity. |
 | 27 · Multi-strategy operation | Dynamic allocation, risk budgets, stress and failure detection | Reconcile net and strategy P&L through common shocks and compare alarms with a fixed allocation. |
@@ -853,6 +853,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 22 [paper feeds](paper_feed.md), [local broker](paper_broker.md) and [process transport](paper_transport.md).
 - Phase 22 [operations](paper.md) with client recovery, independent account checks and a durable stop.
 - Phase 23 [historical account integrity](account_integrity.md), with exact settlement, persistent accounts, dated membership and three-way replay.
+- Phase 24 [portfolio replication and out-of-sample pricing](empirical_pricing.md) on a common monthly calendar.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.

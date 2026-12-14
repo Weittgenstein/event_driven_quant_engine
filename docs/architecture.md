@@ -46,6 +46,15 @@ means even on subsequent dates. Its Euler products require realized returns.
 This research path shares HAC and GMM estimators with econometrics and produces
 offline tables. It neither submits orders nor supplies a risk-neutral measure.
 
+The [monthly pricing study](empirical_pricing.md) reuses the two-pass
+estimator on a separate portfolio calendar. Reconstruct size and value from
+six legs and audit annual buy-and-hold returns before estimating risk prices
+on 25 size and value portfolios. Predict 49 industries out of sample, with
+the last input month separated from the target by a declared reporting gap.
+Retain missing months in estimation windows and block resampling. One archive
+vintage cannot establish the original monthly releases. Keep the diagnostic
+daily file separate from the monthly estimator and the daily account engine.
+
 The [experiment registry](experiments.md) persists a declared family before
 evaluating any candidate. It uses SQLite for local transactions and Parquet
 for the reusable input prefix and daily statistics. This lets an offline study

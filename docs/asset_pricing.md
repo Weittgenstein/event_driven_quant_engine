@@ -3,6 +3,9 @@
 接口位于 `quant_engine.asset_pricing`，复用 [Phase 11](econometrics.md) 的推断工具。
 在项目根目录执行 `.venv/bin/python -m pip install -e ".[econometrics]"`。
 
+[Phase 24](empirical_pricing.md) 将两步估计用于月度组合，核对年度参考与 SMB、HML，
+再在共同留出的行业和月份上比较定价误差。
+
 ## 运行离线研究
 
 ```bash
