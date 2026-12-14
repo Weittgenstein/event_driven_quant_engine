@@ -321,6 +321,27 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-14 at `3c9f6a6`, **1,058 tests passed** with no skips in 149.89 s,
+including 17 on an isolated disposable PostgreSQL 16.16 instance. This adds
+67 tests since `ed601cb`. An installed wheel outside the checkout ran the
+LLM6 rule policy, all five LLM7 development arms and reproduced all 11 files
+of the offline Phase 17 policy report byte for byte.
+
+- [LLM6](llm_agents.md#llm6) preserved both failed trials, reproduced all six
+  outcomes and kept the time holdout sealed. The registered five-session
+  reversal hypothesis was inconclusive after Holm correction.
+- [LLM7](llm_agents.md#llm7) ran two held-out synthetic tasks twice across eight
+  configurations. All 32 reproduced their trial families. The deterministic
+  control passed 4/4. All 28 local-model runs proposed unsupported conclusions.
+  The three MCP profiles used SDK sessions. Native client inference was not run.
+- [17E–17G](control.md#17e) recovered constant opportunities and checked a
+  two-period cost problem by enumeration. With costs and external cash flows
+  removed, a separate 40-case check (seed 1707) matched discrete Euler weights
+  within 1.2e−7 for both portfolio solvers.
+- [17H](control.md#17h) replayed a synthetic path and a 21-session archived
+  Tiingo AAPL snapshot. The latter included four fills and two corporate
+  actions. Maximum absolute NAV discrepancy was below USD 1.46e−11.
+
 On 2026-12-14 at `5422da2`, **991 tests passed** with no skips, including
 17 on a disposable PostgreSQL 16.16 instance. This adds 67 tests since
 `3501770`. Python 3.12.3, NumPy 2.5.3, SciPy 1.18.1, Julia 1.13.0 and
@@ -614,19 +635,19 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 16A [shared diffusions and European pricing](derivatives.md) with reproducible
   increments, P/Q checks and separate Monte Carlo and finite-difference convergence studies.
 - Phase 16B–16D [discount curves, strike holdout and European settlement](derivatives.md#curves-and-forwards).
-- CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - Phase 17A–17D [individual control](control.md) with recursive utility, Merton and implicit HJB policies.
 - Phase 17E–17H [predictors, costs, labor income and event-driven execution](control.md#17e).
-- CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
+- CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
+- CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
 - CE5 [life-cycle HANK](economics.md#ce5) with nonlinear path checks and channel attribution.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,
   one skill, restart and denial checks and separate filesystem controls.
 - LLM3 [bounded independent missions](llm_agents.md#llm3) with scripted and local model adapters.
-- LLM6 [autonomous research](llm_agents.md#llm6) and LLM7 [evaluation and ablations](llm_agents.md#llm7).
 - LLM4 [bounded evidence](llm_agents.md#llm4) and LLM5 [reconnectable missions](llm_agents.md#llm5).
+- LLM6 [autonomous research](llm_agents.md#llm6) and LLM7 [evaluation and ablations](llm_agents.md#llm7).
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
