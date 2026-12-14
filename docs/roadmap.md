@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 17G — Incomplete markets, labor income and liabilities
+### Phase 17H — Event-driven policy replay
 
-Vary labor income correlation, measure shortfalls and recover the benchmark without cash flows.
+Observe marked holdings at the close, execute at later opens and reconcile positions, withdrawals, financing, fees, cash and NAV. Attribute frequency, execution and cost gaps.
 
 ## Execution sequence
 
@@ -237,7 +237,7 @@ can use these benchmarks later.
 | 17D | Dynamic programming, HJB equations and finite differences | [Implemented](control.md#17d). Verified homogeneous boundaries, residuals, grid convergence to 17C and recursive/additive agreement. |
 | 17E | Stochastic investment opportunities and intertemporal hedging | [Implemented](control.md#17e). Solved the correlated predictor HJB and verified zero hedging and constant-opportunity limits. |
 | 17F | Trading costs, borrowing and portfolio constraints | [Implemented](control.md#17f). Verified no-trade bands, gross and credit limits, cash identities and the constrained zero-cost limit. |
-| 17G | Incomplete markets, labor income and liabilities | Vary income correlation with traded returns, measure shortfall risk and recover the benchmark without external cash flows. |
+| 17G | Incomplete markets, labor income and liabilities | [Implemented](control.md#17g). Varied joint shocks on a nonanticipating income tree, measured funding gaps and verified recovery of 17F without flows. |
 | 17H | Event-driven policy replay | Use actual marked holdings at the close and fill trades only at later opens. Reconcile positions, consumption, financing, fees, cash and NAV. Attribute gaps to rebalancing frequency, execution and costs. |
 
 ### CE7 general equilibrium asset pricing
