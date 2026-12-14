@@ -14,6 +14,7 @@ from .lab.contract import Attempt, Positive, Result, Strict
 from .mission_store import MissionStore
 from .research_memory import CUTOFF, ContextLimit, Mode, ResearchMemory, remember_attempts
 from .research_mission import FACTORS, VERDICTS, ResearchTask, audit
+from .wake import Subscription, stop_reason
 
 REASON = "Insufficient train Rank IC dates: 0 < 5"
 PLAN = ("declare", "batch", "show", "remaining", "replay", "show", "finish")
@@ -50,6 +51,15 @@ class ResearchView(Observation):
     primary: str | None = None
     effect: float | None = None
     adjusted: float | None = None
+
+
+class WakeView(Observation):
+    trigger: str
+    revision: int
+
+
+class ResearchWakeView(ResearchView, WakeView):
+    pass
 
 
 class Decision(Strict):
@@ -209,12 +219,15 @@ def _identity(model):
     return identity
 
 
-def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=None, research: ResearchTask | None = None):
+def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=None,
+                   research: ResearchTask | None = None, subscription: Subscription | None = None):
     """Bind the adapter, host grants, expiry and budgets before the first decision."""
     if expires_at is not None and (not isinstance(expires_at, datetime) or expires_at.utcoffset() is None):
         raise ValueError("Expected aware mission expiry")
     if research is not None:
         research = ResearchTask.model_validate(research)
+    if subscription is not None:
+        subscription = Subscription.model_validate(subscription)
     run_id = uuid4().hex
     mission_id = "m_" + run_id
     store = MissionStore(root, mission_id, create=True)
@@ -228,6 +241,9 @@ def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=
     if research is not None:
         summary["task"] = research.model_dump()
         state["actions"] = research.choices()
+    if subscription is not None:
+        summary.update(subscription=subscription.model_dump(), wakes=0)
+        state.update(phase="waiting", accepted=[], watermark=CUTOFF.timestamp())
     store.save(state, "created", mission_id=mission_id)
     return mission_id
 
@@ -257,16 +273,11 @@ class _Worker:
         self.memory = ResearchMemory(store.path / "memory.sqlite3")
 
     def check(self):
-        if self.store.cancelled():
-            raise _Stop("cancelled")
         now = time()
-        expiry = self.summary["expires_at"]
-        if expiry is not None and now >= expiry:
-            raise _Stop("expired")
-        elapsed = now-self.state["start"]
-        if elapsed < 0 or elapsed >= self.budget.seconds:
-            raise _Stop("budget_exhausted")
-        return self.budget.seconds-elapsed
+        reason = stop_reason(self.state, self.store.cancelled(), now)
+        if reason:
+            raise _Stop(reason)
+        return self.budget.seconds-(now-self.state["start"])
 
     def decide(self):
         s, b, state = self.summary, self.budget, self.state
@@ -281,6 +292,10 @@ class _Worker:
             base = ResearchView(**base.model_dump(), direction=s["task"]["direction"],
                                 primary=s.get("preregistration", {}).get("primary"),
                                 effect=primary.get("mean"), adjusted=primary.get("p_holm"))
+        if "subscription" in s:
+            view_type = ResearchWakeView if "task" in s else WakeView
+            base = view_type(**base.model_dump(), trigger=state["trigger"],
+                             revision=state["accepted"][-1]["revision"])
         try:
             view = self.memory.assemble(s["run_id"], cutoff=CUTOFF, as_of=datetime.now(timezone.utc),
                                         topic="MOM_252_21", mode=b.memory_mode, byte_limit=b.context_bytes, base=base)
@@ -402,8 +417,17 @@ class _Worker:
             _require(digest(prior[:s["calls"]]) == state["journal_hash"]
                      and (state["phase"] == "intent" or len(prior) == s["calls"]))
             while True:
-                if state["phase"] == "ready":
+                if state["phase"] in ("ready", "waiting"):
                     self.check()
+                    if "subscription" in s and s["steps"] >= state.get("wake_through", 0):
+                        if s["steps"] >= self.budget.steps:
+                            raise _Stop("budget_exhausted")
+                        if s["wakes"] >= s["subscription"]["max_wakes"]:
+                            raise _Stop("wake_limit")
+                        if state["phase"] != "waiting":
+                            state["phase"] = "waiting"
+                            self.store.save(state, "waiting")
+                        return mission_status(self.store.path.parent, s["mission_id"])
                     if max_steps is not None and s["steps"]-initial >= max_steps:
                         return mission_status(self.store.path.parent, s["mission_id"])
                     self.decide()

@@ -106,6 +106,7 @@ The forecast archive and reference accounts are under `references/`.
 | Can I reproduce every factor trial, including failures? | `-m quant_engine.experiments --help` | [Experiment registry](docs/experiments.md) |
 | Can a tool resume the same six trials and deny holdout access? | `examples/lab_tools.py` with `.[tools]` | [Offline benchmark](docs/llm_agents.md#首个验收任务) |
 | Can the Lab run a mission independently? | `examples/agent_mission.py` with `.[tools]` | [Script and model verification](docs/llm_agents.md#llm3) |
+| Can a release wake a mission exactly once after reconnect? | `examples/event_missions.py` with `.[tools]` | [Event replay](docs/llm_agents.md#llm8) |
 | Do the three client configurations match the CLI? | `python -m examples.lab_clients` with `.[mcp]` | [Adapter and client checks](docs/llm_agents.md#外部客户端) |
 | Does a bounded search improve on a fixed factor? | `examples/discover_factors.py` | [Rolling selection and frozen holdout](docs/experiments.md#phase-13g--冻结留出与账本核对) |
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
