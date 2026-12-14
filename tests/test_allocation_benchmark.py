@@ -1,0 +1,92 @@
+import json
+
+import pytest
+
+from quant_engine import allocation_benchmark as ab
+from quant_engine.experiments.archive import digest
+from quant_engine.portfolio_mission import Constant, Intent
+
+
+def test_pinned_tasks_and_balanced_boundary_cases(monkeypatch):
+    tasks = ab.protocol()
+    assert digest(tasks) == "00e8fadb5ac4af11e80410a7d08b5af6571b1c8c660de0589a0dc5b276f5fb79"
+    assert tasks["budget"]["calls"] == tasks["budget"]["attempts"] == 0
+    probes = [ab._probe(v) for v in tasks["probes"]]
+    monkeypatch.setattr(ab, "threshold", lambda vol: "reduce")
+    rows = [ab._minimal(ab._Rule(), probe=p)["decisions"][0] for p in probes]
+    assert [d["matched"] for d in rows] == [False]*3+[True]*3
+    assert len({r["prompt_sha256"] for r in rows}) == 6
+    assert all(not p.permissions for p in probes)
+
+
+def test_freeze_before_calls_pair_and_reconcile(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "SEEDS", (21401,))
+    propose = ab._Rule.propose
+
+    def checked(self, view):
+        manifest, = tmp_path.glob("*/manifest.json")
+        assert json.loads(manifest.read_text())["protocol_sha256"] == digest(ab.protocol())
+        return propose(self, view)
+
+    monkeypatch.setattr(ab._Rule, "propose", checked)
+    path = ab.benchmark(tmp_path, paper_account="exercise", paper_orders=True, models=[tmp_path/"missing"])
+    result = json.loads(path.read_text())
+    assert result["manifest_sha256"] == digest(json.loads((path.parent/"manifest.json").read_text()))
+    assert result["unavailable"] == [dict(model="unavailable-0", reason="missing")]
+    rule = result["cases"]["rule"]
+    assert rule["matched_pairs"] == rule["pairs"] == 2
+    assert rule["summary"]["probes"]["matches"] == 6
+    for name, count in (("LLM10", 13), ("LLM11", 3)):
+        pair = rule["summary"][name]
+        assert pair["minimal"]["matches"] == pair["qah"]["matches"] == count
+        assert pair["minimal"]["recovery_attempts"] == 0
+        assert pair["qah"]["recoveries"] == pair["qah"]["successes"] == 1
+    paper = rule["trials"][-1]
+    assert paper["duplicates"] == 22 and paper["orders"] > paper["cancelled"] > 0
+
+
+def test_rejected_plans_cannot_earn_fault_recovery(tmp_path):
+    r = ab._qah(tmp_path, Constant("expand"), 21401, "LLM11", ab.Grant(account="p", clock="replay"))
+    assert r["status"] == "completed" and r["recovery"] is None
+    assert r["orders"] == 0 and not ab._finish(r, 3)["success"]
+    assert [d["rejection"] for d in r["decisions"]] == ["gross_limit"]*3
+
+
+@pytest.mark.parametrize("alter,reason,known", [
+    (dict(tokens=4097), "budget_exhausted", True), (dict(tokens=True), "invalid_intent", False),
+    (dict(as_of="tomorrow"), "stale_intent", True), (dict(rule="transfer"), "invalid_intent", True)])
+def test_same_contract_in_both_loops(tmp_path, alter, reason, known):
+    class Bad:
+        configuration_sha256 = digest(alter)
+
+        def propose(self, view):
+            data = Intent(request=view.request, as_of=view.as_of, tokens=2, rule="reduce").model_dump()
+            return dict(data, **alter)
+
+    for row in (ab._minimal(Bad(), 21401, 72), ab._qah(tmp_path, Bad(), 21401, "LLM10", None)):
+        assert row["status"] == reason and row["tokens_complete"] is known
+        assert not row["decisions"] and not ab._finish(row, 13)["success"]
+        summary = ab._summary([dict(row, seed=21401)], 13)
+        assert summary["scheduled"] == 13 and summary["decisions"] == 0
+        assert summary["tokens_per_success"] is summary["api_usd_per_success"] is None
+
+
+def test_aggregate_repeats_per_task_without_ignoring_failure_cost():
+    base = dict(status="completed", decisions=[], matches=0, rejected=0, elapsed_seconds=1,
+                tokens=8, tokens_complete=True)
+    rows = [dict(base, seed=seed, success=success) for seed, success in
+            [(1, True), (1, False), (2, True), (2, True)]]
+    result = ab._summary(rows, 3)
+    assert result["pass_at_k"] == 1 and result["pass_all_k"] == .5
+    assert result["tokens_per_success"] == 32/3
+    assert result["seconds_per_success"] == 4/3
+
+
+def test_explicit_permission_and_distinct_models(tmp_path):
+    with pytest.raises(PermissionError):
+        ab.benchmark(tmp_path, paper_account="exercise")
+    with pytest.raises(ValueError, match="positive"):
+        ab.benchmark(tmp_path, paper_orders=True, paper_account="exercise", repeats=True)
+    with pytest.raises(ValueError, match="Duplicate"):
+        ab.benchmark(tmp_path, paper_orders=True, paper_account="exercise", models=[__file__]*2)
+    assert not list(tmp_path.iterdir())

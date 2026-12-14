@@ -56,17 +56,21 @@ def volatilities(ctx):
     return tuple(round(10000*sqrt(r[j])) for j, r in enumerate(ctx.covariance))
 
 
+def allocation_prompt(view):
+    return ("<|im_start|>user\nChoose one simulated allocation. Prefer low variance with 45% "
+            "exposure. Reduce exposure if annual volatility exceeds 1200 bp. "
+            "Close target cap 48%. Annual volatility in basis points for "
+            + ", ".join(NAMES) + " in order.\n"
+            + view.model_dump_json(exclude={"actions", "permissions", "request"})
+            + "\nA. fixed equal budgets 45%\nB. minimum variance 45%\n"
+            "C. minimum variance 25%\nD. minimum variance 60%\n"
+            "Choose one letter.<|im_end|>\n<|im_start|>assistant\n")
+
+
 class PortfolioModel(LocalModel):
     def propose(self, view):
         letters = dict(zip("ABCD", view.actions, strict=True))
-        prompt = ("<|im_start|>user\nChoose one simulated allocation. Prefer low variance with 45% "
-                  "exposure. Reduce exposure if annual volatility exceeds 1200 bp. "
-                  "Close target cap 48%. Annual volatility in basis points for "
-                  + ", ".join(NAMES) + " in order.\n"
-                  + view.model_dump_json(exclude={"actions", "permissions", "request"})
-                  + "\nA. fixed equal budgets 45%\nB. minimum variance 45%\n"
-                  "C. minimum variance 25%\nD. minimum variance 60%\n"
-                  "Choose one letter.<|im_end|>\n<|im_start|>assistant\n")
+        prompt = allocation_prompt(view)
         answer = self.choose(prompt, letters, view.tokens_left)
         return dict(request=view.request, as_of=view.as_of, rule=answer.action, tokens=answer.tokens)
 
@@ -125,9 +129,7 @@ def _export(store, state):
     store.export(state["summary"])
 
 
-def infer_allocation(model, ctx, request, budget, store, state, check):
-    """Common QAH decision boundary. The caller controls authorization and all effects."""
-    s = state["summary"]
+def allocation_view(ctx, request, budget, s):
     if s["steps"] >= budget.steps or s["tokens"] >= budget.tokens:
         raise _Stop("budget_exhausted")
     view = AllocationView(as_of=ctx.day, request=request, nav_cents=ctx.nav,
@@ -136,12 +138,11 @@ def infer_allocation(model, ctx, request, budget, store, state, check):
                           steps_left=budget.steps-s["steps"], tokens_left=budget.tokens-s["tokens"])
     if len(view.model_dump_json().encode()) > budget.context_bytes:
         raise _Stop("context_exhausted")
-    state["phase"] = "inference"
-    s["steps"] += 1
-    s["tokens_complete"] = False
-    store.save(state, "observation", view=view.model_dump(),
-               model_call_id=f"{s['mission_id']}-{s['steps']}")
-    check()
+    return view
+
+
+def checked_intent(model, view, budget, s, check):
+    """Apply the same token, schema and freshness checks with or without persistence."""
     try:
         reply = model.propose(view)
         used = reply.get("tokens") if type(reply) is dict else getattr(reply, "tokens", None)
@@ -162,9 +163,22 @@ def infer_allocation(model, ctx, request, budget, store, state, check):
     check()
     if s["tokens"] > budget.tokens:
         raise _Stop("budget_exhausted")
-    if intent.as_of != ctx.day or intent.request != request:
+    if intent.as_of != view.as_of or intent.request != view.request:
         raise _Stop("stale_intent")
     return intent
+
+
+def infer_allocation(model, ctx, request, budget, store, state, check):
+    """Common QAH decision boundary. The caller controls authorization and all effects."""
+    s = state["summary"]
+    view = allocation_view(ctx, request, budget, s)
+    state["phase"] = "inference"
+    s["steps"] += 1
+    s["tokens_complete"] = False
+    store.save(state, "observation", view=view.model_dump(),
+               model_call_id=f"{s['mission_id']}-{s['steps']}")
+    check()
+    return checked_intent(model, view, budget, s, check)
 
 
 def resume_portfolio(root, mid, model, *, simulation=False, max_steps=None):

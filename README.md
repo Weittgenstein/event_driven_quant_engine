@@ -165,6 +165,7 @@ The forecast archive and reference accounts are under `references/`.
 | Can I compare historical balances across all three engines? | `examples/account_integrity.py --help` with `.[research,tools]` | [Three-way replay](docs/account_integrity.md) |
 | How do I replace a task without closing its account? | `-m quant_engine.paper.manage --help` | [Persistent accounts](docs/paper_accounts.md) |
 | Will an autonomous worker repeat an order after reconnecting? | `examples/paper_missions.py --paper-account drill` with `.[tools,risk]` | [Paper mission comparison](docs/llm_agents.md#llm11) |
+| Does a local model follow the allocation rule before and after recovery? | `examples/allocation_benchmark.py --paper-account drill` with `.[tools,risk]` | [Matched model and harness tests](docs/llm_agents.md#llm12) |
 | Can a worker recover after losing a broker reply? | `-m quant_engine.paper --help` with `.[tools,risk]` | [Local paper operations](docs/paper.md) |
 | Can a partial fill beat a cancellation? | `examples/venue.py` | [Exchange and trader clocks](docs/venue.md) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |

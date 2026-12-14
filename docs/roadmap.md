@@ -6,7 +6,7 @@ The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
 [Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [Phase 23](account_integrity.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
-LLM1 and [LLM3–LLM11](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
+LLM1 and [LLM3–LLM12](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
@@ -21,12 +21,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM12 — Model and harness benchmark
+### Phase 24 — Empirical asset pricing
 
-Freeze a scored task set and common budgets. Reproduce the LLM10 and LLM11
-compliance failures with a deterministic baseline, a minimal model loop and
-QAH before comparing a second model. Record actual LLM2 client coverage
-separately when Claude Code or Antigravity is available.
+Reproduce a declared reference portfolio on a broader dated panel and compare
+out-of-sample pricing errors on common dates and held-out assets. Show the
+effects of publication lags and missing histories on coverage.
 
 ## Execution sequence
 
@@ -218,7 +217,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM11 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM12 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -237,7 +236,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM9 · Multi-LLM-agent coordination | LLM7–8 | [Verified](llm_agents.md#llm9). Compare isolated research and review roles with one LLM agent at equal budget. Audit handoffs, conflicting evidence and reviewer independence. |
 | LLM10 · Portfolio management | LLM7–8, 21D | [Verified](llm_agents.md#llm10). Submit bounded portfolio intents in simulation. Verify independent optimization, risk rejection, cost attribution and ledger parity against fixed rules. |
 | LLM11 · Autonomous paper operations | LLM10, 22 | [Verified locally](llm_agents.md#llm11). Run an authorized paper mission through a disconnect, unknown order outcome, restart and stop. Reconcile broker and local records without duplicate orders. Exclude live routing. |
-| LLM12 · Model and harness benchmark | LLM7, LLM11 | Compare deterministic, minimal and QAH runs on fixed tasks. Report native LLM2 results separately from SDK and unavailable clients. |
+| LLM12 · Model and harness benchmark | LLM7, LLM11 | [Verified locally](llm_agents.md#llm12). Matched 18 direct and QAH pairs. Neither local model completed a whole path in compliance. Native LLM2 coverage remains partial. |
 | LLM13 · Long-term memory | LLM4, 25 | Retrieve dated source evidence across missions. Measure citation fidelity, contradictory evidence and leakage. |
 | LLM14 · Literature and hypotheses | LLM13 | Trace a paper to a falsifiable preregistration with competing explanations and a fixed sample. |
 | LLM15 · Isolated code execution | LLM14 | Run and repair generated research code under bounded data access, compute, network and output permissions. Test denial and cleanup. |
@@ -872,6 +871,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - LLM9 [independent review](llm_agents.md#llm9) with a common budget and verified handoff.
 - LLM10 [simulated portfolio intents](llm_agents.md#llm10) with independent checks and full account replay.
 - LLM11 [authorized paper missions](llm_agents.md#llm11) with lost replies, restart, replay and stop.
+- LLM12 [model and harness benchmark](llm_agents.md#llm12) with fixed probes, two local GGUFs and independent settlement checks.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

@@ -276,6 +276,14 @@ mission because inference lacks an authoritative lookup. An uncertain order
 has a durable identity and can be queried at the [local broker](#local-paper-execution).
 The host can fence the account without the model. Live deployment requires a separate decision.
 
+[LLM12](llm_agents.md#llm12) holds the prompt, budgets, input tapes and
+proposal checks fixed across a direct daily loop and QAH. Score each choice
+against the volatility visible to its author. Earlier choices affect later
+account states, so use separate fixed observations when comparing models.
+Reconcile the paper worker against the direct ledger and score recovery only
+when the designated interruption actually occurred. An over-limit proposal
+can demonstrate a working risk control while failing the model task.
+
 ### Model responsibilities
 
 | Area | Question | Outputs and checks |
