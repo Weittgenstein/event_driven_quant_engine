@@ -5,7 +5,7 @@
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
-[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
+[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md), [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md), [CE10](asset_demand.md),
 LLM1 and [LLM3–LLM12](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -21,11 +21,12 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE10 — Asset demand
+### Phase 25 — Statistical reliability
 
-Estimate fund demand elasticities with declared supply shifters. Compare weak
-and invalid instruments, then clear the market after a funding shock and check
-each investor's budget.
+Extend the Phase 13 declaration with the candidate count, dependence assumptions
+and temporal splits before evaluating any candidate. Verify that the final
+holdout stays sealed while calibrating probability of backtest overfitting and
+deflated Sharpe diagnostics on null paths.
 
 ## Execution sequence
 
@@ -183,7 +184,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1–CE9 implemented.** The numbers group related work.
+**CE1–CE10 implemented.** The numbers group related work.
 CE4 preceded CE3 because its discrete-time DSGE methods did not depend on 17D.
 
 **CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
@@ -201,7 +202,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE7 · General equilibrium asset pricing | 12, 17B, CE2, CE6 for estimated scenarios | [Implemented](equilibrium.md). See the [pricing benchmarks](#ce7-general-equilibrium-asset-pricing). Check optimality, clearing and pricing errors separately from investor welfare. |
 | CE8 · Mean field games | CE1, 17D | [Implemented](crowding.md). Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
 | CE9 · Corporate investment | CE2, 24 | [Verified](investment.md). Checked capital, owner cash flows, the unconstrained policy and shadow values across 12 synthetic firm designs. |
-| CE10 · Asset demand | 14E, CE7–9 | Estimate demand elasticities with explicit identifying variation. Clear markets after a flow shock and compare weak-instrument cases. |
+| CE10 · Asset demand | 14E, CE7–9 | [Verified](asset_demand.md). Recovered two CES elasticities, blocked weak and invalid designs and reconciled eleven synthetic market scenarios. |
 | CE11 · Information and liquidity | 14, 20, CE10 | Recover a no-asymmetry benchmark. Decompose spreads and losses to informed flow. |
 | CE12 · Macro-finance | CE5–7, CE10 | Reconcile heterogeneous household exposures and policy transmission against matched aggregate shocks. |
 | CE13 · Structural inference | CE6, CE9–12 | Extend estimation to indirect inference, simulated moments and Bayesian estimation. Test parameter recovery, weak identification and interval coverage. |
@@ -862,6 +863,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - CE7 [equilibrium pricing](equilibrium.md) with recursive consumption claims, constrained households and held-out Euler errors.
 - CE8 [trade crowding](crowding.md) with population consistency, unilateral deviation costs and a continuous limit.
 - CE9 [firm investment and financing](investment.md) with a dynamic policy, independent constrained solve and shadow-value checks.
+- CE10 [asset demand](asset_demand.md) with IV diagnostics, flow shocks, outside cash and fixed-supply clearing.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

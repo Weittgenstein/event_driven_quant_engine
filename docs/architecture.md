@@ -504,6 +504,15 @@ and checks marginal values by perturbing individual constraints. Owner value
 includes distributions net of injections and a single terminal liquidation.
 The monthly portfolio archive does not identify these firm-level parameters.
 
+[CE10](asset_demand.md) takes CE9 claim values as anchors in a synthetic
+two-fund demand system. Point-in-time holdings go through Phase 14E. A known
+exclusion violation vetoes a strong first stage. Weak identification can leave
+the elasticity confidence set unbounded. Admit only identified substitute
+preferences to the flow scenarios. Julia clears fixed supplies with cash as
+an outside good. Python checks each investor's budget, funding, prices and
+local derivatives independently. A change in the firm anchor holds supplies
+fixed and does not feed prices back into the firm's investment decision.
+
 ### Economic research priorities
 
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,

@@ -135,7 +135,7 @@ relaxed = reference(productivity=.8, capital=.5, limit=None).iloc[0].value
 ```
 
 这个 Python 接口无需 Julia，支持生产率 .6 至 1、初始资本大于 0 且不超过 4、
-非负年度融资额度或 `None`。[CE10](roadmap.md#computational-economics-with-julia)
-可使用 .6、.8、1 三个生产率的价值与融资放松对照作为合成需求实验的基本面输入。
+非负年度融资额度或 `None`。[CE10](asset_demand.md)
+使用 .6、.8、1 三个生产率的价值与融资放松对照作为合成需求实验的基本面输入。
 [Phase 24](empirical_pricing.md) 的月度组合收益不能直接识别单个企业
 的资本、现金流或股权融资上限。本实验未将这些收益拟合为企业参数，也未估计真实证券回报。

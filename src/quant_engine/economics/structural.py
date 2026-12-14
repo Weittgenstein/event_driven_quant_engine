@@ -25,7 +25,7 @@ def array(values, shape):
 
 def benchmark(name, units, parameters, verify, *, depot=DEPOT, julia="julia", timeout=90):
     require(name in ("households", "dsge", "continuous", "hank", "measurement", "equilibrium",
-                     "exchange", "crowding", "investment"), "Unknown structural model")
+                     "exchange", "crowding", "investment", "asset_demand"), "Unknown structural model")
     schema = f"ce.{name}.v1"
     script = name + ".jl"
     request = dict(schema=schema, units=units, parameters=parameters)
@@ -52,6 +52,9 @@ def benchmark(name, units, parameters, verify, *, depot=DEPOT, julia="julia", ti
         raise ValueError("Malformed structural result") from exc
     sources = [PROJECT / f for f in ("batch.jl", script, "Project.toml", "Manifest.toml")]
     sources.extend([Path(__file__), PROJECT.parent / "julia_bridge.py", PROJECT.parent / (name+".py")])
+    if name == "asset_demand":
+        sources.extend(PROJECT.parent / f for f in ("investment.py", "_asset_iv.py", "demand.py"))
+        sources.append(PROJECT.parent.parent / "econometrics" / "causal.py")
     data.update(parameters=parameters, snapshot_sha256=fingerprint, python=platform.python_version(),
                 numpy=np.__version__, source_sha256={p.name: sha256(p.read_bytes()).hexdigest() for p in sources},
                 preparation_seconds=prepared-start, subprocess_seconds=returned-prepared,
