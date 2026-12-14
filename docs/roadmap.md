@@ -21,10 +21,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 23D — Historical constituents and identity
+### Phase 23E — Independent full-history replay
 
-Verify dated membership against source evidence and known-on revisions.
-Report gaps, unknown states and the limits of the selected survivor sample.
+Compare exact research and paper ledgers against the daily backtest.
+Check 753 sessions and every company action across a restart on both the
+fixed sample and its dated membership subset.
 
 ## Execution sequence
 
@@ -172,7 +173,7 @@ claims need separately sourced histories, including exits and their coverage.
 | 23A · Quote and monetary precision | [Verified](paper_market.md). All 4,518 historical quotes round-tripped, including 228 with sub-cent precision. Commission units and overflow checks preserve the Phase 22 interface. |
 | 23B · Corporate actions and exits | [Verified](paper_settlement.md). Settle prior-share dividends, exact splits, partial fills, suspension and terminal proceeds. Unknown recovery keeps the claim unpriced until confirmation. |
 | 23C · Persistent paper accounts | [Verified](paper_accounts.md). Keep positions across short tasks. Confirmed independent expiry, replay, concurrent stops, rollback detection with an anchor and price-gap controls. |
-| 23D · Historical universes | Join dated constituents and stable IDs, test late revisions and exits, and publish evidence of membership changes and gaps on a named historical sample. |
+| 23D · Historical universes | [Verified](historical_universe.md). Mapped 2,259 historical quotes by ID and checked 1,721 member-days. [Paper delivery](paper_securities.md) uses the same dated facts. The three survivors cover only part of the index. |
 | 23E · Three-way replay | Reconcile daily cash, shares, fees and NAV from a research reference, the daily backtest and local paper execution over 753 sessions, 2,259 rows and 25 actions. Verify restart and record data and code identity. |
 
 The [language decisions](architecture.md#languages-and-dependencies) keep Python

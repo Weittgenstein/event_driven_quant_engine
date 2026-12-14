@@ -29,7 +29,9 @@ ledger_cli verify
 
 第二次 advance 重投 22 帧并接受两帧。提交数量是带符号的整股变动。也可以
 `advance --input deliveries.jsonl` 逐条送入 [Tick](paper_market.md)，用 status
-读取最近确认的检查点。只有授权命令返回任务标识 key，示例密钥只用于匹配本机任务。
+读取最近确认的检查点。对未绑定的输入可在 advance 添加 `--history facts.json`
+或 `--djia-sample`，按[时点映射](paper_securities.md)写入稳定 ID。
+同一账户应始终使用相同的身份约定。只有授权命令返回任务标识 key，仅用于匹配本机任务。
 `--expected-checksum` 放在子命令之前，核对外部留存的上次确认摘要。
 成功返回 0 和 JSON。操作或访问失败返回 1，参数错误返回 2。
 批次失败时已提交的前缀仍保留，检查状态后从源头重投。

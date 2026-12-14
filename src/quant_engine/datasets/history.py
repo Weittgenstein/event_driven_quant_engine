@@ -39,9 +39,9 @@ class Fact:
         elif self.field == "industry":
             if v is not None and (not isinstance(v, str) or not v.strip()):
                 raise ValueError("Invalid industry")
-        elif self.field == "member":
+        elif self.field in ("member", "suspended"):
             if type(v) is not bool:
-                raise ValueError("Expected membership boolean")
+                raise ValueError(f"Expected {self.field} boolean")
         elif self.field in ("shares", "delisting"):
             if v is not None and (type(v) not in (int, float) or not isfinite(v)
                                   or v < 0 or (self.field == "shares" and not v)):
@@ -56,7 +56,14 @@ class Fact:
 
 
 class SecurityHistory:
-    def __init__(self, facts):
+    def __init__(self, facts, *, coverage=None):
+        """Optional inclusive date bounds limit the use of a historical sample."""
+        if coverage is not None:
+            start, end = map(session_date, coverage)
+            if start > end:
+                raise ValueError("Inverted history coverage")
+            coverage = (start, end)
+        self.coverage = coverage
         self.facts = tuple(sorted(facts, key=lambda x: (
             x.first, x.security, x.field, x.effective, x.published_at)))
         seen, exits = set(), {}
@@ -69,9 +76,10 @@ class SecurityHistory:
                 raise ValueError("Multiple terminal dates")
 
     @classmethod
-    def read(cls, path):
+    def read(cls, path, *, coverage=None):
         rows = json.loads(Path(path).read_text())
-        return cls(Fact(**dict(r, effective=date.fromisoformat(r["effective"]))) for r in rows)
+        facts = (Fact(**dict(r, effective=date.fromisoformat(r["effective"]))) for r in rows)
+        return cls(facts, coverage=coverage)
 
     def _states(self, days):
         stream = iter(self.facts)
@@ -86,18 +94,29 @@ class SecurityHistory:
                 event = next(stream, None)
             yield current
 
+    def versions(self, days):
+        """Yield independent, dated views of the winning facts, including their provenance."""
+        sessions = [session_label(day) for day in days]
+        if any(d1 >= d2 for d1, d2 in zip(sessions, sessions[1:])):
+            raise ValueError("Expected strictly increasing sessions")
+        if self.coverage and any(not self.coverage[0] <= d.date() <= self.coverage[1] for d in sessions):
+            raise ValueError("Session outside declared history coverage")
+        for state in self._states(sessions):
+            active = set()
+            for info in state.values():
+                if "ticker" in info and "delisting" not in info:
+                    ticker = info["ticker"].value
+                    if ticker in active:
+                        raise ValueError("Ticker maps to multiple active identities")
+                    active.add(ticker)
+            yield {uid: info.copy() for uid, info in state.items()}
+
     def as_of(self, day):
         rows = {}
-        active = set()
-        for uid, state in next(self._states([session_label(day)])).items():
+        for uid, state in next(self.versions([day])).items():
             values = {k: f.value for k, f in state.items()}
             values["delisted"] = "delisting" in state
             values["member"] = values.get("member", False) and not values["delisted"]
-            ticker = values.get("ticker")
-            if ticker and not values["delisted"]:
-                if ticker in active:
-                    raise ValueError("Ticker maps to multiple active identities")
-                active.add(ticker)
             rows[uid] = values
         return rows
 
@@ -109,13 +128,19 @@ class SecurityHistory:
             for uid, info in states.items():
                 exit_ = "delisting" in info
                 member = not exit_ and "member" in info and info["member"].value
-                if previous.get(uid, (False, False)) != (member, exit_):
+                suspended = "suspended" in info and info["suspended"].value
+                was_member, was_exit, was_suspended = previous.get(uid, (False, False, False))
+                if (was_member, was_exit) != (member, exit_):
                     # The effective boundary already excludes the information day.
                     # universe_masks adds one day to known_on at the open.
                     fact = info["delisting" if exit_ else "member"]
                     known_on = max(fact.available_at, fact.published_at).normalize()
                     yield UniverseChange(uid, day, known_on, member=member, delisted=exit_ or None)
-                    previous[uid] = member, exit_
+                if was_suspended != suspended:
+                    fact = info["suspended"]
+                    known_on = max(fact.available_at, fact.published_at).normalize()
+                    yield UniverseChange(uid, day, known_on, suspended=suspended)
+                previous[uid] = member, exit_, suspended
 
     def enrich(self, panel):
         """Apply splits strictly after the share count's raw, end-of-day basis."""
@@ -126,7 +151,7 @@ class SecurityHistory:
         industry = pd.DataFrame(None, index=close.index, columns=close.columns, dtype=object)
         factors = ratios.fillna(1).cumprod()
         gaps = ratios.isna().cumsum()
-        for i, state in enumerate(self._states(days)):
+        for i, state in enumerate(self.versions(days)):
             for j, uid in enumerate(panel.symbols):
                 info = state.get(uid, {})
                 if "delisting" in info:

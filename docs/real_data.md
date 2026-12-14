@@ -26,12 +26,13 @@
 
 `SecurityHistory.read(path)` 读取 JSON 数组。每条记录包含稳定的 security ID、field、value、
 effective（日）、published_at、available_at（带时区）、source、revision。
-字段支持 ticker、member、delisting（每股美元退出所得，null 表示未知，0 表示明确零回收）、
+字段支持 ticker、member、suspended、delisting（每股美元退出所得，null 表示未知，0 表示明确零回收）、
 shares（实际股数）、industry。例子见[测试](../tests/test_security_history.py)。
 以生效日和两个信息时钟中较晚者之后的首个 UTC 会话为界，预告不得提前改变历史。
 用 `history.as_of(day)` 查询包含退出者的截面。行情需先按稳定 ID 归档，不能按今天的代码回填。
 把 `tuple(history.changes())` 传给 MarketPanel 的 changes 和回测的 universe_changes。
-退市是终态。生效日之前已知的退出会阻止生效日开盘成交，当日披露不能倒改当日开盘。保留退出所得供研究，目前不自动生成清算成交。历史成分及行业仍需提供有授权的输入。
+退市是终态。生效日之前已知的退出会阻止生效日开盘成交，当日披露不能倒改当日开盘。保留退出所得供研究，目前不自动生成清算成交。[历史股票池](historical_universe.md)按稳定身份映射历史成分和报价，提供三股示例。更广泛的成分及行业仍需提供有授权的输入。
+[持续模拟账户](paper_securities.md)可按首次已知所得清算，传统日频回测仍保留原约定。
 
 [SEC Company Facts](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 只在显式调用 archive 时联网。设置 SEC_USER_AGENT，包含项目和联系邮箱。

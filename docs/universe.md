@@ -11,6 +11,10 @@ The first stock has a suspension on January 4. The second stock starts trading o
 January 3, but membership becomes known on January 4. With two observations
 required, only BBB qualifies at the January 4 close. Both qualify the next day.
 
+[Phase 23D](historical_universe.md) joins a raw ticker snapshot to dated
+security identities and reports historical membership coverage. The
+[paper feed](paper_securities.md) binds the same facts to execution events.
+
 ## Load daily inputs
 
 ```python

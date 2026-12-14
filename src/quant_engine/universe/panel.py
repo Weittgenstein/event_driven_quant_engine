@@ -96,7 +96,18 @@ class MarketPanel:
                 {s: frame[field].astype(float) for s, frame in frames.items()}, index=timeline
             ).rename_axis(columns="symbol")
 
+        metadata = dict(sources=sources, min_history=min_history,
+                        membership="first_observation" if changes is None else "explicit",
+                        timeline="union" if sessions is None else "supplied")
+        if manifest:
+            metadata.update(vendor=manifest["vendor"], exchange=manifest["exchange"], timeline="XNYS")
+        return cls._from_observations(fields, metadata, changes)
+
+    @classmethod
+    def _from_observations(cls, fields, metadata, changes):
+        """Compute masks and returns after raw observations have been aligned by identity."""
         close = fields["close"]
+        min_history = metadata["min_history"]
         observed = close.notna()
         member, suspended, delisted = universe_masks(observed, changes)
         tradable = observed & (fields["volume"] > 0) & ~suspended & ~delisted
@@ -106,11 +117,6 @@ class MarketPanel:
             history_ready=history_ready, eligible=member & tradable & history_ready,
             returns=(close * fields["split_factor"] + fields["div_cash"]) / close.shift() - 1,
         )
-        metadata = dict(sources=sources, min_history=min_history,
-                        membership="first_observation" if changes is None else "explicit",
-                        timeline="union" if sessions is None else "supplied")
-        if manifest:
-            metadata.update(vendor=manifest["vendor"], exchange=manifest["exchange"], timeline="XNYS")
         return cls(fields, metadata)
 
     def _with_fields(self, fields, **metadata):

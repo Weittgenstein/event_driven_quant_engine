@@ -27,6 +27,9 @@ def _parser():
             source = cmd.add_mutually_exclusive_group(required=True)
             source.add_argument("--input", type=Path, help="v2 JSONL stream")
             source.add_argument("--snapshot", type=Path, help="Historical raw USD snapshot")
+            history = cmd.add_mutually_exclusive_group()
+            history.add_argument("--history", type=Path, help="Dated security facts for unbound input")
+            history.add_argument("--djia-sample", action="store_true", help="Three-stock 2022-24 subset only")
             cmd.add_argument("--limit", type=int)
         if name in ("authorize", "submit", "heartbeat"):
             cmd.add_argument("--as-of", type=datetime.fromisoformat, help="Replay clock only")
@@ -59,6 +62,11 @@ def _operate(args):
         if args.limit is not None and args.limit < 1:
             raise ValueError("Invalid limit")
         source = read_ticks(args.input) if args.input else ticks(args.snapshot)
+        if args.history or args.djia_sample:
+            from ..datasets.history import SecurityHistory
+            from ..universe.historical import djia_sample
+            from .securities import with_history
+            source = with_history(source, djia_sample() if args.djia_sample else SecurityHistory.read(args.history))
         accepted = duplicates = 0
         for tick in islice(source, args.limit):
             received = account.advance(tick)
