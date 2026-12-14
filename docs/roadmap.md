@@ -1,11 +1,11 @@
 # Quant Research Lab · Roadmap
 
-**Phase 20 and CE1–CE8 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Phase 21 and CE1–CE8 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
-[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
+[Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure), [Phase 21](#phase-21-research-sequence), [CE1–CE7](economics.md#ce1), [CE8](crowding.md),
 LLM1 and [LLM3–LLM9](llm_agents.md#llm3) are complete. LLM2 adapters are implemented with
 [partial client coverage](llm_agents.md#外部客户端).
 
@@ -21,10 +21,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 21D — Multi-strategy accounts
+### LLM10 — Portfolio management
 
-Reconcile individual strategy books, net exposure and shared costs. Compare
-adaptive capital allocation with fixed weights on paired paths.
+Submit bounded portfolio intents in simulation. Verify independent optimization,
+risk rejection, cost attribution and ledger parity against fixed rules.
 
 ## Execution sequence
 
@@ -144,7 +144,7 @@ account mechanics and Phase 22 owns paper brokerage.
 | 18 · Joint P/Q research | Variance and term premia, scenario revaluation and nonlinear portfolio risk | Compare matched-horizon P and Q variance estimates, then reconcile scenario P&L including hedges, cash flows and costs. |
 | 19 · Native infrastructure | Optional C++20 library, Python bindings, typed tick data, venue sequence handling and replay benchmarks | [Implemented](ticks.md). Match a Python reference event by event. Record throughput, memory and latency distributions on fixed inputs. |
 | 20 · Market microstructure | Trades and L1, then L2/MBP and L3/MBO, order flow, independent event scheduler, latency, queues and partial fills | [Implemented](interactive.md). Rebuild a book across a gap and recovery. Verify that local observations never anticipate exchange events. |
-| 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
+| 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | [Verified](#phase-21-research-sequence). Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
 | 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
 
 The [language decisions](architecture.md#languages-and-dependencies) keep Python
@@ -288,7 +288,7 @@ separately from pricing fit.
 | 21A · Predictive models | [Verified](advanced_models.md). Compare tuned boosted trees, sequence models and order-book features on matched splits and costs. Assess neural SDF pricing errors separately. |
 | 21B · Reinforcement learning | Verified. Follow the [control and learning benchmarks](#reinforcement-learning-in-phase-21) from a known optimum to hedging, execution and offline evaluation. |
 | 21C · Multi-agent markets | [Verified](learning_competition.md). Compare policies in 20C against fixed opponents and CE8. Test unilateral gains before claiming equilibrium. |
-| 21D · Multi-strategy accounts | Reconcile individual books, net exposure and shared costs. Compare capital allocation with frozen weights. |
+| 21D · Multi-strategy accounts | [Verified](strategy_books.md). Reconcile individual books, net exposure and shared costs. Compare capital allocation with frozen weights. |
 
 ### Reinforcement learning in Phase 21
 
@@ -738,6 +738,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 21B [control and learning benchmarks](#reinforcement-learning-in-phase-21), including a
   [logged adaptive search](learning_factors.md) with full-search noise calibration.
 - Phase 21C [policy deviations](learning_competition.md) against fixed and adaptive opponents in 20C and CE8.
+- Phase 21D [strategy books](strategy_books.md) with shared execution, transfers and cost attribution.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.

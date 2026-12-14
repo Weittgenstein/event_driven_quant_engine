@@ -318,6 +318,14 @@ without an RL library or a trained policy.
 | Execution | Route proposed targets or orders through the account and execution rules. Record requested actions, rejections and actual fills separately. Enforce hard limits even when training uses penalties. |
 | Evaluation | Reconstruct trading outcomes from the ledger. Report utility, hedge loss or execution shortfall in the original units alongside any training reward. |
 
+The [21D allocator](strategy_books.md) uses the Phase 15 close hook after
+fills and marking, before submission. Only net external orders reach the
+cash account. Virtual books settle internal crosses at the next open and
+share actual commissions by external filled lots. A separate mark-to-market
+check excludes transfers from returns and ties every book to the net account.
+The [learning studies](roadmap.md#reinforcement-learning-in-phase-21) stay
+optional, including the [separate proposal journal](learning_factors.md).
+
 For example, a daily allocation policy observes the marked account at the close
 and emits [target weights](allocation.md#from-targets-to-trades). The existing
 replay sizes orders and checks them again at a later open. A gap can prevent a

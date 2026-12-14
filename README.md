@@ -125,6 +125,7 @@ The forecast archive and reference accounts are under `references/`.
 | Is unilateral deviation profitable against a changing opponent? | `examples/learning_competition.py` | [Multi-agent markets](docs/learning_competition.md) |
 | How do route choice and quoting respond to latency and queues? | `examples/learning_execution.py` | [Execution and market making](docs/learning_execution.md) |
 | Does a learned expression generator survive full-search noise tests? | `examples/learning_factors.py` | [Adaptive search](docs/learning_factors.md) |
+| Do strategy books reconcile after shared trades and costs? | `examples/strategy_books.py` | [Capital allocation](docs/strategy_books.md) |
 | How uncertain are the panel estimates and validation loss differences? | `examples/econometric_study.py --series-symbol DEMO00` | [Econometrics](docs/econometrics.md) |
 | How well do estimated risk prices explain returns on held-out assets and dates? | `examples/asset_pricing.py` | [Empirical asset pricing](docs/asset_pricing.md) |
 | Can an agent defend a preregistered conclusion? | `examples/autonomous_research.py` and `-m examples.evaluate_agents` | [Research evaluation](docs/llm_agents.md#llm7) |

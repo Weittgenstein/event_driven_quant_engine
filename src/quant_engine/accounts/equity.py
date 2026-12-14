@@ -343,7 +343,7 @@ class _Account:
             elif reserve != state.reserved:
                 self._update(replace(state, status="REPRICED", reserved=reserve))
 
-    def step(self, session, previous_session, commands):
+    def step(self, session, previous_session, commands, *, at_close=None):
         self.updates, self.fills = [], []
         interest = borrow = ZERO
         if self.previous:
@@ -359,6 +359,8 @@ class _Account:
                            (self.previous and self.previous.liquidating and any(self.positions.values())))
         self._refresh(session, liquidating)
         self._activate(session, liquidating)
+        if at_close is not None:
+            commands = at_close(balance, tuple(self.fills))
         for command in commands:
             if isinstance(command, OrderGroup):
                 self._group(command, session, liquidating)
