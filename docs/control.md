@@ -27,3 +27,24 @@
 对应的 `aggregator` 给出 f = (qV/p)[c^p(qV)^(−p/q)−ρ] 和固定 c 时的偏导 f_V。
 当 ψ = 1/γ 时，f = c^q/q − ρV。γ 或 ψ 在 1 的相对误差 1e−9 内显式拒绝。
 17A 的现金提款须先按模型时间换算为流量才能用于该目标。
+
+## 17C
+
+在无约束、连续交易、常投资机会下，令 x = μ−r𝟙，
+π = Σ⁻¹x/γ，R = r + xᵀπ/2，g = (ψ−1)R − ψρ。把
+V = W^q B(τ)^[q/(ψ−1)]/q 代入 HJB，剩余期限 τ 上满足
+B′ = 1 + gB，B(0) = b^(ψ−1)。因此最优年消费 c = W/B，
+B = exp(gτ) B(0) + expm1(gτ)/g，g 为零时最后一项取 τ。
+到期只兑现遗赠，返回的控制为到期前左极限。
+
+```python
+from quant_engine.control import Market, Preferences, merton
+
+market = Market(.02, [.10], [[.04]])
+pref = Preferences(gamma=2, rho=.04, bequest=25)
+result = merton(market, pref, remaining=2, wealth=100)
+monthly_target = result.target(1/12)
+```
+
+`target` 把此刻的消费流量固定一段时间并折成期初提款。17A 仍会单独检查敞口和支付能力。
+离散提款、持仓漂移和交易延迟均会改变连续时间解的实际表现。

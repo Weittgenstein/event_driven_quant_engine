@@ -1,3 +1,4 @@
 """Individual investor benchmarks with model time in years."""
 from .market import Control, Interval, Limits, Market, Observation, Settlement, simulate
 from .preferences import Preferences
+from .merton import MertonSolution, merton

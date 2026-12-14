@@ -20,9 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 17C — Single- and multi-asset Merton benchmarks
+### Phase 17D — Dynamic programming, HJB equations and finite differences
 
-Recover unconstrained risky weights and consumption for a specified horizon and bequest. Verify the one-asset reduction.
+Check boundaries, residuals and convergence to 17C. Compare recursive and additive solvers under matching preferences.
 
 ## Execution sequence
 
@@ -234,7 +234,7 @@ can use these benchmarks later.
 | --- | --- | --- |
 | 17A | Market states, wealth dynamics and admissible controls | [Implemented](control.md#17a). Reconciled zero consumption and withdrawals, including rejection after a price gap. |
 | 17B | Consumption, bequests, discounting and recursive preferences | [Implemented](control.md#17b). Verified the additive restriction, independent γ and ψ, and continuous flow limit. Reject logarithmic and unit-elasticity limits. |
-| 17C | Single- and multi-asset Merton benchmarks | Recover the unconstrained risky weights Σ⁻¹(μ − r𝟙)/γ and optimal consumption for a specified horizon and terminal condition. Verify the one-asset reduction. |
+| 17C | Single- and multi-asset Merton benchmarks | [Implemented](control.md#17c). Verified finite-horizon consumption, one-asset reduction, portfolio and consumption first-order conditions and HJB identity. |
 | 17D | Dynamic programming, HJB equations and finite differences | Check boundary conditions, residuals and convergence of values and policies to 17C. Verify the recursive utility solver against the additive restriction. |
 | 17E | Stochastic investment opportunities and intertemporal hedging | Separate myopic demand from hedging demand. Recover the constant-opportunity benchmark when state dependence vanishes. |
 | 17F | Trading costs, borrowing and portfolio constraints | Verify a no-trade region under proportional costs and feasibility at binding limits. Recover the zero-cost solution under the same constraints as costs vanish. |
