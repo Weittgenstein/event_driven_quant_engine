@@ -21,10 +21,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 23B — Corporate actions and exits
+### Phase 23C — Persistent paper accounts
 
-Reconcile prior-share dividends, splits, suspended orders and terminal
-settlement. Explicit zero proceeds and missing proceeds must remain distinct.
+Carry market history and holdings across short mandates. Verify expiry,
+replacement, fresh orders, recovery and a stop independent of the worker.
 
 ## Execution sequence
 
@@ -170,7 +170,7 @@ claims need separately sourced histories, including exits and their coverage.
 | Step | Acceptance |
 | --- | --- |
 | 23A · Quote and monetary precision | [Verified](paper_market.md). All 4,518 historical quotes round-tripped, including 228 with sub-cent precision. Commission units and overflow checks preserve the Phase 22 interface. |
-| 23B · Corporate actions and exits | Pay prior holders, split before fills, cancel stale orders, distinguish suspension and missing bars, and separate unknown proceeds from explicit zero. |
+| 23B · Corporate actions and exits | [Verified](paper_settlement.md). Settle prior-share dividends, exact splits, partial fills, suspension and terminal proceeds. Unknown recovery keeps the claim unpriced until confirmation. |
 | 23C · Persistent paper accounts | Preserve balances and market history across tasks and restarts. Test expiry, replacement, stale requests, emergency stop and idempotence independently of an agent. |
 | 23D · Historical universes | Join dated constituents and stable IDs, test late revisions and exits, and publish evidence of membership changes and gaps on a named historical sample. |
 | 23E · Three-way replay | Reconcile daily cash, shares, fees and NAV from a research reference, the daily backtest and local paper execution over 753 sessions, 2,259 rows and 25 actions. Verify restart and record data and code identity. |
