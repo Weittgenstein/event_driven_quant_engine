@@ -3,6 +3,11 @@
 14A–14E 已在 Python 中实现。下文的[计算经济学工具选型](#计算经济学工具选型)
 用于规划结构模型研究。现有预测、政策响应和投资者需求研究均可独立运行，无需 Julia。
 
+[第二轮 CE9–CE14](roadmap.md#computational-economics-with-julia)计划从企业投资和融资约束
+扩展至资产需求、逆向选择与宏观金融。复用 14E 的时点持仓与识别诊断，CE6 的估计检验，
+以及 CE7–CE8 的市场出清与偏离检验。以相同的历史信息和损失日期比较结构模型与简化模型，
+分别报告经济机制、识别强度、数值误差和样本外表现。
+
 ## 14A · 逐次发布的混频预测
 
 `quant_engine.economics.replay_nowcast` 接受[带版本的 Observation](real_data.md#eh--宏观数据利率与公告)、

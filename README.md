@@ -42,6 +42,11 @@ flowchart LR
     G --> H[Risk attribution and reconciliation]
 ```
 
+The [second research cycle](docs/roadmap.md#execution-sequence) starts with
+[historical account integrity](docs/roadmap.md#phase-23-acceptance). Its three tracks
+cover empirical validation and extended paper operation, structural economics
+and evaluated autonomous research. Planned stages have separate acceptance checks.
+
 ## Quickstart
 
 Use Python 3.11+ and Bash from the repository root. The examples below use synthetic

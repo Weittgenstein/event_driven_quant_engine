@@ -1,11 +1,24 @@
 # LLM Agent 工程与自主量化研究
 
-[架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM11](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
+[架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM18](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
 已实现 [LLM1 的本地研究工具](#本地研究工具)。当前 Python API 和 CLI 继续独立运行。
 LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
 [LLM3](#llm3) 用自研 Quant Agent Harness（QAH）执行有界合成任务。[LLM9](#llm9)增加独立复核，[LLM10](#llm10)在合成账户中验证有界意图。
 [LLM11](#llm11)在专用本地模拟账户上演练单独授权、断线恢复与紧急停止。
+
+## 第二轮工程目标
+
+[LLM12–LLM18 的顺序与验收](roadmap.md#llm-agent-engineering)沿用 QAH 与外部客户端两条接入路径。
+LLM12 首先固定任务、数据前缀、独立评分器和预算，分别比较确定性脚本、最小工具循环与
+QAH。尽量在同一模型上比较运行时，再在同一运行时更换模型。单列模型不可用、成本、
+规则遵循、任务完成和故障恢复，复测 LLM10、LLM11 中的错误选择。保留 LLM2 原生客户端缺口。
+
+后续按证据可追溯性扩展记忆、文献研究、隔离代码执行与因子反证。研究任务沿用
+Phase 13 的预注册、全试验记录和冻结选择。生成的代码与模型均不接触下单凭据或保留样本。
+多人协作须验证复核者独立性和总预算。长期模拟管理通过
+[独立账户和短期授权](architecture.md#persistent-accounts-and-research-evidence)交接，
+任何任务都不能给自己续权。实盘部署仍需单独决定。
 
 ## 本地研究工具
 

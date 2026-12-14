@@ -1,6 +1,6 @@
 # Quant Research Lab · Roadmap
 
-**Phase 22 and CE1–CE8 complete** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+**Second research cycle · Phase 23–28, CE9–CE14 and LLM12–LLM18** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
 The Lab serves human researchers and, by design, LLM agents. Today it studies
 daily US equities, synthetic futures and European options through Python and the CLI.
@@ -11,9 +11,9 @@ LLM1 and [LLM3–LLM11](llm_agents.md#llm3) are complete. LLM2 adapters are impl
 
 | Track | Owns |
 | --- | --- |
-| [Phase 1–22](#research-and-engineering-sequence) | Research data, financial models, accounts, execution, market simulation and paper operations |
-| [CE1–CE8](#computational-economics-with-julia) | Computational economics, structural estimation, equilibrium pricing and mean field games |
-| [LLM1–LLM11](#llm-agent-engineering) | External tool access, an independent mission runtime, evaluation and autonomous research and paper trading |
+| [Phase 1–28](#research-and-engineering-sequence) | Research data, financial models, accounts, execution, market simulation and paper operations |
+| [CE1–CE14](#computational-economics-with-julia) | Computational economics, structural estimation, equilibrium pricing and mean field games |
+| [LLM1–LLM18](#llm-agent-engineering) | External tool access, an independent mission runtime, evaluation and autonomous research and paper trading |
 
 Check the [implementation record](#implementation-record), Git and tests before
 starting. Use the number and name together. The [architecture](architecture.md#agents-and-llm-agents)
@@ -21,13 +21,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM2 — Remaining native client check
+### Phase 23A — Exact equity quotes and cash
 
-The numbered sequence ends at LLM11. The first outstanding check is to run the
-[LLM2 acceptance task](llm_agents.md#首个验收任务) in an isolated workspace with
-an installed Claude Code client when available. Verify discovery, recovery,
-replay and denial against the CLI baseline. SDK coverage alone does not close
-this check. No live deployment is scheduled.
+Verify lossless USD quotes, cash and fees on the existing 753-session
+snapshot. Include sub-cent inputs, corporate action terms and rejected
+precision overflow. Preserve the Phase 22 cent-based wire format.
 
 ## Execution sequence
 
@@ -46,6 +44,14 @@ item under **Next milestone**. Keep one such item across all three tracks.
 | 5 | 17E–17H → CE6 → CE7 → 18A–18C | Evaluate individual policies and structural estimates before comparing equilibrium scenarios with empirical forecasts. |
 | 6 | LLM8 → 19 → CE8 → 20A–20C | Test event handling, benchmark native code and build the game benchmark before interactive markets. |
 | 7 | LLM9 → 21A–21D → LLM10 → 22 → LLM11 | Evaluate LLM collaboration separately from market agents. Validate portfolio proposals and paper infrastructure before autonomous paper orders. |
+| 8 | 23A–23E | Match historical prices, security events, permissions and all three account views before enlarging the sample. |
+| 9 | LLM12 and outstanding LLM2 client checks | Measure the model separately from the harness. Test Claude Code and Antigravity in isolated workspaces when installed. |
+| 10 | 24 → CE9 → CE10 | Build empirical baselines for firm and demand models. |
+| 11 | 25 → LLM13 → LLM14 | Define search controls before allowing literature-driven proposals. |
+| 12 | CE11 → 26 → CE12 | Connect adverse selection to execution and aggregate financial conditions. |
+| 13 | LLM15 → LLM16 → CE13 | Isolate generated research code and measure discovery failures before expanding estimation. |
+| 14 | 27 → CE14 → LLM17 | Compare estimated structural predictions and coordinated research with fixed policies. |
+| 15 | 28 → LLM18 | Exercise operations before running longer autonomous paper mandates. |
 
 Ranges include all intermediate steps. For Phase 19, document the benchmark
 decision even if no native kernel is justified. For external integrations, record
@@ -149,6 +155,26 @@ account mechanics and Phase 22 owns paper brokerage.
 | 20 · Market microstructure | Trades and L1, then L2/MBP and L3/MBO, order flow, independent event scheduler, latency, queues and partial fills | [Implemented](interactive.md). Rebuild a book across a gap and recovery. Verify that local observations never anticipate exchange events. |
 | 21 · Advanced ML and multi-strategy research | Boosted trees, tuning, PyTorch sequence models, neural SDFs, order-book models, [reinforcement learning](#reinforcement-learning-in-phase-21), strategy accounting and capital allocation | [Verified](#phase-21-research-sequence). Compare against frozen baselines on identical splits and costs. Reconcile individual strategy books with the net account. |
 | 22 · Paper trading and operations | Streaming inputs, broker adapters, order reconciliation, monitoring, recovery and deployment | [Verified locally](paper.md). Demonstrate restart, duplicate notification handling, stale-feed detection and reconciliation in a paper account. Live deployment requires a separate explicit decision. |
+| 23 · Historical data and account integrity | Precision, issuer events, durable accounts, historical membership and replay | [Phase 23 acceptance](#phase-23-acceptance). Reconcile every date on the existing three-stock snapshot. |
+| 24 · Empirical asset pricing | Broader dated cross-sections, factor replication, out-of-sample risk prices | Reproduce a declared reference portfolio and test incremental pricing errors on matched dates after sample attrition. |
+| 25 · Statistical reliability | Extend Phase 13 with probability of backtest overfitting and deflated Sharpe ratio diagnostics | Preregister search size, dependence assumptions and temporal splits. Measure false discoveries on null paths and keep a final evaluation sealed. |
+| 26 · Costs and capacity | Liquidity, impact, borrow availability and financing | Stress a frozen strategy at increasing sizes. Attribute shortfall and report missing borrow inputs and uncertainty in capacity. |
+| 27 · Multi-strategy operation | Dynamic allocation, risk budgets, stress and failure detection | Reconcile net and strategy P&L through common shocks and compare alarms with a fixed allocation. |
+| 28 · Extended paper operation | Scheduled supervisors, authorization renewal, external paper adapters, monitoring and disaster recovery | Rehearse multi-session outage and restore. Require paper-only configuration and external confirmations before claiming connectivity. |
+
+### Phase 23 acceptance
+
+Use [account and evidence boundaries](architecture.md#persistent-accounts-and-research-evidence).
+The three selected survivors provide an accounting fixture. Broader empirical
+claims need separately sourced histories, including exits and their coverage.
+
+| Step | Acceptance |
+| --- | --- |
+| 23A · Quote and monetary precision | Preserve raw USD quotes, declare rounding and units at boundaries, reject unsupported precision, and keep existing cent accounts readable. |
+| 23B · Corporate actions and exits | Pay prior holders, split before fills, cancel stale orders, distinguish suspension and missing bars, and separate unknown proceeds from explicit zero. |
+| 23C · Persistent paper accounts | Preserve balances and market history across tasks and restarts. Test expiry, replacement, stale requests, emergency stop and idempotence independently of an agent. |
+| 23D · Historical universes | Join dated constituents and stable IDs, test late revisions and exits, and publish evidence of membership changes and gaps on a named historical sample. |
+| 23E · Three-way replay | Reconcile daily cash, shares, fees and NAV from a research reference, the daily backtest and local paper execution over 753 sessions, 2,259 rows and 25 actions. Verify restart and record data and code identity. |
 
 The [language decisions](architecture.md#languages-and-dependencies) keep Python
 as the entry point, select Julia for computational economics and reserve C++20
@@ -174,6 +200,12 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE6 · Structural estimation | 11, 14, CE4, then CE5 for heterogeneous households | [Implemented](economics.md#ce6). Checked measurement, identification and Gaussian likelihood, recovered shock dynamics in RBC and finite HANK responses, compared priors and replayed GDP first releases against a frozen AR(1). |
 | CE7 · General equilibrium asset pricing | 12, 17B, CE2, CE6 for estimated scenarios | [Implemented](equilibrium.md). See the [pricing benchmarks](#ce7-general-equilibrium-asset-pricing). Check optimality, clearing and pricing errors separately from investor welfare. |
 | CE8 · Mean field games | CE1, 17D | [Implemented](crowding.md). Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
+| CE9 · Corporate investment | CE2, 24 | Solve firm investment and financing constraints. Verify the unconstrained limit, shadow values and financing flows. |
+| CE10 · Asset demand | 14E, CE7–9 | Estimate demand elasticities with explicit identifying variation. Clear markets after a flow shock and compare weak-instrument cases. |
+| CE11 · Information and liquidity | 14, 20, CE10 | Recover a no-asymmetry benchmark. Decompose spreads and losses to informed flow. |
+| CE12 · Macro-finance | CE5–7, CE10 | Reconcile heterogeneous household exposures and policy transmission against matched aggregate shocks. |
+| CE13 · Structural inference | CE6, CE9–12 | Extend estimation to indirect inference, simulated moments and Bayesian estimation. Test parameter recovery, weak identification and interval coverage. |
+| CE14 · Empirical structural validation | CE13, 24, 27 | Compare frozen structural and reduced-form forecasts using the same vintages and loss calendar. Separate fit, identification and welfare. |
 
 For the economic benchmarks, predeclare residual norms and tolerances. Report
 accuracy alongside cold start, repeated solve time, transfer cost and peak
@@ -204,6 +236,13 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM9 · Multi-LLM-agent coordination | LLM7–8 | [Verified](llm_agents.md#llm9). Compare isolated research and review roles with one LLM agent at equal budget. Audit handoffs, conflicting evidence and reviewer independence. |
 | LLM10 · Portfolio management | LLM7–8, 21D | [Verified](llm_agents.md#llm10). Submit bounded portfolio intents in simulation. Verify independent optimization, risk rejection, cost attribution and ledger parity against fixed rules. |
 | LLM11 · Autonomous paper operations | LLM10, 22 | [Verified locally](llm_agents.md#llm11). Run an authorized paper mission through a disconnect, unknown order outcome, restart and stop. Reconcile broker and local records without duplicate orders. Exclude live routing. |
+| LLM12 · Model and harness benchmark | LLM7, LLM11 | Compare deterministic, minimal and QAH runs on fixed tasks. Report native LLM2 results separately from SDK and unavailable clients. |
+| LLM13 · Long-term memory | LLM4, 25 | Retrieve dated source evidence across missions. Measure citation fidelity, contradictory evidence and leakage. |
+| LLM14 · Literature and hypotheses | LLM13 | Trace a paper to a falsifiable preregistration with competing explanations and a fixed sample. |
+| LLM15 · Isolated code execution | LLM14 | Run and repair generated research code under bounded data access, compute, network and output permissions. Test denial and cleanup. |
+| LLM16 · Factor discovery | 13, 25, LLM15 | Compare proposals, refutation and independent replication under equal trial budgets, including null and failed trials. |
+| LLM17 · Research teams | LLM9, LLM16 | Verify task scheduling, conflict resolution and independent checks against a single worker at equal cost. |
+| LLM18 · Autonomous paper management | 28, LLM17 | Evaluate long mandates through drift, outages, revocation and handover. Reconcile every effect. Live deployment requires a separate decision. |
 
 ### Shared stochastic analysis for Phases 16 and 17
 

@@ -156,6 +156,36 @@ The design below includes working components and proposed interfaces. Keep exist
 modules and migrate incrementally. Introduce each abstraction with a working use case
 and parity tests. A proposed name here does not imply an importable API.
 
+### Persistent accounts and research evidence
+
+The [second cycle](roadmap.md#phase-23-acceptance) tests the Lab on dated
+market histories. Extend existing modules through versioned data contracts.
+Python owns the information clock, orchestration and independent account checks.
+Julia extends the structural models to firms, demand systems and policy transmission.
+Benchmark before moving a measured bottleneck to C++20.
+
+| Owner | Durable state | Boundary |
+| --- | --- | --- |
+| Data and universe | Security identity, dated facts, raw quotes, terms and corrections | Record availability separately from economic effect. Preserve raw precision through settlement. |
+| Paper account | Cash, positions, valuations, orders, event cursor and stop state | Survives worker loss and changes of mandate. Monitoring and protective cancellation remain available without a model. |
+| Host | Time-limited permission for a particular account and task, order and exposure limits | Reject expired and superseded authority. A new task cannot inherit a predecessor's permission. |
+| Researcher, rule or QAH mission | Objective, budget, decision evidence and proposals | Observe a committed prefix. Only the execution owner may turn approved proposals into fills. |
+| Experiment registry | Hypotheses, sample and source versions, trials including failures, frozen selection and replay evidence | Link model and code versions, tool receipts and audits by content hash. Keep the holdout under separate authorization. |
+
+The short [Phase 22](paper.md) exercise binds one account to one mission.
+A persistent account needs its own ledger and protection across days, including
+days without a decision maker. A task may be replaced while price and corporate
+action processing continues. An account stop latches independently of task expiry.
+Use an atomic local transaction when the simulator and account share storage.
+An external broker still needs the separate order intent, lookup and recovery
+protocol. Local replay alone cannot validate a network adapter.
+
+Treat the [Phase 13 registry](experiments.md) as the authority for selection.
+Add evidence from data lineage, order journals and scored agent decisions to it
+by reference. Keep separate results for scientific replication, policy compliance,
+paper execution and operational recovery. Never infer investment efficacy from
+control-flow tests or selected survivors.
+
 ### Agents and LLM agents
 
 Human researchers and LLM agents are both intended users of the Lab. Keep
