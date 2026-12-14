@@ -20,10 +20,9 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE7A — Lucas tree
+### CE7E — Heterogeneous agents
 
-Recover the consumption-based benchmark price under a specified endowment process.
-Follow the [equilibrium pricing sequence](#ce7-general-equilibrium-asset-pricing).
+Reconcile constrained household portfolios and equilibrium prices in incomplete markets.
 
 ## Execution sequence
 
@@ -247,10 +246,10 @@ benchmark runnable independently. Advance through these pricing checks in order.
 
 | Step | Acceptance check |
 | --- | --- |
-| CE7A · Lucas tree | Recover the consumption-based benchmark price under a specified endowment process. |
-| CE7B · Stochastic discount factor | Reconcile Euler equations and aggregate asset supply with individual optimality. |
-| CE7C · Epstein–Zin | Recover the additive limit and vary risk aversion and substitution separately. |
-| CE7D · Long-run risks | Attribute conditional premia to specified shocks and check the zero-persistence benchmark. |
+| CE7A · Lucas tree | [Verified](equilibrium.md). Recover the consumption-based benchmark price under a specified endowment process. |
+| CE7B · Stochastic discount factor | [Verified](equilibrium.md). Reconcile Euler equations and aggregate asset supply with individual optimality. |
+| CE7C · Epstein–Zin | [Verified](equilibrium.md). Recover the additive limit and vary risk aversion and substitution separately. |
+| CE7D · Long-run risks | [Verified](equilibrium.md). Attribute conditional premia to specified shocks and check the zero-persistence benchmark. |
 | CE7E · Heterogeneous agents | Reconcile household portfolios and prices under incomplete markets and binding constraints. |
 | CE7F · Empirical comparison | Use Phase 12 diagnostics on held-out dates and compare a structural SDF with a frozen empirical one. |
 
