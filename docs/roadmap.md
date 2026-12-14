@@ -21,11 +21,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 23A — Exact equity quotes and cash
+### Phase 23B — Corporate actions and exits
 
-Verify lossless USD quotes, cash and fees on the existing 753-session
-snapshot. Include sub-cent inputs, corporate action terms and rejected
-precision overflow. Preserve the Phase 22 cent-based wire format.
+Reconcile prior-share dividends, splits, suspended orders and terminal
+settlement. Explicit zero proceeds and missing proceeds must remain distinct.
 
 ## Execution sequence
 
@@ -170,7 +169,7 @@ claims need separately sourced histories, including exits and their coverage.
 
 | Step | Acceptance |
 | --- | --- |
-| 23A · Quote and monetary precision | Preserve raw USD quotes, declare rounding and units at boundaries, reject unsupported precision, and keep existing cent accounts readable. |
+| 23A · Quote and monetary precision | [Verified](paper_market.md). All 4,518 historical quotes round-tripped, including 228 with sub-cent precision. Commission units and overflow checks preserve the Phase 22 interface. |
 | 23B · Corporate actions and exits | Pay prior holders, split before fills, cancel stale orders, distinguish suspension and missing bars, and separate unknown proceeds from explicit zero. |
 | 23C · Persistent paper accounts | Preserve balances and market history across tasks and restarts. Test expiry, replacement, stale requests, emergency stop and idempotence independently of an agent. |
 | 23D · Historical universes | Join dated constituents and stable IDs, test late revisions and exits, and publish evidence of membership changes and gaps on a named historical sample. |
