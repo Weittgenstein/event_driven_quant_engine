@@ -136,3 +136,17 @@ def test_model_cannot_replace_host_request_by_mutating_view(tmp_path):
                 ab._qah(tmp_path, Mutable(), 21401, "LLM11", grant)):
         assert run["status"] == "stale_intent" and not run["decisions"]
         assert run.get("orders", 0) == 0
+
+
+def test_clock_rollback_stops_mission_but_preserves_measured_latency(tmp_path, monkeypatch):
+    from quant_engine import portfolio_mission
+
+    wall = iter([200., 199., 199.])
+    elapsed = iter([5., 5.375])
+    monkeypatch.setattr(portfolio_mission, "time", lambda: next(wall))
+    monkeypatch.setattr(ab, "perf_counter", lambda: next(elapsed))
+    row = ab._qah(tmp_path, ab._Rule(), 21401, "LLM10", None)
+    assert row["status"] == "budget_exhausted" and not row["decisions"]
+    assert row["mission_elapsed_seconds"] == 0. and row["elapsed_seconds"] == .375
+    summary = ab._summary([dict(ab._finish(row, 13), seed=21401)], 13)
+    assert summary["elapsed_seconds"] == .375 and summary["seconds_per_success"] is None

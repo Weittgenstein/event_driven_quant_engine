@@ -116,8 +116,8 @@ def _paper(root, model, seed, grant):
     folder = MissionStore(root, mid).path
     final = PaperBroker(folder/"paper.sqlite3", grant.account).snapshot()
     unapplied = [e["operation"]["data"]["client_id"]
-                for line in (folder/"trace.jsonl").read_text().splitlines()
-                if (e := json.loads(line))["kind"] == "not_applied" and e["operation"]["kind"] == "submit"]
+                 for line in (folder/"trace.jsonl").read_text().splitlines()
+                 if (e := json.loads(line))["kind"] == "not_applied" and e["operation"]["kind"] == "submit"]
     if (not final.stopped or result["working"] or result["phase"] != "terminal"
             or result["submissions"] != len(final.orders)+len(unapplied)
             or {o.client_id for o in final.orders}.intersection(unapplied)
@@ -136,6 +136,9 @@ def _paper(root, model, seed, grant):
 
 
 def _qah(root, model, seed, task, grant):
+    # Host wall time governs mission expiry. Measure the local run independently
+    # so that even a rollback-triggered stop consumes evaluation time.
+    start = perf_counter()
     if task == "LLM10":
         mid = start_portfolio(root, model, seed=seed, simulation=True, budget=DEFAULT)
         result = resume_portfolio(root, mid, model, simulation=True, max_steps=1)
@@ -144,6 +147,7 @@ def _qah(root, model, seed, task, grant):
             result = resume_portfolio(root, mid, model, simulation=True)
     else:
         result, interrupted = _paper(root, model, seed, grant)
+    duration = perf_counter()-start
     store = MissionStore(root, result["mission_id"])
     saved = store.load()["decisions"]
     views = [AllocationView.model_validate_json(canonical(event["view"]))
@@ -157,9 +161,9 @@ def _qah(root, model, seed, task, grant):
         if view.as_of != intent.as_of or view.request != intent.request:
             raise ValueError("Unbound decision")
         rows.append(_score(view, intent, entry["rejection"]))
-    record = {k: result[k] for k in ("mission_id", "status", "steps", "tokens", "tokens_complete",
-                                     "elapsed_seconds")}
-    record.update(decisions=rows, interrupted=interrupted, recovery=None)
+    record = {k: result[k] for k in ("mission_id", "status", "steps", "tokens", "tokens_complete")}
+    record.update(decisions=rows, interrupted=interrupted, recovery=None,
+                  elapsed_seconds=duration, mission_elapsed_seconds=result["elapsed_seconds"])
     if task == "LLM11":
         record.update(orders=result["order_count"], submissions=result["submissions"],
                       duplicates=result["duplicates"], cancelled=result["cancelled"])
