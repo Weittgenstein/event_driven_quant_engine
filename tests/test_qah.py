@@ -94,3 +94,24 @@ def test_no_success_with_corrupt_evidence(tmp_path, monkeypatch):
     monkeypatch.setattr(service.LabTools, "call", tamper)
     report = run_mission(tmp_path, Scripted())
     assert report["status"] == "evidence_mismatch"
+
+
+@pytest.mark.parametrize("corruption", ["cost", "event", "digest"])
+def test_check_final_receipt_against_lab_journal(tmp_path, monkeypatch, corruption):
+    call = service.LabTools.call
+
+    def tamper(self, payload):
+        receipt = call(self, payload)
+        if receipt.operation == "show" and receipt.attempts_used == 12:
+            if corruption == "cost":
+                return receipt.model_copy(update={"attempts_used": 0})
+            if corruption == "event":
+                return receipt.model_copy(update={"event_id": 1})
+            result = receipt.result.model_copy(update={"embargo": 0})
+            return receipt.model_copy(update={"result": result})
+        return receipt
+
+    monkeypatch.setattr(service.LabTools, "call", tamper)
+    report = run_mission(tmp_path, Scripted())
+    assert report["status"] == "evidence_mismatch"
+    assert report["attempts"] == 12

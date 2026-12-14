@@ -88,6 +88,29 @@ def _require(ok):
         raise _Stop("evidence_mismatch")
 
 
+def _audit_receipt(tools, summary, payload, request_id, receipt):
+    # The host can consult the bounded journal. No journal access is exposed to the model.
+    events = tools.events()
+    _require(len(events) == summary["calls"])
+    event = events[-1]
+    summary["attempts"] = sum(e["attempts"] for e in events)
+    _require(event["id"] == receipt.event_id == receipt.calls_used == summary["calls"]
+             and event["request_id"] == receipt.request_id == request_id
+             and event["caller"] == receipt.caller_id == tools.caller.caller_id
+             and event["operation"] == receipt.operation == payload["operation"]
+             and receipt.mission_id == tools.mission.mission_id
+             and receipt.attempts_started == event["attempts"]
+             and receipt.attempts_used == summary["attempts"])
+    if receipt.status == "ok":
+        _require(receipt.error is None and receipt.result is not None
+                 and event["status"] == ("cached" if receipt.cached else "ok")
+                 and event["experiment_id"] == receipt.result.experiment_id
+                 and event["result_hash"] == digest(receipt.result.model_dump()))
+    else:
+        _require(receipt.error == event["status"] and receipt.result is None and event["result_hash"] is None)
+    return event
+
+
 def _request(action, key, tag):
     payload = dict(version=VERSION, operation=action, idempotency_key=tag)
     if action == "declare":
@@ -183,14 +206,12 @@ def run_mission(root, model: Model, *, budget=Budget(), read_only=False):
                 receipt = tools.call(dict(payload, request_id=request_id))
             except Exception:
                 raise _Stop("unknown_effect") from None
-            trace("receipt", event_id=receipt.event_id, request_id=request_id, error=receipt.error)
-            _require(receipt.request_id == request_id and receipt.operation == payload["operation"]
-                     and receipt.mission_id == tools.mission.mission_id and receipt.caller_id == "qah"
-                     and receipt.calls_used == summary["calls"])
-            summary["attempts"] = receipt.attempts_used
+            event = _audit_receipt(tools, summary, payload, request_id, receipt)
+            trace("receipt", event_id=event["id"], request_id=request_id, error=receipt.error,
+                  result_hash=event["result_hash"], attempts=event["attempts"])
             check_time()
             if receipt.status == "ok":
-                _require(receipt.result is not None and receipt.attempts_started == charge)
+                _require(receipt.attempts_started == charge)
                 return receipt.result
             if not receipt.retryable or retry or receipt.attempts_started:
                 raise _Stop(receipt.error or "tool_error")
