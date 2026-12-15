@@ -20,9 +20,9 @@ end
 
 # Young choose expenditures on bonds and, if present, a risky equity claim.
 # Idiosyncratic earnings and resale shocks are independent and equiprobable.
-function portfolio(p, assets, i, x, t)
+function portfolio(p, assets, i, x, t, transfer=0.)
     β = p.beta[i]
-    cash = p.young[i]*x[t,2] - x[t,3]
+    cash = p.young[i]*x[t,2] - x[t,3] + transfer
     η, σ = p.income_risk, p.equity_risk
     pension = p.old[i]*x[t+1,2] .* [1-η,1-η,1+η,1+η]
     resale = x[t+1,4] .* [1-σ,1+σ,1-σ,1+σ] .+ x[t+1,5]
@@ -66,9 +66,10 @@ function steady(p, assets)
     error("steady state did not clear")
 end
 
-function households(p, assets, ss, x)
+function households(p, assets, ss, x, transfers=nothing)
     T, n = size(x,1)-1, length(p.beta)
-    choices = [portfolio(p,assets,i,x,t) for i in 1:n, t in 1:T]
+    choices = [portfolio(p, assets, i, x, t, isnothing(transfers) ? 0. : transfers[t,i])
+               for i in 1:n, t in 1:T]
     gap = zeros(T,assets)
     consumption = zeros(T)
     for t in 1:T
@@ -128,12 +129,13 @@ function sequences(p, assets, ss)
     return (; response, F)
 end
 
-function equilibrium(p, assets, ss, F, shock)
+function equilibrium(p, assets, ss, F, shock; exposure=nothing)
     T = p.periods
     z = zeros(assets*T)
     for it in 1:30
         m = inputs(p,assets,ss.debt,ss.price,z,shock)
-        h = households(p,assets,ss,m.x)
+        transfers = isnothing(exposure) ? nothing : (m.nominal .- p.gross) * exposure'
+        h = households(p,assets,ss,m.x,transfers)
         if norm(h.gap,Inf) < p.solve_tol
             path = [(t,shock[t],m.output[t],m.inflation[t],m.nominal[t],m.x[t,1],m.x[t,3],
                      m.x[t,4],h.consumption[t]) for t in 1:T]
@@ -158,4 +160,6 @@ function economy(p, assets)
 end
 
 solve(p) = [economy(p, a) for a in p.assets]
-batch(solve, "ce.hank.v1")
+if abspath(PROGRAM_FILE) == @__FILE__
+    batch(solve, "ce.hank.v1")
+end

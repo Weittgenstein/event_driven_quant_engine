@@ -4,8 +4,9 @@
 用于规划结构模型研究。现有预测、政策响应和投资者需求研究均可独立运行，无需 Julia。
 
 [第二轮 CE9–CE14](roadmap.md#computational-economics-with-julia)已实现
-[企业投资和融资约束](investment.md)、[资产需求和资金流](asset_demand.md)
-和[信息不对称与流动性](liquidity.md)。复用 14E 的时点持仓与识别诊断，CE6 的估计检验，
+[企业投资和融资约束](investment.md)、[资产需求和资金流](asset_demand.md)、
+[信息不对称与流动性](liquidity.md)和[宏观金融](macro_finance.md)。
+复用 14E 的时点持仓与识别诊断，CE6 的估计检验，
 以及 CE7–CE8 的市场出清与偏离检验。以相同的历史信息和损失日期比较结构模型与简化模型，
 分别报告经济机制、识别强度、数值误差和样本外表现。
 

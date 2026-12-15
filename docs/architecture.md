@@ -568,6 +568,13 @@ transfers against zero profit and the separate auction against its analytic
 solution. [Historical spreads](taq_spreads.md) use SIP times and ex-post
 marks. They cannot identify the structural fraction of informed orders.
 
+[CE12](macro_finance.md) adds balanced floating rate settlements to the
+two-asset CE5 household budgets. Each design faces the same policy
+innovations. Prices, consumption and asset choices adjust together. Python
+checks the implied exposures and equilibrium responses. A separate
+[SCF calculation](survey_exposure.md) applies the impact prices to fixed
+survey balances. It does not feed observations back into the model.
+
 ### Economic research priorities
 
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,

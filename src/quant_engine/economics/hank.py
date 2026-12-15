@@ -26,7 +26,7 @@ def _risks(p):
     return income, resale
 
 
-def _check_path(p, row, shock, assets, debt, price, initial):
+def _check_path(p, row, shock, assets, debt, price, initial, *, transfers=None):
     """Audit levels, including inherited assets, and each conditional retirement budget."""
     T, n = p["periods"], len(p["beta"])
     path = array(row["path"], (T, 9))
@@ -54,6 +54,8 @@ def _check_path(p, row, shock, assets, debt, price, initial):
     next_r = np.r_[r[1:], nominal[-1]]
     payoff = np.outer(np.r_[q[1:], price], resale) + d*next_y[:, None]
     young_budget = (1-d)*np.outer(y, p["young"]) - tax[:, None] - b - q[:, None]*h - c
+    if transfers is not None:
+        young_budget += array(transfers, (T, n))
     old_budget = ((1-d)*np.outer(next_y, p["old"])[:, :, None]*income + (next_r[:, None]*b)[:, :, None]
                   + h[:, :, None]*payoff[:, None, :] - old)
     budgets = max(np.max(abs(young_budget)), np.max(abs(old_budget)))

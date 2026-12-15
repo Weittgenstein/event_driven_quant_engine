@@ -17,6 +17,7 @@ import pandas as pd
 from quant_engine._reports import save_tables
 from quant_engine.datasets.models import instant
 from quant_engine.datasets.providers.tiingo import NoRedirect
+from quant_engine.economics.survey_exposure import household_balances
 
 
 SCF = "https://www.federalreserve.gov/econres/files/scfp2022excel.zip"
@@ -78,23 +79,15 @@ def read(root, url, as_of):
 
 def households(archive):
     fields = ["ASSET", "DEBT", "NETWORTH", "HEQUITY", "HDEBT"]
-    frame = pd.read_csv(archive.open("SCFP2022.csv"), usecols=["YY1", "Y1", "WGT", *fields])
+    frame, balance_error = household_balances(archive)
     replicate = frame.Y1 % 10
-    if (frame.empty or not np.isfinite(frame).all().all() or (frame.WGT <= 0).any()
-            or not (frame.Y1 // 10 == frame.YY1).all() or not frame.Y1.is_unique
-            or not replicate.isin(range(1, 6)).all() or not frame.groupby("YY1").size().eq(5).all()
-            or not frame[["HEQUITY", "HDEBT"]].isin([0, 1]).all().all()):
-        raise ValueError("Invalid SCF households, implicates or weights")
-    error = (frame.ASSET - frame.DEBT - frame.NETWORTH).abs()
-    if (error > .001 + 1e-9 * frame.ASSET).any():
-        raise ValueError("SCF balance sheet mismatch")
     # Survey weights can vary by implicate. Combine the five point estimates equally.
     estimates = pd.DataFrame.from_dict({
         i: np.average(group[fields], weights=group.WGT, axis=0)
         for i, group in frame.groupby(replicate)
     }, orient="index", columns=fields).rename_axis("implicate")
     return dict(households=int(frame.YY1.nunique()), rows=len(frame), dollars=2025,
-                max_balance_error=float(error.max()), weighted_means=estimates.mean().to_dict()), estimates
+                max_balance_error=balance_error, weighted_means=estimates.mean().to_dict()), estimates
 
 
 def filings(archive):
