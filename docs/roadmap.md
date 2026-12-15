@@ -373,6 +373,26 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 revision `11d5ffc` passed **2,024 tests** with no skips in
+379.13 s, including 58 additions and 17 tests on an isolated disposable
+PostgreSQL 16.16 instance. An offline wheel installed outside the checkout
+reproduced all 30 CSV files byte for byte.
+
+- [Phase 27](strategy_operation.md) matched 6,616 net and 19,848 strategy
+  statements to the cent. Across 612 adaptive allocations the maximum
+  difference from an independent continuous solution was below .665 bp.
+  Fewer alerts did not guarantee higher net P&L on the 2018 two-stock replay.
+- [CE14](empirical_validation.md) froze two structural mixtures and AR(1)
+  on 16 first releases. On 25 subsequent paired GDP targets the primary
+  structural forecast reduced MAE by .679 percentage points. The paired
+  95% interval included zero. Omitting 2020Q3–2021Q2 reversed both the error
+  and synthetic utility differences in a retrospective sensitivity check.
+- [LLM17](research_teams.md) matched 216 scheduled decisions across a
+  restart and an uninterrupted wheel run. Both local models used 6,012
+  tokens per arm. The single worker and three-role team achieved identical
+  arbitration accuracy within each model, 5/12 and 2/12 respectively.
+  This harness study does not extend native LLM2 client coverage.
+
 On 2026-12-15 revision `0e809d7` passed **1,966 tests** with no skips in
 369.91 s, including 88 additions and 17 tests on a disposable PostgreSQL
 16.16 instance. An offline wheel installed outside the checkout reproduced
