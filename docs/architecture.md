@@ -599,6 +599,12 @@ posterior under two priors. Truth enters the scoring stage after estimation.
 A fully randomized report has a flat likelihood, so simulated estimators return
 the full grid and withhold point estimates.
 
+[CE14](empirical_validation.md) freezes the two RBC mixtures and the AR
+coefficients before the first evaluation origin. Only filtered states and
+observable lags update. Both models share the first-release calendar and
+one action set. Training identification, forecast losses and the synthetic
+utility comparison remain separate. Revised GDP is a retrospective stress.
+
 ### Economic research priorities
 
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,

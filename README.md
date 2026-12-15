@@ -159,6 +159,7 @@ The forecast archive and reference accounts are under `references/`.
 | How does policy affect heterogeneous households? | `examples/hank.py` with Julia | [Life-cycle HANK](docs/economics.md#ce5) |
 | Who bears a policy rate change? | `examples/macro_finance.py` with Julia | [Household exposures and policy transmission](docs/macro_finance.md) · [SCF checks](docs/survey_exposure.md) |
 | Can noisy trade signs identify informed arrivals? | `examples/structural_inference.py` with Julia and `.[econometrics]` | [Recovery, interval coverage and prior sensitivity](docs/structural_inference.md) |
+| Do frozen structural forecasts improve decisions on the same release calendar? | `examples/empirical_validation.py` with Julia and `.[econometrics]` | [Paired GDP validation](docs/empirical_validation.md) |
 | Can a structural model forecast GDP first releases? | `examples/structural_estimation.py` with Julia and `.[econometrics]` | [Synthetic recovery and offline GDP replay](docs/economics.md#ce6) |
 | How do equilibrium and empirical pricing kernels compare? | `examples/equilibrium.py` with Julia and `.[econometrics]` | [Lucas trees and held-out Euler errors](docs/equilibrium.md) |
 | How much does aggregate trading speed change liquidation policy? | `examples/crowding.py` with Julia | [Mean field game](docs/crowding.md) |
