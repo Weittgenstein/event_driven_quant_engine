@@ -370,6 +370,24 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 revision `0e809d7` passed **1,966 tests** with no skips in
+369.91 s, including 88 additions and 17 tests on a disposable PostgreSQL
+16.16 instance. An offline wheel installed outside the checkout reproduced
+the decisions, token counts and numerical results of the two local models
+and the rule controls. The four CE13 CSV files matched byte for byte.
+
+- [LLM15](research_code.md) checked 22 isolated executions. Neither local
+  model solved the generation or repair tasks. A separate rule check on
+  19 archived stocks matched 37,753 training windows after corporate actions.
+- [LLM16](agent_discovery.md) verified 149,400 synthetic signal values and
+  replayed all 66 successes and six failures. The local models interpreted
+  3/12 and 1/12 first-sample outcomes correctly. Exhaustive sign enumeration
+  moved six of 54 adjusted results above .05 in a post hoc sensitivity check.
+- [CE13](structural_inference.md) matched Julia with independent formulas
+  within 4.45e−16. Direct convolution and finer posterior integration
+  confirmed all 10,000 coverage flags. At 40% misclassification the two
+  priors covered the true informed share in 500/500 and 0/500 samples.
+
 On 2026-12-15 the fixed revision `cac7a34` passed **1,878 tests** with no
 skips in 338.79 s, including 17 on an isolated disposable PostgreSQL 16
 database. An earlier run spanned a commit and the MCP profile comparison

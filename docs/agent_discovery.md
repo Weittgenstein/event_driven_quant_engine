@@ -46,16 +46,73 @@
 2026-12-15，llama-cpp-python 0.3.38，种子 42，贪心解码。提议的符号表示方向。
 复制四列各行合计 12 项。无依据支持指模型回答支持而首份样本按协议未支持。
 
-| 规划器 | 提议 | 复制支持 | 复制反证 | 证据不足 | 全族保留结论 | 首份判对 | 无依据支持 | token |
+| 规划器 | 提议 | 复制支持 | 复制反证 | 证据不足 | 全族暂不判定 | 首份判对 | 无依据支持 | token |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 规则 | −1、−5、+20 | 3 | 2 | 4 | 3 | 12/12 | 0 | 0 |
 | SmolLM2 09816acd | −2、−10、+15 | 3 | 2 | 4 | 3 | 3/12 | 0 | 1618 |
 | SmolLM2 7be6f65f | +2、+10、+20 | 1 | 2 | 6 | 3 | 1/12 | 5 | 1617 |
 
 每组各有两次预期的训练失败，零信号的三项均未出现可复制的显著结果。
-第一份模型始终选择证据不足。第二份在零信号和失败情形也给出无依据的支持。
+第一个模型始终选择证据不足。第二个模型在零信号和失败情形也给出无依据的支持。
 快速反转在负自相关下得到支持，在正自相关下受到反证。结果仅适用于该合成设计。
 
 每次在 `outputs/agent_discovery/<id>/` 新建 `plan.json`、`declarations.json`、
 `registry/` 与 `results.json`。结果包含计划和登记摘要、模型哈希、选择与成本、
 执行回执、原始试验与重放引用、反证和复制结果。试验 ID、时间和发布摘要随运行变化。
+
+## 事后敏感性 · 穷举符号翻转
+
+在 `0e809d7` 的完整族中，每条验证路径有 8 个完整的 10 日块和最后一个 6 日块。
+联合符号仅有 512 种可能。保留预注册的 999 次随机抽取及模型原答，
+另对相同日历、相同假设穷举全部符号，按完整分布计算双侧尾概率再做 Holm 校正。
+穷举消除了符号抽样误差，仍依赖块符号不变性。
+
+54 项可检验结果中有 6 项由显著变为证据不足，调整后 p 从 .044–.050
+变为 .05078125–.0625。**这六项不宜作为稳定证据。**
+另用生成时的创新、线性滤波和各窗口对数收益之和独立重建秩，
+54 个平均 Rank IC 最大绝对差异为 1.12e−16 以内。下表为穷举后的双样本结论。
+
+| 规划器 | 复制支持 | 复制反证 | 证据不足 | 全族暂不判定 |
+| --- | ---: | ---: | ---: | ---: |
+| 规则 | 2 | 2 | 5 | 3 |
+| SmolLM2 09816acd | 2 | 1 | 6 | 3 |
+| SmolLM2 7be6f65f | 1 | 1 | 7 | 3 |
+
+以下命令的参数为包含 `results.json` 的运行目录。只读取已冻结的每日序列，
+打印跨阈值的规划器、情形、样本、候选、原 p 与穷举 p。
+
+```sh
+.venv/bin/python - "outputs/agent_discovery/<id>" <<'PY'
+from itertools import product
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+from quant_engine.experiments import Registry
+from quant_engine.experiments.reliability import verify_frozen
+
+root = Path(sys.argv[1])
+db = Registry(root/"registry")
+signs = np.array(list(product((-1, 1), repeat=9)))
+for planner in json.loads((root/"results.json").read_text())["planners"]:
+    for case, pair in planner.get("pairs", {}).items():
+        for sample in ("first", "second"):
+            run = pair[sample]
+            if run["pin"] is None:
+                continue
+            key = run["experiment"]
+            pin = verify_frozen(db, key, expected_sha256=run["pin"])
+            x = np.column_stack([db.daily(key, ref["original_id"]).loc["validation", "rank_ic"]
+                                 for ref in pin["references"]])
+            assert x.shape == (86, 3) and np.isfinite(x).all()
+            blocks = np.add.reduceat(x, np.arange(0, 86, 10), axis=0)
+            p = (abs(signs @ blocks) >= abs(blocks.sum(axis=0)) - 1e-12).mean(axis=0)
+            order = p.argsort()
+            holm = np.empty(3)
+            holm[order] = np.minimum(1., np.maximum.accumulate(p[order]*[3, 2, 1]))
+            for row, q in zip(run["trials"], holm, strict=True):
+                if (row["p_holm"] <= .05) != (q <= .05):
+                    print(planner["planner"], case, sample, row["name"], row["p_holm"], q)
+PY
+```
