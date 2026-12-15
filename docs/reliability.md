@@ -60,6 +60,7 @@ report = verify_frozen(db, key, expected_sha256=folder.name)
 
 ## 2026-12-15 离线复核
 
+环境为 Python 3.12.3、NumPy 2.5.3、pandas 3.0.6、PyArrow 26.0.1。
 使用 8 个时间块、70 个对称分割、5 阶 Bartlett 核，夏普比率按单期报告。
 
 | 样本 | 验证期数 | 最高者 | Sharpe | PSR | DSR | HAC 敏感性 | 联合敏感性 | PBO |
@@ -82,3 +83,27 @@ report = verify_frozen(db, key, expected_sha256=folder.name)
 独立高斯近似下，至少一次越过单侧 5% 门槛的概率为 `1 − 0.95^12 ≈ 46%`，
 与未校正的模拟相符。DSR 的经验误报率随依赖结构改变。零次越界仍有模拟误差，
 这些诊断不保证在其他分布下控制家族错误率，也不能替代独立检验。
+
+### 追加的模拟精度检查
+
+首轮独立路径中，500 次没有出现 DSR 越界。为区分小概率与零概率，
+另换种子各模拟 10,000 次。保持 236 期、12 个候选、8 块、4 期正序间隔、
+5 阶带宽及 0.05 门槛不变。以下为补充模拟，未改变前述登记、原报告或评价门槛。
+
+| ρ | AR | 种子 | PSR 越界 | DSR 越界及 95% Wilson 区间 | HAC 越界 | 联合敏感性越界 | 平均 PBO |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0 | 25011 | 45.65% | 0.09% (0.05%–0.17%) | 0.15% | 1.01% | 0.5032 |
+| 0.5 | 0.3 | 25012 | 46.96% | 6.31% (5.85%–6.80%) | 2.86% | 4.10% | 0.4922 |
+
+在指定的相关路径下，主 DSR 的误报率区间超过了名义 5%。区间只衡量给定数据生成过程
+下的蒙特卡洛误差，未覆盖真实收益分布的不确定性。不能据此挑选最接近 5% 的方法，
+再对同一批数据声称检验有效。
+
+```python
+from quant_engine.experiments.diagnostics import calibrate
+
+for seed, rho, ar in [(25011, 0., 0.), (25012, .5, .3)]:
+    check = calibrate(periods=236, candidates=12, trials=12, paths=10000, seed=seed,
+                      rho=rho, ar=ar, blocks=8, embargo=4, lags=5, alpha=.05)
+    print(check["mean_pbo"], check["rates"])
+```

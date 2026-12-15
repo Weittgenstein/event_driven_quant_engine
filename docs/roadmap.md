@@ -368,6 +368,29 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 the code in `c6128b2` passed **1,787 tests** with no skips in
+373.00 s, including 78 additions and 17 tests on an isolated disposable
+PostgreSQL 16.16 instance.
+
+An installed wheel outside the checkout reproduced all 14 [Phase 25](reliability.md)
+CSVs byte for byte, including the two synthetic nulls for each study.
+Both the synthetic panel and the local three-stock survivor snapshot replayed
+12/12 candidates. The validation winners had DSRs of 0.228 and 0.626.
+The final fifth stayed sealed. In a separate 10,000-path check per scenario
+the DSR flag fired 9 times under independence and 631 times with cross-sectional
+correlation 0.5 and AR coefficient 0.3. The 95% Wilson interval in the latter
+design was 5.85%–6.80%.
+
+- [LLM13](evidence_memory.md) compared four recipients of one earlier QAH
+  study. Sharing recovered 6/6 citations, including 2/2 adverse findings.
+  The conflict probe leaked 0/7 forbidden references. All four research
+  conclusions remained inconclusive.
+- [LLM14](literature.md) registered a fixed synthetic sample from two abstracts.
+  Both rule layouts passed. Each SmolLM2 model answered 3/10 choices correctly
+  and completed 0/2 valid proposals. The wheel matched the decisions in all
+  six proposals, including token counts, and reproduced the memory
+  benchmark scores. The single two-factor declaration had zero attempts.
+
 On 2026-12-15 the code in `a338da3` passed **1,709 tests** with no skips in
 423.27 s, including 70 additions and 17 tests on isolated disposable
 PostgreSQL 16.16. Earlier full runs exposed clock corrections during mission
