@@ -319,6 +319,12 @@ declaration records the primary test, alternative mechanism and stopping rule.
 Registration and verification share a transaction under a stable evidence
 snapshot. The planner receives no registry, evaluation or trading capability.
 
+[Generated research code](research_code.md) receives one chronological
+price window at a time. Only the disposable [numeric worker](isolated.md)
+parses submitted syntax. The host owns clocks, reference values and the
+journal. A separate local grant enables execution. Missing isolation closes
+this path, without changing the Lab, MCP or broker permissions.
+
 ### Mission duration and market clocks
 
 [Mission timers](../src/quant_engine/mission_clock.py) keep duration budgets

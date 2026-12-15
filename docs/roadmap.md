@@ -11,7 +11,7 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [Phase 25](reliability.md), [Phase 26](capacity.md),
 [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
 [CE10](asset_demand.md), [CE11](liquidity.md), [CE12](macro_finance.md),
-LLM1 and [LLM3–LLM14](llm_agents.md#llm3).
+LLM1 and [LLM3–LLM15](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
@@ -26,10 +26,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM15 — Isolated code execution
+### LLM16 — Factor discovery
 
-Run and repair generated research code with bounded data access, compute,
-network and output permissions. Verify denial and cleanup.
+Compare proposals, refutation and independent replication under equal trial
+budgets, including null and failed trials.
 
 ## Execution sequence
 
@@ -223,7 +223,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM14 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM15 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -245,7 +245,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM12 · Model and harness benchmark | LLM7, LLM11 | [Verified locally](llm_agents.md#llm12). Matched 36 direct and QAH pairs over two repetitions. Neither local model completed a whole path in compliance. Native LLM2 coverage remains partial. |
 | LLM13 · Long-term memory | LLM4, 25 | [Verified locally](evidence_memory.md). Retrieved 6/6 citations and 2/2 adverse results. Rejected all seven prohibited references. |
 | LLM14 · Literature and hypotheses | LLM13 | [Verified locally](literature.md). Bound two abstracts to a fixed, unscored declaration. Both models failed the complete proposal check. |
-| LLM15 · Isolated code execution | LLM14 | Run and repair generated research code under bounded data access, compute, network and output permissions. Test denial and cleanup. |
+| LLM15 · Isolated code execution | LLM14 | [Verified locally](research_code.md). Enforced numerical isolation and cleanup. Both models failed generation and repair. |
 | LLM16 · Factor discovery | 13, 25, LLM15 | Compare proposals, refutation and independent replication under equal trial budgets, including null and failed trials. |
 | LLM17 · Research teams | LLM9, LLM16 | Verify task scheduling, conflict resolution and independent checks against a single worker at equal cost. |
 | LLM18 · Autonomous paper management | 28, LLM17 | Evaluate long mandates through drift, outages, revocation and handover. Reconcile every effect. Live deployment requires a separate decision. |
@@ -958,6 +958,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - LLM12 [model and harness benchmark](llm_agents.md#llm12) with fixed probes, two local GGUFs and independent settlement checks.
 - LLM13 [dated memory](evidence_memory.md) with source verification, grants, revisions and conflicting evidence.
 - LLM14 [literature and hypotheses](literature.md) with two abstracts, competing explanations and a single unscored registration.
+- LLM15 [isolated numerical programs](research_code.md) with a separate execution grant, bounded inputs and one repair.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
