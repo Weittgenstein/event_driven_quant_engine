@@ -10,7 +10,7 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
 [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [Phase 25](reliability.md),
 [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
-[CE10](asset_demand.md), LLM1 and [LLM3–LLM14](llm_agents.md#llm3).
+[CE10](asset_demand.md), [CE11](liquidity.md), LLM1 and [LLM3–LLM14](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
@@ -25,11 +25,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE11 — Information and liquidity
+### Phase 26 — Costs and capacity
 
-Recover the no-asymmetry benchmark in a market with informed and
-uninformed order flow. Reconcile conditional prices, the bid–ask spread
-and losses to informed traders against an independent reference.
+Stress a frozen strategy at increasing sizes. Attribute the implementation
+shortfall and report missing borrow inputs and uncertainty in capacity.
 
 ## Execution sequence
 
@@ -189,7 +188,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1–CE10 implemented.** The numbers group related work.
+**CE1–CE11 implemented.** The numbers group related work.
 CE4 preceded CE3 because its discrete-time DSGE methods did not depend on 17D.
 
 **CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
@@ -208,7 +207,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE8 · Mean field games | CE1, 17D | [Implemented](crowding.md). Solve a crowding game with aggregate price impact. Recover independent controls at zero interaction. Check the population fixed point and gains from unilateral deviations before comparing finite populations in Phases 20–21. |
 | CE9 · Corporate investment | CE2, 24 | [Verified](investment.md). Checked capital, owner cash flows, the unconstrained policy and shadow values across 12 synthetic firm designs. |
 | CE10 · Asset demand | 14E, CE7–9 | [Verified](asset_demand.md). Recovered two CES elasticities, blocked weak and invalid designs and reconciled eleven synthetic market scenarios. |
-| CE11 · Information and liquidity | 14, 20, CE10 | Recover a no-asymmetry benchmark. Decompose spreads and losses to informed flow. |
+| CE11 · Information and liquidity | 14, 20, CE10 | [Verified](liquidity.md). Recovered symmetric information, conditional prices and dealer transfers at 126 nodes. Checked four auctions and [historical spreads](taq_spreads.md) separately. |
 | CE12 · Macro-finance | CE5–7, CE10 | Reconcile heterogeneous household exposures and policy transmission against matched aggregate shocks. |
 | CE13 · Structural inference | CE6, CE9–12 | Extend estimation to indirect inference, simulated moments and Bayesian estimation. Test parameter recovery, weak identification and interval coverage. |
 | CE14 · Empirical structural validation | CE13, 24, 27 | Compare frozen structural and reduced-form forecasts using the same vintages and loss calendar. Separate fit, identification and welfare. |
@@ -927,6 +926,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - CE8 [trade crowding](crowding.md) with population consistency, unilateral deviation costs and a continuous limit.
 - CE9 [firm investment and financing](investment.md) with a dynamic policy, independent constrained solve and shadow-value checks.
 - CE10 [asset demand](asset_demand.md) with IV diagnostics, flow shocks, outside cash and fixed-supply clearing.
+- CE11 [information and liquidity](liquidity.md) with sequential trades, a single auction and separate historical diagnostics.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

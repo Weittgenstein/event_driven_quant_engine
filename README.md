@@ -158,6 +158,7 @@ The forecast archive and reference accounts are under `references/`.
 | How much does aggregate trading speed change liquidation policy? | `examples/crowding.py` with Julia | [Mean field game](docs/crowding.md) |
 | How does a limit on annual equity financing affect investment and firm value? | `examples/investment.py` with Julia and SciPy | [Corporate investment](docs/investment.md) |
 | How do portfolio flows move prices when holdings identify demand? | `examples/asset_demand.py` with Julia and `.[econometrics]` | [Elasticities and market clearing](docs/asset_demand.md) |
+| How much spread covers informed trading? | `examples/liquidity.py` with Julia and SciPy | [Quotes and auctions](docs/liquidity.md) · [TAQ diagnostics](docs/taq_spreads.md) |
 | How do P forecasts, Q marks and investor outcomes compare? | `examples/joint_research.py` with `.[econometrics]` and Julia for policies | [Premia, hedge accounts and frozen policies](docs/joint.md) |
 | What changed at each GDP nowcast update? | `examples/nowcast.py` | [Vintage replay and forecast errors](docs/economics.md) |
 | How do European option prices converge to Black–Scholes? | `examples/european_pricing.py` with `.[pricing]` | [P/Q diagnostics and pricing errors](docs/derivatives.md#reproduce-the-benchmark) |

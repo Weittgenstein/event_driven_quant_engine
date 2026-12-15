@@ -555,6 +555,13 @@ an outside good. Python checks each investor's budget, funding, prices and
 local derivatives independently. A change in the firm anchor holds supplies
 fixed and does not feed prices back into the firm's investment decision.
 
+[CE11](liquidity.md) uses the CE10 two-fund clearing problem to construct a
+pair of possible payoffs. Julia propagates the joint distribution of hidden
+value and public order histories. Python checks quotes against Phase 14E,
+transfers against zero profit and the separate auction against its analytic
+solution. [Historical spreads](taq_spreads.md) use SIP times and ex-post
+marks. They cannot identify the structural fraction of informed orders.
+
 ### Economic research priorities
 
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,

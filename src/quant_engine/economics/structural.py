@@ -25,7 +25,8 @@ def array(values, shape):
 
 def benchmark(name, units, parameters, verify, *, depot=DEPOT, julia="julia", timeout=90):
     require(name in ("households", "dsge", "continuous", "hank", "measurement", "equilibrium",
-                     "exchange", "crowding", "investment", "asset_demand"), "Unknown structural model")
+                     "exchange", "crowding", "investment", "asset_demand", "liquidity"),
+            "Unknown structural model")
     schema = f"ce.{name}.v1"
     script = name + ".jl"
     request = dict(schema=schema, units=units, parameters=parameters)
@@ -55,6 +56,8 @@ def benchmark(name, units, parameters, verify, *, depot=DEPOT, julia="julia", ti
     if name == "asset_demand":
         sources.extend(PROJECT.parent / f for f in ("investment.py", "_asset_iv.py", "demand.py"))
         sources.append(PROJECT.parent.parent / "econometrics" / "causal.py")
+    if name == "liquidity":
+        sources.extend(PROJECT.parent / f for f in ("information.py", "asset_demand.py"))
     data.update(parameters=parameters, snapshot_sha256=fingerprint, python=platform.python_version(),
                 numpy=np.__version__, source_sha256={p.name: sha256(p.read_bytes()).hexdigest() for p in sources},
                 preparation_seconds=prepared-start, subprocess_seconds=returned-prepared,
