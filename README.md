@@ -131,6 +131,7 @@ The forecast archive and reference accounts are under `references/`.
 | Can a release wake a mission exactly once after reconnect? | `examples/event_missions.py` with `.[tools]` | [Event replay](docs/llm_agents.md#llm8) |
 | Do the three client configurations match the CLI? | `python -m examples.lab_clients` with `.[mcp]` | [Adapter and client checks](docs/llm_agents.md#外部客户端) |
 | Does a bounded search improve on a fixed factor? | `examples/discover_factors.py` | [Rolling selection and frozen holdout](docs/experiments.md#phase-13g--冻结留出与账本核对) |
+| How often does picking a Sharpe winner flag pure noise? | `examples/search_reliability.py` | [Search reliability and sealed inputs](docs/reliability.md) |
 | Which labels had matured by a training cutoff? | `examples/build_ml_dataset.py` | [Datasets and forecasts](docs/ml.md) |
 | Do L1 inputs help boosting or GRU forecasts? | `examples/advanced_models.py` | [Matched forecasts and neural SDF](docs/advanced_models.md) |
 | Can RL recover known optima and value a logged policy? | `examples/learning_basics.py` | [Control, gradients and offline RL](docs/learning_basics.md) |

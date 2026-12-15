@@ -82,6 +82,13 @@ again at each refit and compares paired forecasts using the archived prefix.
 The separate holdout step verifies the frozen decision against the full panel,
 refits coefficients and reconciles two accounts without revising the validation winner.
 
+[Fixed-family reliability](reliability.md) binds a separate protocol to the same
+registry. The protocol fixes an ordered set, a common return horizon, a maturity
+schedule and two null simulations. It rejects missing trials and separates
+retrospective symmetric splits from trailing-window selection. The registry
+pins the first complete validation report and verifies references on reuse.
+A report grants no access to the discovery holdout.
+
 [Economic research](economics.md) reconstructs the provider information set at
 each effective update. Monthly observations feed a one-sided dynamic factor.
 An expanding quarterly bridge and mean benchmark use the same mature initial

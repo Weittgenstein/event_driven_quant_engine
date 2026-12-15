@@ -17,6 +17,10 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS experiments (
     id TEXT PRIMARY KEY, created_at TEXT NOT NULL, settings TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS reliability_reports (
+    experiment_id TEXT PRIMARY KEY REFERENCES experiments(id),
+    manifest_sha256 TEXT NOT NULL, published_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS trials (
     experiment_id TEXT NOT NULL REFERENCES experiments(id),
     number INTEGER NOT NULL, config_hash TEXT NOT NULL, config TEXT NOT NULL,
