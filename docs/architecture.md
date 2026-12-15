@@ -331,6 +331,12 @@ attempt, replay and fresh sample. An independent rank and maturity calculation
 checks the daily evidence. Failed families retain all attempts and withhold
 conclusions. The host grades model answers separately from its own tests.
 
+[Research teams](research_teams.md) share one predeclared, replicated panel.
+The scheduler owns a persistent task graph and one cost ledger per arm.
+Fresh reviewers cannot see the first vote. Both arbitration paths receive
+two sets of evidence and must pass the same independent host checks.
+An unknown inference result stops the arm without issuing another call.
+
 ### Mission duration and market clocks
 
 [Mission timers](../src/quant_engine/mission_clock.py) keep duration budgets

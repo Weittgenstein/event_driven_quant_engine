@@ -13,7 +13,7 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
 [CE10](asset_demand.md), [CE11](liquidity.md), [CE12](macro_finance.md), [CE13](structural_inference.md),
 [CE14](empirical_validation.md),
-LLM1 and [LLM3–LLM16](llm_agents.md#llm3).
+LLM1 and [LLM3–LLM17](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
@@ -28,10 +28,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM17 — Research teams
+### Phase 28 — Extended paper operation
 
-Verify task scheduling, conflict resolution and independent checks against a
-single worker at equal cost.
+Rehearse multi-session outage and restore with scheduled supervision,
+authorization renewal and paper-only adapters. Require external confirmations
+before claiming connectivity.
 
 ## Execution sequence
 
@@ -225,7 +226,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM16 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM17 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -249,7 +250,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM14 · Literature and hypotheses | LLM13 | [Verified locally](literature.md). Bound two abstracts to a fixed, unscored declaration. Both models failed the complete proposal check. |
 | LLM15 · Isolated code execution | LLM14 | [Verified locally](research_code.md). Enforced numerical isolation and cleanup. Both models failed generation and repair. |
 | LLM16 · Factor discovery | 13, 25, LLM15 | [Verified locally](agent_discovery.md). Replayed all 72 trials, including six failures. Checked daily evidence and fresh samples separately. |
-| LLM17 · Research teams | LLM9, LLM16 | Verify task scheduling, conflict resolution and independent checks against a single worker at equal cost. |
+| LLM17 · Research teams | LLM9, LLM16 | [Verified locally](research_teams.md). Compared arbitration, failures and recovery with one worker at equal calls and tokens. No gain on either local model. |
 | LLM18 · Autonomous paper management | 28, LLM17 | Evaluate long mandates through drift, outages, revocation and handover. Reconcile every effect. Live deployment requires a separate decision. |
 
 ### Shared stochastic analysis for Phases 16 and 17
@@ -983,6 +984,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - LLM14 [literature and hypotheses](literature.md) with two abstracts, competing explanations and a single unscored registration.
 - LLM15 [isolated numerical programs](research_code.md) with a separate execution grant, bounded inputs and one repair.
 - LLM16 [factor discovery](agent_discovery.md) with equal budgets, paired samples, failures and independent refutation checks.
+- LLM17 [research teams](research_teams.md) with bounded scheduling, blinded replication, adjudication and a matched single worker.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).
