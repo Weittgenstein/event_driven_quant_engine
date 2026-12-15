@@ -167,12 +167,24 @@ def plan(ctx, intent, *, policy=FEES):
                 or abs(solution.sum()-1) > 1e-9):
             return Plan(ctx, intent, (), (), "capital_limit")
         weights = split(10000, [round(w*10**10) for w in solution])
-    exposure = REQUESTS[intent]
+    return _targets(ctx, intent, weights, REQUESTS[intent], policy)
+
+
+def _targets(ctx, intent, weights, exposure, policy):
     targets = tuple(tuple(ctx.nav*w*exposure//(10**8*price) if j == pick else 0
                           for j, price in enumerate(ctx.prices))
                     for w, pick in zip(weights, ctx.picks, strict=True))
     reason = _risk(ctx, weights, exposure, targets, policy)
     return Plan(ctx, intent, weights, targets, reason)
+
+
+def _decision(ctx, intent, policy, sessions, closed):
+    # Research-only policy with a longer price window and finalized prior alerts.
+    # REQUESTS is also an authorization menu for paper and model callers.
+    if type(intent) is str and intent == "risk_budget":
+        from .strategy_operation import budget_plan
+        return budget_plan(ctx, sessions, closed, policy)
+    return plan(ctx, intent, policy=policy)
 
 
 def orders_for(proposal):
@@ -250,7 +262,8 @@ def replay(sessions, decide, *, capital=CAPITAL, policy=FEES):
                     ctx = _context(history, sessions[i-10:i+1], balance, tuple(b.positions for b in books))
                     choice = decide(ctx)
                     if choice is not None:
-                        proposal = plan(ctx, choice, policy=policy)
+                        proposal = _decision(ctx, choice, policy, sessions[max(i-25, 0):i+1],
+                                             tuple(ledger[-5:]))
                 batch = orders_for(proposal)
                 orders.extend(batch)
                 return batch
@@ -297,7 +310,8 @@ def reconcile(run, sessions, *, capital=CAPITAL, policy=FEES):
         if pending:
             check(i >= 10 and i % 5 == 0, "decision clock")
             ctx = _context(history, sessions[i-10:i+1], net.balance, tuple(b.positions for b in books))
-            check(pending == plan(ctx, pending.intent, policy=policy), "optimization")
+            check(pending == _decision(ctx, pending.intent, policy, sessions[max(i-25, 0):i+1],
+                                       run.ledger[i-5:i]), "optimization")
             orders.extend(orders_for(pending))
         previous, prior = day, books
     check(tuple(orders) == run.orders, "net instructions")

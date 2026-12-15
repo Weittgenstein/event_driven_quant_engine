@@ -443,6 +443,10 @@ fills and marking, before submission. Only net external orders reach the
 cash account. Virtual books settle internal crosses at the next open and
 share actual commissions by external filled lots. A separate mark-to-market
 check excludes transfers from returns and ties every book to the net account.
+[Phase 27](strategy_operation.md) computes Euler contributions from actual
+holdings, including duplicate picks. Its research-only allocator uses current
+closing prices and five prior finalized alarms. A separate evaluator checks
+injected events against both fixed and adaptive books on the same tape.
 The [learning studies](roadmap.md#reinforcement-learning-in-phase-21) stay
 optional, including the [separate proposal journal](learning_factors.md).
 
