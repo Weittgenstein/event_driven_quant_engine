@@ -10,7 +10,7 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
 [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [Phase 25](reliability.md), [Phase 26](capacity.md),
 [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
-[CE10](asset_demand.md), [CE11](liquidity.md), [CE12](macro_finance.md),
+[CE10](asset_demand.md), [CE11](liquidity.md), [CE12](macro_finance.md), [CE13](structural_inference.md),
 LLM1 and [LLM3–LLM16](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
@@ -26,10 +26,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### CE13 — Structural inference
+### Phase 27 — Multi-strategy operation
 
-Extend estimation to indirect inference, simulated moments and Bayesian
-estimation. Test parameter recovery, weak identification and interval coverage.
+Reconcile net and strategy P&L through common shocks and compare alarms with a
+fixed allocation. Include dynamic allocation, risk budgets, stress and failure detection.
 
 ## Execution sequence
 
@@ -189,7 +189,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1–CE12 implemented.** The numbers group related work.
+**CE1–CE13 implemented.** The numbers group related work.
 CE4 preceded CE3 because its discrete-time DSGE methods did not depend on 17D.
 
 **CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
@@ -210,7 +210,7 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE10 · Asset demand | 14E, CE7–9 | [Verified](asset_demand.md). Recovered two CES elasticities, blocked weak and invalid designs and reconciled eleven synthetic market scenarios. |
 | CE11 · Information and liquidity | 14, 20, CE10 | [Verified](liquidity.md). Recovered symmetric information, conditional prices and dealer transfers at 126 nodes. Checked four auctions and [historical spreads](taq_spreads.md) separately. |
 | CE12 · Macro-finance | CE5–7, CE10 | [Verified](macro_finance.md). Reconciled portfolios and policy responses on 15 matched paths and checked [SCF exposure](survey_exposure.md) separately. |
-| CE13 · Structural inference | CE6, CE9–12 | Extend estimation to indirect inference, simulated moments and Bayesian estimation. Test parameter recovery, weak identification and interval coverage. |
+| CE13 · Structural inference | CE6, CE9–12 | [Verified](structural_inference.md). Compared simulated moments, indirect inference and two priors across five designs with 500 repetitions each. |
 | CE14 · Empirical structural validation | CE13, 24, 27 | Compare frozen structural and reduced-form forecasts using the same vintages and loss calendar. Separate fit, identification and welfare. |
 
 For the economic benchmarks, predeclare residual norms and tolerances. Report
@@ -944,6 +944,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - CE10 [asset demand](asset_demand.md) with IV diagnostics, flow shocks, outside cash and fixed-supply clearing.
 - CE11 [information and liquidity](liquidity.md) with sequential trades, a single auction and separate historical diagnostics.
 - CE12 [macro-finance](macro_finance.md) with fixed and floating household exposures under matched policy innovations.
+- CE13 [structural inference](structural_inference.md) with noisy order signs, identification diagnostics and repeated coverage.
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,

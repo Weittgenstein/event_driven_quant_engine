@@ -587,6 +587,14 @@ checks the implied exposures and equilibrium responses. A separate
 [SCF calculation](survey_exposure.md) applies the impact prices to fixed
 survey balances. It does not feed observations back into the model.
 
+[CE13](structural_inference.md) inverts the CE11 four-order sign distribution
+at known reporting error rates. Julia enumerates the latent paths and simulates
+auxiliary statistics using common draws. Python generates separate observations,
+checks the binding functions, inverts finite-sample tests and integrates the
+posterior under two priors. Truth enters the scoring stage after estimation.
+A fully randomized report has a flat likelihood, so simulated estimators return
+the full grid and withhold point estimates.
+
 ### Economic research priorities
 
 - **Microeconomics.** Investigate firm pricing power, investor demand elasticities,
