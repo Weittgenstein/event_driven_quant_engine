@@ -306,6 +306,13 @@ visible revision per authorized source, with explicit publication, availability
 and receipt constraints. Preserve adverse evidence within the byte budget or
 fail the request. Neither the context nor a citation can authorize an action.
 
+[Literature proposals](literature.md) consume two host-checked summaries.
+The host reconstructs citations, checks the plan and every bounded decision,
+and independently regenerates the archived sample. One unscored Phase 25
+declaration records the primary test, alternative mechanism and stopping rule.
+Registration and verification share a transaction under a stable evidence
+snapshot. The planner receives no registry, evaluation or trading capability.
+
 ### Mission duration and market clocks
 
 [Mission timers](../src/quant_engine/mission_clock.py) keep duration budgets
