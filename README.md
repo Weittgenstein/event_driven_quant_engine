@@ -131,6 +131,7 @@ The forecast archive and reference accounts are under `references/`.
 | Can a later mission cite an earlier result without seeing future corrections? | `examples/evidence_memory.py` with `.[tools]` | [Dated evidence and counterevidence](docs/evidence_memory.md) |
 | Can two papers lead to a falsifiable study before seeing outcomes? | `examples/literature.py` with `.[tools]` | [Evidence and preregistration](docs/literature.md) |
 | Can a generated factor be checked and repaired under isolation? | `examples/research_code.py --execute` with `.[tools]` and bubblewrap | [Limited arithmetic and repair](docs/research_code.md) |
+| Which proposals survive refutation and a fresh sample? | `examples/agent_discovery.py --run` with `.[tools]` and bubblewrap | [Paired factor discovery](docs/agent_discovery.md) |
 | Can a release wake a mission exactly once after reconnect? | `examples/event_missions.py` with `.[tools]` | [Event replay](docs/llm_agents.md#llm8) |
 | Do the three client configurations match the CLI? | `python -m examples.lab_clients` with `.[mcp]` | [Adapter and client checks](docs/llm_agents.md#外部客户端) |
 | Does a bounded search improve on a fixed factor? | `examples/discover_factors.py` | [Rolling selection and frozen holdout](docs/experiments.md#phase-13g--冻结留出与账本核对) |

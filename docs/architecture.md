@@ -325,6 +325,12 @@ parses submitted syntax. The host owns clocks, reference values and the
 journal. A separate local grant enables execution. Missing isolation closes
 this path, without changing the Lab, MCP or broker permissions.
 
+[Factor discovery](agent_discovery.md) freezes each planner’s signed return
+windows before any scoring. A shared Phase 13 registry separates the original
+attempt, replay and fresh sample. An independent rank and maturity calculation
+checks the daily evidence. Failed families retain all attempts and withhold
+conclusions. The host grades model answers separately from its own tests.
+
 ### Mission duration and market clocks
 
 [Mission timers](../src/quant_engine/mission_clock.py) keep duration budgets
