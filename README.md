@@ -217,6 +217,7 @@ print(result.metrics["final_equity"])
 - [Dated instruments](docs/backtesting.md#dated-instruments) · Optional equity checks and [futures sessions, settlement and margin inputs](docs/backtesting.md#futures-sessions). See the [USD futures roll](docs/backtesting.md#futures-account).
 - [Stochastic analysis and European option pricing](docs/derivatives.md) · Seeded paths, analytic prices, Monte Carlo and finite differences.
 - [Real-data study, SEC Company Facts, FRED vintages and Treasury inputs](docs/real_data.md)
+- [Historical data pilot, offline replay and exclusions](docs/history_pilot.md) · [SCF and 13F](docs/public_surveys.md) · [NYSE trades and NBBO](docs/taq_sample.md)
 - [PostgreSQL and snapshots](docs/datasets.md) · [Tiingo ingestion](docs/tiingo.md) · [Historical financial statements](docs/fundamentals.md)
 - [Roadmap and validation](docs/roadmap.md) · [Architecture decisions](docs/architecture.md) · [Extension guide](docs/migration.md)
 - [Economic agents and LLM agents](docs/architecture.md#agents-and-llm-agents) · [External tools and autonomous research](docs/llm_agents.md)

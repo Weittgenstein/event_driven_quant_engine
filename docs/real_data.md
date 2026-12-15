@@ -1,5 +1,8 @@
 # Phase 10.5 · 真实数据与时点验证
 
+复用本地数据时，先查阅[十年日线、退出案例和离线复验](history_pilot.md)及
+[宏观历史版本和财报核验](expand_public.md)。文中注明已核对的样本和保留的异常记录。
+
 ## A · Tiingo
 
 在仓库根目录设置[隔离数据库](datasets.md#tests-and-current-limitations)的连接变量及

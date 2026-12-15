@@ -128,8 +128,10 @@ See [econometrics](econometrics.md) for assumptions, samples and reproducible co
 
 See the [reproduction guide](real_data.md) for archives, timing conventions and
 measured results. Tiingo, SEC and FRED were checked online on bounded samples.
-Historical membership, exit proceeds, dated industry classifications and
-pre-announcement consensus remain user-supplied. Their tests use synthetic histories.
+The [historical data pilot](history_pilot.md) also checks a single NYSE
+suspension and exit notice. Broad historical membership, exit proceeds,
+dated industry classifications and pre-announcement consensus still require
+external inputs.
 
 | Step | Deliverable | Acceptance check |
 | --- | --- | --- |
@@ -367,6 +369,11 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+The 2026-12-15 [historical data pilot](history_pilot.md) passed 306 targeted
+tests with no skips, including 17 on isolated PostgreSQL. The two selected
+stock groups reproduced 12/12 candidates each and reconciled 47,804 daily
+rows. Both holdouts stayed sealed. The sample has selection and survival bias.
 
 On 2026-12-15 the code in `c6128b2` passed **1,787 tests** with no skips in
 373.00 s, including 78 additions and 17 tests on an isolated disposable

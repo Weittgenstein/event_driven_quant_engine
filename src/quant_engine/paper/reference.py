@@ -33,7 +33,7 @@ def _unique(pairs):
     return result
 
 
-def _source(snapshot):
+def read_complete_snapshot(snapshot):
     """Read the source decimals directly, independently of both execution engines."""
     root = Path(snapshot)
     manifest = json.loads((root/"manifest.json").read_text(encoding="utf-8"), object_pairs_hook=_unique)
@@ -95,7 +95,7 @@ def reference(snapshot: str | Path, *, quantity: int = 7,
     if type(quantity) is not int or quantity <= 0:
         raise ValueError("Expected a positive integer quantity")
     try:
-        days, prices = _source(snapshot)
+        days, prices = read_complete_snapshot(snapshot)
     except (KeyError, TypeError, csv.Error):
         raise ValueError("Malformed snapshot metadata or CSV") from None
     symbols = sorted(prices)
