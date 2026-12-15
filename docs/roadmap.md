@@ -252,7 +252,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM15 · Isolated code execution | LLM14 | [Verified locally](research_code.md). Enforced numerical isolation and cleanup. Both models failed generation and repair. |
 | LLM16 · Factor discovery | 13, 25, LLM15 | [Verified locally](agent_discovery.md). Replayed all 72 trials, including six failures. Checked daily evidence and fresh samples separately. |
 | LLM17 · Research teams | LLM9, LLM16 | [Verified locally](research_teams.md). Compared arbitration, failures and recovery with one worker at equal calls and tokens. No gain on either local model. |
-| LLM18 · Autonomous paper management | 28, LLM17 | [Verified offline](paper_management.md). Reconciled eight 252-session accounts through drift, outages, revocation and handover. Both models missed all defensive actions. Live deployment requires a separate decision. |
+| LLM18 · Autonomous paper management | 28, LLM17 | [Verified offline](paper_management.md). Reconciled twelve 252-session accounts through drift, outages, revocation and handover. Both models missed all defensive actions. Live deployment requires a separate decision. |
 
 ### Shared stochastic analysis for Phases 16 and 17
 
@@ -373,6 +373,24 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-15 revision `deb7244` passed **2,127 tests** with no skips in
+429.36 s, including 103 additions and 17 tests on an isolated disposable
+PostgreSQL 16.16 instance. An offline wheel installed outside the checkout
+reproduced all five JSON reports byte for byte.
+
+- [Phase 28](paper_supervision.md) exercised three missed sessions and
+  a separate loss of the local account database with active orders. Fourteen
+  installed CLI processes also checked renewal, rejection of stale authority
+  and a wrong archive tip, restoration, duplicate delivery and final stop.
+  The external adapter received only test responses.
+- [LLM18](paper_management.md) reconciled 564 decisions, 321 local orders,
+  309 fills and 12 cancellations on 12 accounts. Each recovered one delayed
+  receipt and rejected four attempts to reuse old workers. Independent Decimal
+  calculations on the raw AAPL and CAT files matched all 376 historical
+  observations, targets and terminal amounts exactly. Neither GGUF chose the
+  defensive target on any of 51 historical triggers. The risk control vetoed
+  normal targets during drawdowns without automatically reducing existing positions.
 
 On 2026-12-15 revision `11d5ffc` passed **2,024 tests** with no skips in
 379.13 s, including 58 additions and 17 tests on an isolated disposable
