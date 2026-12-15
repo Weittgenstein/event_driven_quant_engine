@@ -210,6 +210,13 @@ Use an atomic local transaction when the simulator and account share storage.
 An external broker still needs the separate order intent, lookup and recovery
 protocol. Local replay alone cannot validate a network adapter.
 
+[Phase 28](paper_supervision.md) persists the supervisor cadence in the v2
+journal. Check expiry and missed intervals inside each transaction before
+matching. Renewal rotates the host grant without replenishing the order budget.
+Recovery requires an independently held latest checksum and removes authority
+before publication. A separate [paper-only adapter](external_paper.md) compares
+external confirmations with host expectations. It cannot write to either ledger.
+
 Treat the [Phase 13 registry](experiments.md) as the authority for selection.
 Add evidence from data lineage, order journals and scored agent decisions to it
 by reference. Keep separate results for scientific replication, policy compliance,

@@ -9,7 +9,7 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 [Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure),
 [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
 [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [Phase 25](reliability.md), [Phase 26](capacity.md),
-[Phase 27](strategy_operation.md),
+[Phase 27](strategy_operation.md), [Phase 28](paper_supervision.md),
 [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
 [CE10](asset_demand.md), [CE11](liquidity.md), [CE12](macro_finance.md), [CE13](structural_inference.md),
 [CE14](empirical_validation.md),
@@ -28,11 +28,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 28 — Extended paper operation
+### LLM18 — Autonomous paper management
 
-Rehearse multi-session outage and restore with scheduled supervision,
-authorization renewal and paper-only adapters. Require external confirmations
-before claiming connectivity.
+Evaluate long mandates through drift, outages, revocation and handover.
+Reconcile every effect. Live deployment requires a separate decision.
 
 ## Execution sequence
 
@@ -169,7 +168,7 @@ account mechanics and Phase 22 owns paper brokerage.
 | 25 · Statistical reliability | Extend Phase 13 with probability of backtest overfitting and deflated Sharpe ratio diagnostics | [Verified](reliability.md). Replayed 12 candidates, tested both nulls on 500 paths each and sealed the final fifth. |
 | 26 · Costs and capacity | Liquidity, impact, borrow availability and financing | [Verified offline](capacity.md). Reconciled 540 accounts per input at nine sizes. Dated capacity remains unknown without stock loan terms. |
 | 27 · Multi-strategy operation | Dynamic allocation, risk budgets, stress and failure detection | [Verified offline](strategy_operation.md). Reconciled 64 synthetic and eight historical accounts under matched shocks and compared fixed and dynamic alarms. |
-| 28 · Extended paper operation | Scheduled supervisors, authorization renewal, external paper adapters, monitoring and disaster recovery | Rehearse multi-session outage and restore. Require paper-only configuration and external confirmations before claiming connectivity. |
+| 28 · Extended paper operation | Scheduled supervisors, authorization renewal, external paper adapters, monitoring and disaster recovery | [Verified offline](paper_supervision.md). Fenced working orders through a three-session outage and restored a pinned backup. [Read-only paper confirmations](external_paper.md) exercised with fixtures only. |
 
 ### Phase 23 acceptance
 
@@ -975,6 +974,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 25 [search reliability](reliability.md) with preregistered PBO, deflated Sharpe, blocked selection and null controls.
 - Phase 26 [costs and capacity](capacity.md) with frozen orders, size stresses, financing and implementation shortfall.
 - Phase 27 [multi-strategy operation](strategy_operation.md) with risk budgets, shared shocks and capital-flow-adjusted alarms.
+- Phase 28 [scheduled paper supervision](paper_supervision.md), grant rotation, exact-tip recovery and a separate read-only confirmation adapter.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.

@@ -5,7 +5,7 @@ bounded checkpoint supports operation. The ordered commands support replay.
 """
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -31,6 +31,18 @@ class Mandate(Message):
     max_order_atoms: Positive
 
 
+class Supervision(Message):
+    """A host timer. A full missed interval fences orders until the next check."""
+    interval_seconds: int = Field(gt=0, le=86400)
+    next_due: AwareDatetime
+    checks: Positive = 1
+    missed: int = Field(default=0, ge=0)
+    breaches: int = Field(default=0, ge=0)
+
+    def late(self, now):
+        return (now-self.next_due) // timedelta(seconds=self.interval_seconds) >= 1
+
+
 class State(Message):
     account: AccountId
     clock: Literal["replay", "wall"]
@@ -43,6 +55,7 @@ class State(Message):
     used: int = 0
     working: tuple[Ticket, ...] = ()
     stopped: bool = False
+    supervision: Supervision | None = None
 
 
 @dataclass(frozen=True)
@@ -164,6 +177,20 @@ def _restore(cls, payload):
     return cls.model_validate_json(canonical(payload))
 
 
+def _schedule(schedule, now, seconds):
+    period = timedelta(seconds=seconds)
+    if schedule is None:
+        return Supervision(interval_seconds=seconds, next_due=now+period)
+    if seconds != schedule.interval_seconds:
+        raise Conflict("Cannot change the supervision period")
+    if now < schedule.next_due:
+        return schedule
+    missed = (now-schedule.next_due)//period
+    return Supervision(interval_seconds=seconds, next_due=schedule.next_due+(1+missed)*period,
+                       checks=schedule.checks+1, missed=schedule.missed+missed,
+                       breaches=schedule.breaches+int(missed > 0))
+
+
 def _transition(prior, kind, now, data):
     """Deterministic transition used for both admission and complete replay."""
     if prior is None:
@@ -177,6 +204,9 @@ def _transition(prior, kind, now, data):
     notices = ()
     if state.mandate and now >= state.mandate.expires_at:
         state, notices = _cancel(state, "expired")
+    gap = state.supervision and state.supervision.late(now)
+    if gap and state.mandate:
+        state, notices = _cancel(state, "supervisor_gap")
     if kind == "tick":
         tick = _restore(Tick, data)
         _admit(state, tick, now)
@@ -188,9 +218,20 @@ def _transition(prior, kind, now, data):
         notices += effects
     elif kind == "authorize":
         permit = _restore(Mandate, data)
-        if state.stopped or state.mandate or permit.account != state.account or permit.expires_at <= now:
+        if gap or state.stopped or state.mandate or permit.account != state.account or permit.expires_at <= now:
             raise PermissionError("Cannot issue mandate")
         state = state.model_copy(update=dict(mandate=permit))
+    elif kind == "supervise":
+        schedule = _schedule(state.supervision, now, data["interval_seconds"])
+        state = state.model_copy(update=dict(supervision=schedule))
+    elif kind == "renew":
+        old = _restore(Mandate, data["prior"])
+        new = _restore(Mandate, data["mandate"])
+        if (state.stopped or old != state.mandate or new.key == old.key
+                or new.expires_at <= old.expires_at
+                or new != old.model_copy(update=dict(key=new.key, expires_at=new.expires_at))):
+            raise PermissionError("Cannot extend mandate")
+        state = state.model_copy(update=dict(mandate=new))
     elif kind == "submit":
         permit = _restore(Mandate, data["mandate"])
         if state.stopped or permit != state.mandate:
@@ -221,7 +262,9 @@ def _transition(prior, kind, now, data):
 
 def _encoded(number, previous, kind, key, now, data, receipt):
     stamp = now.isoformat() if now is not None else None
-    raw = canonical(receipt.state.model_dump(mode="json"))
+    # Preserve every pre-supervision v2 journal checksum.
+    exclude = {"supervision"} if receipt.state.supervision is None else set()
+    raw = canonical(receipt.state.model_dump(mode="json", exclude=exclude))
     effects = [n.model_dump(mode="json") for n in receipt.notices]
     row = (number, kind, key, stamp, canonical(data), canonical(effects), digest(raw))
     return raw, (*row, digest([previous, *row]))
@@ -334,6 +377,7 @@ class Account:
             try:
                 if found:
                     if kind == "submit" and (not prior.mandate or now >= prior.mandate.expires_at
+                                             or prior.supervision and prior.supervision.late(now)
                                              or prior.mandate != _restore(Mandate, data["mandate"])):
                         raise PermissionError("Expired or unbound mandate")
                     if tick is not None:
@@ -377,6 +421,22 @@ class Account:
                          max_orders=max_orders, max_order_atoms=max_order_atoms)
         self._write("authorize", permit.model_dump(mode="json"), as_of=as_of)
         return permit
+
+    def renew(self, mandate: Mandate, *, expires_at, paper_orders=False, as_of=None) -> Mandate:
+        """Rotate the grant in place. Preserve open orders and cumulative usage."""
+        if paper_orders is not True:
+            raise PermissionError("Separate host authorization required")
+        old = Mandate.model_validate(mandate)
+        new = old.model_copy(update=dict(key=uuid4().hex, expires_at=_time(expires_at)))
+        self._write("renew", dict(prior=old.model_dump(mode="json"), mandate=new.model_dump(mode="json")),
+                    as_of=as_of)
+        return new
+
+    def supervise(self, interval_seconds: int, *, as_of=None) -> Receipt:
+        """One host timer invocation. Early polls never postpone the next due time."""
+        if type(interval_seconds) is not int or not 1 <= interval_seconds <= 86400:
+            raise ValueError("Expected a supervision period of 1 to 86400 seconds")
+        return self._write("supervise", dict(interval_seconds=interval_seconds), as_of=as_of)
 
     def submit(self, mandate: Mandate, close_seq: int, changes: dict[str, int], *, as_of=None) -> Receipt:
         """Submit one atomic batch of signed whole shares against a committed close."""

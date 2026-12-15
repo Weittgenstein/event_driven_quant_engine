@@ -81,7 +81,7 @@ paper_cli stop "$mid" --paper-account drill
 所有成交均由本地经纪商模拟。未计滑点、排队、真实网络延迟或冲击。
 对照 [模拟交易的限制](https://docs.alpaca.markets/us/docs/paper-trading)与
 [客户订单标识](https://docs.alpaca.markets/us/docs/working-with-orders)，
-本项目没有实现该厂商接口。故障注入覆盖进程退出、并发、响应丢失和重复投递，
+Phase 22 的执行器不连接该厂商。Phase 28 的[外部核验](external_paper.md)只读。故障注入覆盖进程退出、并发、响应丢失和重复投递，
 不保证跨主机断电恢复。SQLite 原子性边界见[官方说明](https://www.sqlite.org/atomiccommit.html)。
 
 另用命名管道向独立 CLI 工作进程投递 22 帧合成数据。最小方差任务
