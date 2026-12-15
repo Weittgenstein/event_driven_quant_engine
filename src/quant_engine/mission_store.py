@@ -1,5 +1,5 @@
 """Local mission checkpoints, committed atomically with their audit events."""
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import re
@@ -37,7 +37,8 @@ class MissionStore:
     def writer(self):
         return _exclusive(self.path / "worker.lock")
 
-    def load(self):
+    def load(self, *, events=None):
+        """Optionally collect the integrity-checked trace from the same read transaction."""
         with closing(sqlite3.connect(self.database)) as db:
             db.execute("BEGIN")
             row = db.execute("SELECT seq,state FROM checkpoint").fetchone()
@@ -47,6 +48,8 @@ class MissionStore:
                 checksum = digest([checksum, n, event, fingerprint])
                 if seq+1 != n or checksum != link:
                     raise ValueError("Invalid event chain")
+                if events is not None:
+                    events.append(json.loads(event))
                 seq = n
             if not row or not seq or row[0] != seq or fingerprint != digest(row[1]):
                 raise ValueError("Invalid checkpoint")
@@ -58,6 +61,15 @@ class MissionStore:
     def cancelled(self):
         with closing(sqlite3.connect(self.database)) as db:
             return bool(db.execute("SELECT cancel FROM control").fetchone()[0])
+
+    @contextmanager
+    def effect_guard(self):
+        """Serialize one local effect with cancel(). Its receipt still needs reconciliation."""
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT cancel FROM control").fetchone()[0]:
+                raise PermissionError("Cancelled before submission")
+            yield
 
     def cancel(self):
         with closing(sqlite3.connect(self.database)) as db, db:

@@ -15,6 +15,7 @@ from uuid import uuid4
 from pydantic import AwareDatetime, Field, TypeAdapter
 
 from ..experiments.archive import canonical, digest
+from ..lab.contract import Digest
 from .broker import _transaction
 from .contract import AccountId, Conflict, Message, Positive, Token
 from .market import Tick, USD
@@ -71,6 +72,7 @@ class Entry:
     kind: str
     checksum: str
     receipt: Receipt
+    decision_sha256: str | None = None
 
 
 def _time(value):
@@ -299,7 +301,10 @@ def _replay(rows, tip, account, anchor):
         if row != _encoded(i, previous, kind, key, now, data, receipt)[1]:
             raise Conflict("Account history mismatch")
         state, previous = receipt.state, row[-1]
-        yield Entry(i, kind, previous, receipt)
+        evidence = data.get("decision_sha256")
+        if evidence is not None:
+            TypeAdapter(Digest).validate_python(evidence, strict=True)
+        yield Entry(i, kind, previous, receipt, evidence)
     if (len(rows), previous, state) != tip or state.account != account:
         raise Conflict("Account identity or checkpoint mismatch")
 
@@ -368,13 +373,15 @@ class Account:
         with _transaction(self.path, write=False) as db:
             return self._read(db)[2]
 
-    def _write(self, kind, data, *, key=None, as_of=None, tick=None):
+    def _write(self, kind, data, *, key=None, as_of=None, tick=None, expected_checksum=None):
         failure = None
         with _transaction(self.path, write=True) as db:
             number, link, prior = self._read(db)
             now = _clock(prior, as_of, tick, kind in ("stop", "revoke"))
             found = key and db.execute("SELECT payload FROM journal WHERE request=?", (key,)).fetchone()
             try:
+                if expected_checksum is not None and link != expected_checksum:
+                    raise Conflict("Account changed since decision")
                 if found:
                     if kind == "submit" and (not prior.mandate or now >= prior.mandate.expires_at
                                              or prior.supervision and prior.supervision.late(now)
@@ -438,7 +445,8 @@ class Account:
             raise ValueError("Expected a supervision period of 1 to 86400 seconds")
         return self._write("supervise", dict(interval_seconds=interval_seconds), as_of=as_of)
 
-    def submit(self, mandate: Mandate, close_seq: int, changes: dict[str, int], *, as_of=None) -> Receipt:
+    def submit(self, mandate: Mandate, close_seq: int, changes: dict[str, int], *, as_of=None,
+               expected_checksum=None, decision_sha256=None) -> Receipt:
         """Submit one atomic batch of signed whole shares against a committed close."""
         permit = Mandate.model_validate(mandate)
         if (type(close_seq) is not int or type(changes) is not dict or not 1 <= len(changes) <= 256
@@ -446,7 +454,10 @@ class Account:
             raise ValueError("Invalid closing order batch")
         batch = sorted(changes.items(), key=lambda item: (item[1] > 0, item[0]))
         data = dict(mandate=permit.model_dump(mode="json"), close_seq=close_seq, changes=batch)
-        return self._write("submit", data, key=f"submit/{close_seq}", as_of=as_of)
+        if decision_sha256 is not None:
+            data["decision_sha256"] = TypeAdapter(Digest).validate_python(decision_sha256, strict=True)
+        return self._write("submit", data, key=f"submit/{close_seq}", as_of=as_of,
+                           expected_checksum=expected_checksum)
 
     def heartbeat(self, *, as_of=None) -> Receipt:
         return self._write("heartbeat", {}, as_of=as_of)

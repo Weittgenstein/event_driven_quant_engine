@@ -26,6 +26,8 @@ The Lab optimizes, checks risk and reconciles [three strategy books](docs/strate
 A [local paper account](docs/paper.md) reconciles pending orders across a restart.
 A [separately authorized agent](docs/llm_agents.md#llm11) can propose allocations
 on that account. The host owns order submission and an independent stop control.
+[A year-long replay](docs/paper_management.md) checks agent decisions and account
+effects separately through a supervisor outage, revocation and handover.
 The Lab runs without an LLM, an agent runtime or a brokerage account.
 
 [Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
@@ -183,6 +185,7 @@ The forecast archive and reference accounts are under `references/`.
 | How do I replace a task without closing its account? | `-m quant_engine.paper.manage --help` | [Persistent accounts](docs/paper_accounts.md) |
 | Will an autonomous worker repeat an order after reconnecting? | `examples/paper_missions.py --paper-account drill` with `.[tools,risk]` | [Paper mission comparison](docs/llm_agents.md#llm11) |
 | Does a local model follow the allocation rule before and after recovery? | `examples/allocation_benchmark.py --paper-account drill` with `.[tools,risk]` | [Matched model and harness tests](docs/llm_agents.md#llm12) |
+| Can an agent follow a mandate across changing drawdowns and outages? | `examples/paper_management.py --paper-account drill --authorize-paper-agent` | [Annual paper evaluation](docs/paper_management.md) |
 | Can a supervisor recover without reviving old permissions? | `examples/paper_supervision.py` | [Paper drills and monitoring](docs/paper_supervision.md) |
 | Can a worker recover after losing a broker reply? | `-m quant_engine.paper --help` with `.[tools,risk]` | [Local paper operations](docs/paper.md) |
 | Can a partial fill beat a cancellation? | `examples/venue.py` | [Exchange and trader clocks](docs/venue.md) |

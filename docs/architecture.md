@@ -305,6 +305,14 @@ mission because inference lacks an authoritative lookup. An uncertain order
 has a durable identity and can be queried at the [local broker](#local-paper-execution).
 The host can fence the account without the model. Live deployment requires a separate decision.
 
+[LLM18](paper_management.md) binds each replay worker to a fresh v2 authorization.
+Renewal preserves its budget. A replacement must wait for a new close.
+The host commits the observation before inference and serializes local submission
+with task cancellation. The account checks the observed journal tip and records
+the proposal digest. Reconcile an interrupted receipt by its original evidence.
+Audit the decisions and the settlement journal separately. A balanced account
+can still contain management errors.
+
 [LLM12](llm_agents.md#llm12) holds the prompt, budgets, input tapes and
 proposal checks fixed across a direct daily loop and QAH. Score each choice
 against the volatility visible to its author. Earlier choices affect later
