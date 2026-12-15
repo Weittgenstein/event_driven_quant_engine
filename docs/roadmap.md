@@ -10,7 +10,7 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
 [Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [Phase 25](reliability.md),
 [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
-[CE10](asset_demand.md), LLM1 and [LLM3–LLM12](llm_agents.md#llm3).
+[CE10](asset_demand.md), LLM1 and [LLM3–LLM13](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
 | Track | Owns |
@@ -25,11 +25,11 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### LLM13 — Long-term memory
+### LLM14 — Literature and hypotheses
 
-Retrieve dated, host-authorized evidence from a separate research mission.
-Measure faithful citations, preservation of contradictory results and leakage
-under corrections, restricted scopes and a fixed context budget.
+Trace a dated source to one falsifiable preregistration. Bind competing
+explanations, a fixed sample, tests and a rejection rule. Keep the study
+unscored and the holdout sealed.
 
 ## Execution sequence
 
@@ -221,7 +221,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM12 implemented.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM13 implemented.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -241,7 +241,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM10 · Portfolio management | LLM7–8, 21D | [Verified](llm_agents.md#llm10). Submit bounded portfolio intents in simulation. Verify independent optimization, risk rejection, cost attribution and ledger parity against fixed rules. |
 | LLM11 · Autonomous paper operations | LLM10, 22 | [Verified locally](llm_agents.md#llm11). Run an authorized paper mission through a disconnect, unknown order outcome, restart and stop. Reconcile broker and local records without duplicate orders. Exclude live routing. |
 | LLM12 · Model and harness benchmark | LLM7, LLM11 | [Verified locally](llm_agents.md#llm12). Matched 36 direct and QAH pairs over two repetitions. Neither local model completed a whole path in compliance. Native LLM2 coverage remains partial. |
-| LLM13 · Long-term memory | LLM4, 25 | Retrieve dated source evidence across missions. Measure citation fidelity, contradictory evidence and leakage. |
+| LLM13 · Long-term memory | LLM4, 25 | [Verified locally](evidence_memory.md). Retrieved 6/6 citations and 2/2 adverse results. Rejected all seven prohibited references. |
 | LLM14 · Literature and hypotheses | LLM13 | Trace a paper to a falsifiable preregistration with competing explanations and a fixed sample. |
 | LLM15 · Isolated code execution | LLM14 | Run and repair generated research code under bounded data access, compute, network and output permissions. Test denial and cleanup. |
 | LLM16 · Factor discovery | 13, 25, LLM15 | Compare proposals, refutation and independent replication under equal trial budgets, including null and failed trials. |
@@ -909,6 +909,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - LLM10 [simulated portfolio intents](llm_agents.md#llm10) with independent checks and full account replay.
 - LLM11 [authorized paper missions](llm_agents.md#llm11) with lost replies, restart, replay and stop.
 - LLM12 [model and harness benchmark](llm_agents.md#llm12) with fixed probes, two local GGUFs and independent settlement checks.
+- LLM13 [dated memory](evidence_memory.md) with source verification, grants, revisions and conflicting evidence.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

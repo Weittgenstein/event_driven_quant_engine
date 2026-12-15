@@ -300,6 +300,12 @@ Reconcile the paper worker against the direct ledger and score recovery only
 when the designated interruption actually occurred. An over-limit proposal
 can demonstrate a working risk control while failing the model task.
 
+[Cross-mission memory](evidence_memory.md) lets a host publish verified research
+evidence from QAH or a pinned Phase 25 report. A reader gets only the latest
+visible revision per authorized source, with explicit publication, availability
+and receipt constraints. Preserve adverse evidence within the byte budget or
+fail the request. Neither the context nor a citation can authorize an action.
+
 ### Mission duration and market clocks
 
 [Mission timers](../src/quant_engine/mission_clock.py) keep duration budgets
