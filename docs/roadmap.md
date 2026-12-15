@@ -8,7 +8,7 @@ European options through Python and the CLI. Completed milestones include
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
 [Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure),
 [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
-[Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [Phase 25](reliability.md),
+[Phase 23](account_integrity.md), [Phase 24](empirical_pricing.md), [Phase 25](reliability.md), [Phase 26](capacity.md),
 [CE1–CE7](economics.md#ce1), [CE8](crowding.md), [CE9](investment.md),
 [CE10](asset_demand.md), [CE11](liquidity.md), LLM1 and [LLM3–LLM14](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
@@ -25,10 +25,10 @@ distinguishes economic agents from the LLM agents that use the Lab.
 
 ## Next milestone
 
-### Phase 26 — Costs and capacity
+### CE12 — Macro-finance
 
-Stress a frozen strategy at increasing sizes. Attribute the implementation
-shortfall and report missing borrow inputs and uncertainty in capacity.
+Reconcile heterogeneous household exposures and policy transmission against
+matched aggregate shocks.
 
 ## Execution sequence
 
@@ -163,7 +163,7 @@ account mechanics and Phase 22 owns paper brokerage.
 | 23 · Historical data and account integrity | Precision, issuer events, durable accounts, historical membership and replay | [Verified locally](#phase-23-acceptance). Reconciled every date on the three-stock snapshot. |
 | 24 · Empirical asset pricing | Broader dated cross-sections, factor replication, out-of-sample risk prices | [Verified](empirical_pricing.md). Replicated the annual reference and monthly SMB/HML. Compared risk prices on 605 common months and 49 held-out industries. |
 | 25 · Statistical reliability | Extend Phase 13 with probability of backtest overfitting and deflated Sharpe ratio diagnostics | [Verified](reliability.md). Replayed 12 candidates, tested both nulls on 500 paths each and sealed the final fifth. |
-| 26 · Costs and capacity | Liquidity, impact, borrow availability and financing | Stress a frozen strategy at increasing sizes. Attribute shortfall and report missing borrow inputs and uncertainty in capacity. |
+| 26 · Costs and capacity | Liquidity, impact, borrow availability and financing | [Verified offline](capacity.md). Reconciled 540 accounts per input at nine sizes. Dated capacity remains unknown without stock loan terms. |
 | 27 · Multi-strategy operation | Dynamic allocation, risk budgets, stress and failure detection | Reconcile net and strategy P&L through common shocks and compare alarms with a fixed allocation. |
 | 28 · Extended paper operation | Scheduled supervisors, authorization renewal, external paper adapters, monitoring and disaster recovery | Rehearse multi-session outage and restore. Require paper-only configuration and external confirmations before claiming connectivity. |
 
@@ -917,6 +917,7 @@ The package version remains 0.1.0; these additions are not a separately tagged r
 - Phase 23 [historical account integrity](account_integrity.md), with exact settlement, persistent accounts, dated membership and three-way replay.
 - Phase 24 [portfolio replication and out-of-sample pricing](empirical_pricing.md) on a common monthly calendar.
 - Phase 25 [search reliability](reliability.md) with preregistered PBO, deflated Sharpe, blocked selection and null controls.
+- Phase 26 [costs and capacity](capacity.md) with frozen orders, size stresses, financing and implementation shortfall.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.

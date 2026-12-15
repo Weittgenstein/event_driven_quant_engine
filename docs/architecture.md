@@ -196,6 +196,12 @@ exact decimal arithmetic. The existing daily engine retains its float interface
 with explicit absolute error checks. Stable security identity and membership
 are resolved from the versions visible on each date.
 
+[Phase 26](capacity.md) freezes target shares before applying assumed ADV
+limits or dated stock loan terms. It feeds adverse opening prices to the
+existing margin account and checks the ledger against a decision-price
+portfolio. Timing and unfilled opportunity costs remain signed. Missing
+loan terms block the short and leave the dated capacity estimate unavailable.
+
 The short [Phase 22](paper.md) exercise binds one account to one mission.
 A persistent account needs its own ledger and protection across days, including
 days without a decision maker. A task may be replaced while price and corporate
