@@ -370,6 +370,20 @@ after shared costs.
 
 ## Validation
 
+On 2026-12-15 the fixed revision `cac7a34` passed **1,878 tests** with no
+skips in 338.79 s, including 17 on an isolated disposable PostgreSQL 16
+database. An earlier run spanned a commit and the MCP profile comparison
+rejected the changed experiment identity. All four MCP tests passed in
+isolation and again on the fixed revision. These are SDK transport checks.
+
+The wheel installed outside the checkout reproduced all 26 CSVs from seven
+offline runs byte for byte. See the [structural quotes](liquidity.md),
+[TAQ sample](taq_spreads.md), [capacity scenarios](capacity.md),
+[policy paths](macro_finance.md) and [SCF exposures](survey_exposure.md).
+Independent calculations from the exported trades matched all 1,620
+account results and shortfall decompositions, including 1,080 on historical
+prices. Neither historical pair supplied dated stock loan terms.
+
 The 2026-12-15 [historical data pilot](history_pilot.md) passed 306 targeted
 tests with no skips, including 17 on isolated PostgreSQL. The two selected
 stock groups reproduced 12/12 candidates each and reconciled 47,804 daily
