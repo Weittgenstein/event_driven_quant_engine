@@ -4,17 +4,31 @@ import json
 import pytest
 
 from quant_engine.evidence_memory import EvidenceMemory, Grant, reliability_source
-from quant_engine.experiments import FactorTrial, Registry
+from quant_engine.experiments import FactorTrial, Registry, reliability
 from quant_engine.experiments.reliability import ReliabilityPlan, declare, freeze
 from quant_engine.research.demo import demo
 
 
-def test_no_backdating_or_mismatched_citations(tmp_path):
+def test_no_backdating_or_mismatched_citations(tmp_path, monkeypatch):
     db = Registry(tmp_path / "registry")
     panel = demo(tmp_path, count=6, periods=160)
     key = declare(db, panel, [FactorTrial("REV_5", 1), FactorTrial("MOM_20", 1)],
                   hypothesis="Positive net Sharpe", train_end=panel.sessions[64],
                   validation_end=panel.sessions[129], plan=ReliabilityPlan(paths=3))
+    prepared = []
+    write = reliability.save_tables
+
+    def publish_files(*args):
+        prepared.append(write(*args))
+        return prepared[-1]
+
+    def clock():
+        assert (prepared[0] / "summary.json").is_file()
+        assert (prepared[0] / "null_dependent.csv").is_file()
+        return "2026-12-15T02:00:00+00:00"
+
+    monkeypatch.setattr(reliability, "save_tables", publish_files)
+    monkeypatch.setattr(reliability, "_now", clock)
     folder = freeze(db, key)
     row, payload = reliability_source(db, key, expected_sha256=folder.name)
     report = json.loads(payload)

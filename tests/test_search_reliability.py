@@ -93,8 +93,9 @@ def test_fixed_schedule_and_inputs(design, monkeypatch):
     # Replacing both a report and its local manifest cannot change the registry pin.
     (folder / "returns.csv").write_text("replaced")
     manifest = folder / "manifest.json"
-    manifest.write_text(canonical(json.loads(manifest.read_text()) |
-                                  {"returns.csv": checksum(folder / "returns.csv")}))
+    replacement = json.loads(manifest.read_text())
+    replacement["files"]["returns.csv"] = checksum(folder / "returns.csv")
+    manifest.write_text(canonical(replacement))
     with pytest.raises(ValueError, match="checksum"):
         freeze(db, key)
 

@@ -196,17 +196,16 @@ def verify_frozen(db, key, *, expected_sha256=None):
     if not pin or expected_sha256 is not None and pin["manifest_sha256"] != expected_sha256:
         raise ValueError("Missing or mismatched reliability report pin")
     folder = db.root / "reliability" / key / pin["manifest_sha256"]
-    files = _manifest(folder)
-    if (digest(files) != pin["manifest_sha256"] or not (folder / "manifest.json").is_file()
-            or (folder / "manifest.json").read_text(encoding="utf-8") != canonical(files)):
+    manifest = dict(files=_manifest(folder), published_at=pin["published_at"])
+    if (digest(manifest) != pin["manifest_sha256"] or not (folder / "manifest.json").is_file()
+            or (folder / "manifest.json").read_text(encoding="utf-8") != canonical(manifest)):
         raise ValueError("Reliability report checksum mismatch")
     summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
     verify_table(db.root / "inputs", spec["input_sha256"])
     if (summary["experiment_id"] != key or summary["declaration"] != spec
-            or summary["published_at"] != pin["published_at"]
             or summary["references"] != _references(db, key, spec)):
         raise ValueError("Unverified reliability references")
-    return dict(**summary, manifest_sha256=pin["manifest_sha256"])
+    return dict(**summary, manifest_sha256=pin["manifest_sha256"], published_at=pin["published_at"])
 
 
 def freeze(db, key):
@@ -225,21 +224,18 @@ def freeze(db, key):
             returns = _returns(db, key, spec, refs, schedule)
             result, nulls, tables = _analyse(spec, plan, schedule, returns)
             summary = dict(experiment_id=key, declaration=spec, references=refs, diagnostics=result,
-                           published_at=_now(),
                            nulls=nulls, holdout="sealed", known_through=spec["split"]["validation_end"])
             with TemporaryDirectory(dir=root) as tmp:
                 stage = save_tables(Path(tmp), summary, tables)
                 files = _manifest(stage)
-                sha = digest(files)
-                (stage / "manifest.json").write_text(canonical(files), encoding="utf-8")
-                folder = root / sha
-                if not folder.exists():
-                    stage.rename(folder)
-                elif (_manifest(folder) != files
-                      or (folder / "manifest.json").read_text(encoding="utf-8") != canonical(files)):
-                    raise ValueError("Corrupt unpublished report")
-                # A crash before this insert leaves only untrusted, unreferenced files.
+                # Timestamp the publication transaction only once the report is complete
+                # and the writer has acquired the lock. Orphan directories carry no pin.
                 with db._db() as conn:
+                    conn.execute("BEGIN IMMEDIATE")
+                    manifest = dict(files=files, published_at=_now())
+                    sha = digest(manifest)
+                    (stage / "manifest.json").write_text(canonical(manifest), encoding="utf-8")
+                    folder = stage.rename(root / sha)
                     conn.execute("INSERT INTO reliability_reports VALUES (?, ?, ?)",
-                                 (key, sha, summary["published_at"]))
+                                 (key, sha, manifest["published_at"]))
             return folder
