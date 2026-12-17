@@ -1,6 +1,66 @@
-# Quant Research Lab · Architecture decisions
+# QFE Infra · Architecture decisions
 
-[Roadmap](roadmap.md) · [Current Python modules](backtesting.md#code-map) · [Execution rules](backtesting.md#event-timing-and-execution)
+[Roadmap](roadmap.md) · [What runs today](#what-runs-today) · [Current Python modules](backtesting.md#code-map) · [Execution rules](backtesting.md#event-timing-and-execution)
+
+## Infrastructure and user projects
+
+[QFE Infra](../README.md) is self-hosted infrastructure for quantitative finance
+and economics. Researchers, developers and institutions run it on their own
+resources. The project maintains executable models, reference calibrations and
+experiments that test how one model's outputs enter another. Each user decides
+which assumptions, data and rules apply to a particular study or account.
+
+| Area | QFE Infra provides | The user or institution controls |
+| --- | --- | --- |
+| Data | [Provider adapters](real_data.md), dated inputs, [schema migrations and snapshots](datasets.md) | Data access, subscriptions, credentials, PostgreSQL instance, roles and backups |
+| Research | Factor definitions, model equations, estimators, solvers, diagnostics and reproducible examples | Hypotheses, sample and vintage choices, private code, fitted parameters and research outputs |
+| Investment | [Risk and allocation methods](risk.md), execution simulation and [paper account checks](paper_accounts.md) | Mandate, risk limits, strategy, capital, account records and who may act |
+| Computing | [CPU replay](../README.md#quickstart) and optional [Julia and C++ modules](#languages-and-dependencies) | Machines, storage and any additional computing resources |
+| LLM agents | [Research tools and a local mission runtime](llm_agents.md) | Model weights or service access, private prompts, budgets and permissions |
+
+Keep the basic replay usable offline with synthetic data. An external project
+can supply its own [strategy and data handler](migration.md#extension-contracts)
+through Python. Document the inputs, time conventions and tests for each
+extension. Distinguish [tested integrations](roadmap.md#validation) from
+interfaces that users can extend. For example, the [Alpaca adapter](external_paper.md)
+only reads a paper account and an existing order. Its tests used offline responses.
+
+### Model definitions, estimates and state
+
+- **Definitions and reference calibrations ship with the methods.** The lookback
+  and lag in [MOM_252_21](../src/quant_engine/factors/builtin.py) define the factor.
+  Its portfolio weight belongs to a strategy. The [HANK benchmark](economics.md#ce5)
+  includes household preferences, a policy rule and equilibrium checks. Its
+  teaching calibration makes no claim about a particular country's policy effects.
+- **Estimates belong to a dated study.** Keep private fits, trained weights and
+  checkpoints with the user by default. If a study publishes a model snapshot,
+  version it separately from the software. Record the model revision, input
+  vintages, availability cutoff, sample, estimation method, uncertainty and
+  diagnostics. Check redistribution rights before sharing it.
+- **Distinguish estimation, solving and state updates.** [CE14](empirical_validation.md#冻结和共同评分日历)
+  freezes the training posterior weights and updates filtered states as GDP
+  arrives. Re-estimation would recompute the posterior. Changing a policy
+  rule may require solving the equilibrium again. In [walk-forward ML](ml.md),
+  a fixed specification can produce a new fitted pipeline on each scheduled
+  refit using only mature labels. Preserve earlier fits and decisions for replay.
+
+### Independent checks across models
+
+When combining models, state what was observed, estimated or assumed, when it
+was available, and which conclusion the next test can support. In
+[Phase 18C](joint.md#18c--结构情景与同一投资者), mapping productivity shocks to
+consumption risk is a scenario assumption. Check equilibrium conditions, pricing
+errors on held-out assets, forecasts under the physical measure P and welfare
+after costs separately. [Risk-neutral pricing under Q and execution quality](#model-responsibilities)
+also require their own tests.
+
+For human and LLM proposals, keep the evidence and the decision rule available
+for independent review. In the [preregistered factor task](llm_agents.md#llm6),
+the host recomputes the test over the declared family and can reject an unsupported
+verdict or report insufficient evidence. Replaying a result establishes
+reproducibility. Its economic interpretation still depends on identification,
+sample coverage and model assumptions. Research, holdout evaluation and paper
+orders each require separate authorization.
 
 ## What runs today
 
@@ -174,7 +234,7 @@ and parity tests. A proposed name here does not imply an importable API.
 
 ### Persistent accounts and research evidence
 
-The [second cycle](roadmap.md#phase-23-acceptance) tests the Lab on dated
+The [second cycle](roadmap.md#phase-23-acceptance) tests QFE Infra on dated
 market histories. Extend existing modules through versioned data contracts.
 Python owns the information clock, orchestration and independent account checks.
 Julia extends the structural models to firms, demand systems and policy transmission.
@@ -225,7 +285,7 @@ control-flow tests or selected survivors.
 
 ### Agents and LLM agents
 
-Human researchers and LLM agents are both intended users of the Lab. Keep
+Human researchers and LLM agents are both intended users of QFE Infra. Keep
 the actor in an economic experiment distinct from the software running it.
 
 | Term | Meaning in this project | Example |
@@ -251,7 +311,7 @@ flowchart TD
     E[Codex, Claude Code, Antigravity] --> T[MCP and CLI adapters]
     H --> Q[Quant Agent Harness]
     E -->|Submit or inspect a mission| Q
-    Q -->|Typed tools| D[Validated Lab operations]
+    Q -->|Typed tools| D[Validated domain operations]
     T --> D
     C --> D
     D --> R[Data, models, experiment registry and evidence]
@@ -259,7 +319,7 @@ flowchart TD
     P --> B[Paper execution and reconciliation]
 ```
 
-- **Lab.** The CLI, Python API and versioned tools share domain logic for data
+- **QFE Infra.** The CLI, Python API and versioned tools share domain logic for data
   cutoffs, label maturity, experiment integrity, portfolio constraints and
   account checks. Keep existing workflows independent of model credentials,
   MCP servers and harness installations.
@@ -268,9 +328,9 @@ flowchart TD
   task accessible via CLI and MCP stdio. The server binds the protocol version
   and operation before authorization. A workspace keeps settings separate.
   Restrict access to files and processes independently. Conversation history
-  belongs to the client. The Lab owns experimental evidence. [LLM5](llm_agents.md#llm5) binds a
+  belongs to the client. The experiment registry preserves the evidence. [LLM5](llm_agents.md#llm5) binds a
   separate stdio service to one host-created mission. Its client can reconnect
-  without receiving general access to the worker or the Lab directory.
+  without receiving general access to the worker or the research directory.
 - **Quant Agent Harness (QAH).** The [LLM3 loop](llm_agents.md#llm3) runs in
   a local Python worker. The project owns model dispatch, the observation and action loop,
   planning, context, memory, scheduling, durable state, permissions, budgets,
@@ -338,7 +398,7 @@ snapshot. The planner receives no registry, evaluation or trading capability.
 price window at a time. Only the disposable [numeric worker](isolated.md)
 parses submitted syntax. The host owns clocks, reference values and the
 journal. A separate local grant enables execution. Missing isolation closes
-this path, without changing the Lab, MCP or broker permissions.
+this path, without changing the `lab.v1`, MCP or broker permissions.
 
 [Factor discovery](agent_discovery.md) freezes each planner’s signed return
 windows before any scoring. A shared Phase 13 registry separates the original

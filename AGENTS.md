@@ -1,8 +1,12 @@
-# Quant Research Lab 开发指引
+# QFE Infra 开发指引
 
 与用户用中文交流。项目以命令行、Shell 脚本和 Python API 为主要入口，保留离线报告。
-不建设 GUI、Web 前端、TUI 或交互式菜单。展示名为 Quant Research Lab，继续使用
-`quant_engine` 导入及 CLI、`personal-quant-engine` 发行包名。
+不建设 GUI、Web 前端、TUI 或交互式菜单。项目全称为 Quantitative Finance & Economics Infrastructure，
+展示名为 QFE Infra。保留 `quant_engine` 导入及 CLI、`personal-quant-engine` 发行包名。
+
+遵循[基础设施与用户项目的分工](docs/architecture.md#infrastructure-and-user-projects)。
+项目提供可执行的金融与经济模型、参考校准和独立验证。用户自托管，自行控制数据、算力、
+拟合结果、策略和账户。跨模型研究须注明时点、单位和额外假设，分别验证定价、预测和决策结果。
 
 ## 新对话从这里开始
 
@@ -47,7 +51,7 @@
   LLM Agent 指由语言模型驱动、能使用工具的任务执行者。项目服务于人类研究员和 LLM Agent。
 - 让 Codex、Claude Code、Antigravity（`agy`）和自研 Harness 复用同一套领域工具。
   自研任务循环、状态恢复、上下文管理、权限与评估，聚焦长期自主研究和模拟交易。
-  保持 Lab 能独立运行，不建设对话产品。
+  保持 QFE Infra 的基础流程无需 LLM 即可运行，不建设对话产品。
 - 以 Stanford CS329Z（2026 秋季）为 LLM Agent 工程最低基准，参考开源 Codex Harness。
   按[工程与评估规范](docs/llm_agents.md)核对当前官方资料、版本和实测结果。
   从首个工具开始验证时点、失败恢复、权限边界、成本和可复现性。

@@ -1,6 +1,6 @@
 # Daily backtesting reference
 
-[Quant Research Lab](../README.md) uses an event-driven simulator to replay one
+[QFE Infra](../README.md) uses an event-driven simulator to replay one
 strategy across multiple equities. The four queued event types are `MARKET`,
 `SIGNAL`, `ORDER` and `FILL`. Order status changes use direct callbacks.
 

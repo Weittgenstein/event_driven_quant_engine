@@ -1,16 +1,32 @@
-# Quant Research Lab
+# QFE Infra
 
-**Programmable quantitative research and trading infrastructure for human researchers and LLM agents.**
+**Quantitative Finance & Economics Infrastructure** connects economic theory, asset
+pricing, empirical research and simulated trading through executable models and
+independent checks. Researchers and developers can use the Python API and CLI
+directly or give LLM agents access to specific tools.
 
-Today, Quant Research Lab is a Python library and command-line toolkit for studying US equities.
-Separate account replays cover synthetic USD futures, equity margin and European option settlement.
-[Order-book replay](docs/book_replay.md) and [interactive markets](docs/interactive.md) run
-independently of the daily engine.
-A [European pricing study](docs/derivatives.md) checks physical and risk-neutral
-stock dynamics and compares three option valuation methods.
-It connects historical data, cross-sectional factors, walk-forward forecasts and portfolio
-optimization to an event-driven simulator. You can trace a portfolio decision back to
-the filing version, model fit and market observations available at that close.
+[Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Research workflow](#research-workflow) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
+
+**Does better asset pricing lead to better investment decisions?**
+In a [macro-finance experiment](docs/joint.md#18c--结构情景与同一投资者), an
+equilibrium model priced a held-out asset more accurately than an empirical
+model under two calibrations. After trading costs, the empirical rule delivered
+higher investor welfare with synthetic inputs. The structural rule did better
+when calibrated using historical GDP releases. Both markets and accounts were
+simulated.
+
+QFE Infra is self-hosted. Start offline with the synthetic data in this repository.
+Run [factor studies](docs/factors.md), [DSGE](docs/economics.md#ce4) and
+[HANK](docs/economics.md#ce5) models or [equilibrium pricing experiments](docs/equilibrium.md)
+on your own hardware. Bring your own data, database and models as needed.
+You control your credentials, fitted models, strategies and accounts. See
+[what the project provides](docs/architecture.md#infrastructure-and-user-projects)
+and the [open-source release status](#provenance).
+
+For daily US equities, you can trace a portfolio decision back to the filing version,
+model fit and market observations available at that close. Separate simulations
+cover synthetic USD futures, equity margin, [European options](docs/derivatives.md),
+[order books](docs/book_replay.md) and [interactive markets](docs/interactive.md).
 
 The [local lab.v1 tools](docs/llm_agents.md#本地研究工具) expose a bounded synthetic
 experiment through Python, a JSON CLI and local MCP stdio.
@@ -22,15 +38,15 @@ checks a planner’s verdict against the archived validation evidence.
 [Event-driven missions](docs/llm_agents.md#llm8) handle dated releases and corrections.
 [Independent review](docs/llm_agents.md#llm9) verifies research claims against the registry.
 In [portfolio simulations](docs/llm_agents.md#llm10) a model can propose an allocation rule.
-The Lab optimizes, checks risk and reconciles [three strategy books](docs/strategy_books.md).
+The host optimizes, checks risk and reconciles [three strategy books](docs/strategy_books.md).
 A [local paper account](docs/paper.md) reconciles pending orders across a restart.
 A [separately authorized agent](docs/llm_agents.md#llm11) can propose allocations
 on that account. The host owns order submission and an independent stop control.
 [A year-long replay](docs/paper_management.md) checks agent decisions and account
 effects separately through a supervisor outage, revocation and handover.
-The Lab runs without an LLM, an agent runtime or a brokerage account.
-
-[Quickstart](#quickstart) · [Six-account study](#six-account-study) · [Documentation](#documentation) · [Roadmap](docs/roadmap.md)
+The core workflows run without an LLM, an agent runtime or a brokerage account.
+All orders stay in simulation. [External paper account checks](docs/external_paper.md)
+are read-only and have been tested with offline fixtures only.
 
 ```mermaid
 flowchart LR
@@ -44,15 +60,12 @@ flowchart LR
     G --> H[Risk attribution and reconciliation]
 ```
 
-The [second research cycle](docs/roadmap.md#execution-sequence) starts with
-[historical account integrity](docs/account_integrity.md). A
+The [historical account study](docs/account_integrity.md) compares three independent
+calculations of daily cash, positions and net asset value. A
 [persistent paper account](docs/paper_accounts.md) carries holdings across
 tasks, applies corporate actions and checks authority again before execution.
 [Scheduled supervision](docs/paper_supervision.md) fences orders after a missed
 interval and rehearses recovery from a verified account backup.
-The three tracks
-cover empirical validation and extended paper operation, structural economics
-and evaluated autonomous research. Planned stages have separate acceptance checks.
 
 ## Quickstart
 
@@ -86,13 +99,14 @@ For the synthetic pricing benchmark, install `.[pricing]` and run
 summary with separate sampling and discretization checks. The same folder
 contains the convergence tables.
 
-Python drives the Lab. Optional [Julia benchmarks](docs/economics.md#ce1) cover
+Optional [Julia benchmarks](docs/economics.md#ce1) cover
 demand estimation, household saving, general equilibrium responses and structural estimation. An optional [C++20 sequence scanner](docs/ticks.md) processes batches of tick headers.
 Neither is required for these examples.
 
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.
-The distribution is `personal-quant-engine`. Python imports and both CLI entry
-points use `quant_engine`.
+QFE Infra was formerly called Quant Research Lab. The distribution remains
+`personal-quant-engine`. Keep using `quant_engine` for Python imports and
+`python -m quant_engine` for the backtest CLI.
 
 ## Six-account study
 
@@ -130,7 +144,7 @@ The forecast archive and reference accounts are under `references/`.
 | How do 30 market factors and 11 financial factors compare? | `examples/evaluate_factors.py --demo-statements` | [Evaluation](docs/research.md) · [Filings](docs/fundamentals.md) |
 | Can I reproduce every factor trial, including failures? | `-m quant_engine.experiments --help` | [Experiment registry](docs/experiments.md) |
 | Can a tool resume the same six trials and deny holdout access? | `examples/lab_tools.py` with `.[tools]` | [Offline benchmark](docs/llm_agents.md#首个验收任务) |
-| Can the Lab run a mission independently? | `examples/agent_mission.py` with `.[tools]` | [Script and model verification](docs/llm_agents.md#llm3) |
+| Can the Quant Agent Harness run a mission independently? | `examples/agent_mission.py` with `.[tools]` | [Script and model verification](docs/llm_agents.md#llm3) |
 | Does an independent reviewer catch unsupported research claims? | `examples/review_missions.py` with `.[tools]` | [Paired review](docs/llm_agents.md#llm9) |
 | Can a later mission cite an earlier result without seeing future corrections? | `examples/evidence_memory.py` with `.[tools]` | [Dated evidence and counterevidence](docs/evidence_memory.md) |
 | Can two papers lead to a falsifiable study before seeing outcomes? | `examples/literature.py` with `.[tools]` | [Evidence and preregistration](docs/literature.md) |
@@ -249,6 +263,6 @@ The [package metadata](pyproject.toml) lists all optional dependencies.
 
 The replay architecture grew out of *Successful Algorithmic Trading*. The book's
 reference material is excluded from this repository and is unnecessary to run the code.
-No project-wide license has been selected. See the [publication checklist](docs/publishing.md)
-for source and redistribution review. Synthetic runs demonstrate behavior and provide
-no evidence of market performance.
+The project aims for an open-source release. A project-wide license and the
+[source and redistribution review](docs/publishing.md) are still pending.
+Synthetic runs demonstrate behavior and provide no evidence of market performance.

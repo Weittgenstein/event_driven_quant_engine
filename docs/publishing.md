@@ -1,5 +1,21 @@
 # Pre-publication checklist
 
+## Project identity
+
+Use **QFE Infra** for the project and **Quantitative Finance & Economics Infrastructure**
+for the full name. The display name changed in S2. Existing installations,
+working directories and archived studies need no migration for this change.
+
+- Keep the distribution `personal-quant-engine`, Python imports under `quant_engine`
+  and the `python -m quant_engine` commands. The name change leaves version `0.1.0` intact.
+- Preserve the [Lab identifiers](llm_agents.md) in client configuration and tool calls.
+  Existing workspaces may still show the former name in their skill description.
+- Preserve historical names, revisions and IDs in archived results. The
+  [experiment registry](../src/quant_engine/experiments/registry.py) records
+  the Git revision in new declarations and checks the [Python source digest and
+  dependency versions](../src/quant_engine/experiments/archive.py) on replay.
+  A later declaration can therefore have a different ID with the same inputs.
+
 ## Scope and provenance
 
 - Review redistribution permissions for the book reference material and adapted

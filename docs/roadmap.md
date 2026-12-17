@@ -1,10 +1,10 @@
-# Quant Research Lab · Roadmap
+# QFE Infra · Roadmap
 
-**Second research cycle · Phase 23–28, CE9–CE14 and LLM12–LLM18** · [Next milestone](#next-milestone) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
+[Next milestone](#next-milestone) · [Project consolidation](#project-consolidation) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](#validation)
 
-The Lab serves human researchers and, by design, LLM agents. Today it studies
-daily US equities, monthly research portfolios, synthetic futures and
-European options through Python and the CLI. Completed milestones include
+[QFE Infra](../README.md) connects computational economics, asset pricing,
+empirical research and simulated execution for researchers and LLM agents.
+The second research cycle ended at LLM18. Completed milestones include
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
 [Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure),
 [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
@@ -24,16 +24,34 @@ LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外�
 
 Check the [implementation record](#implementation-record), Git and tests before
 starting. Use the number and name together. The [architecture](architecture.md#agents-and-llm-agents)
-distinguishes economic agents from the LLM agents that use the Lab.
+distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
+### S3 — Documentation and developer experience
+
+Make the [quickstart](../README.md#quickstart) reproducible from a clean checkout.
+Show which resources each workflow requires, how to configure them and how to
+run a user-defined strategy outside the checkout. Verify the offline example
+without credentials or a database and distinguish source and wheel instructions.
+
+## Project consolidation
+
+| Step | Scope | Status |
+| --- | --- | --- |
+| S1 | Audit the code, local evidence, documentation and known limitations at `c8e74b4` | Reviewed |
+| S2 | Adopt QFE Infra and define [self-hosting, model ownership and independent checks](architecture.md#infrastructure-and-user-projects). Preserve [existing identifiers](publishing.md#project-identity). | Complete |
+| S3 | Document installation, resources, configuration and extension points | Next |
+| S4 | Index models, calibrations, research results, reproduction steps and limits | Planned |
+| S5 | Fix position limits across fills at the same open and check mission permissions. Verify configuration, public interfaces, external projects and replay. | Planned |
+| S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | Planned |
+
 ### LLM2 — Outstanding native client verification
 
-The scheduled second cycle ends at LLM18. When a missing native client is
-available, repeat the [isolated client checks](llm_agents.md#外部客户端)
+This research requirement remains open through consolidation. When a missing
+native client is available, repeat the [isolated client checks](llm_agents.md#外部客户端)
 for discovery, execution, recovery, replay and denial. SDK profiles alone
-cannot close this item. No further development cycle or live deployment is scheduled.
+cannot close this item. No further research cycle or live deployment is scheduled.
 
 ## Execution sequence
 
@@ -373,6 +391,15 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On 2026-12-17 the S2 name change passed **34 targeted tests** with no skips
+covering daily replay, the experiment CLI, client profiles, Lab tools and MCP
+stdio. Compared with `c8e74b4`, the wheel changed only its package metadata,
+skill description and wheel record. The Python source digest was unchanged.
+Installed outside the checkout with the existing dependencies, the wheel
+reproduced the DEMO metrics and six CSV files using the repository's fixture.
+All six synthetic trials registered before the rename matched on replay,
+including two expected failures. These checks cover local integrations only.
 
 On 2026-12-15 revision `deb7244` passed **2,127 tests** with no skips in
 429.36 s, including 103 additions and 17 tests on an isolated disposable

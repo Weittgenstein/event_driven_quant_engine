@@ -2,7 +2,9 @@
 
 [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM18](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
-已实现 [LLM1 的本地研究工具](#本地研究工具)。当前 Python API 和 CLI 继续独立运行。
+[QFE Infra](../README.md) 的 Python API 和 CLI 可独立运行。下文的 Lab 指
+[LLM1 本地研究工具](#本地研究工具)（`quant_engine.lab`）。工具协议 `lab.v1`、
+MCP 服务名 `quant_lab` 和技能名 `quant-lab` 沿用原有标识。
 LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
 [LLM3](#llm3) 用自研 Quant Agent Harness（QAH）执行有界合成任务。[LLM9](#llm9)增加独立复核，[LLM10](#llm10)在合成账户中验证有界意图。
 [LLM11](#llm11)在专用本地模拟账户上演练单独授权、断线恢复与紧急停止。
@@ -76,7 +78,7 @@ print(receipt.model_dump_json())
 
 ## 使用方式与职责
 
-接入完成后，人类研究员可以通过 Codex、Claude Code 或 Antigravity（`agy`）直接调用 Lab，
+人类研究员可按[各客户端的验证范围](#外部客户端)配置 Codex、Claude Code 或 Antigravity（`agy`）调用 Lab，
 也可以通过 CLI 或外部客户端提交一个长期任务，关闭终端，稍后按任务 ID 查询证据。
 一次研究可以跨越多次会话，换客户端后沿用原有任务和实验 ID。
 
@@ -99,7 +101,7 @@ LLM1 用 [Pydantic 严格模式](https://docs.pydantic.dev/latest/concepts/stric
 
 以 [Stanford CS329Z · Engineering AI Agents，2026 秋季](https://cs329z.stanford.edu/)
 为工程能力最低基准，采用其[课程项目](https://cs329z.stanford.edu/project.html)强调的早期评估、
-基线比较、失败分析与可复现性。下面是 Lab 的工程选择和验收要求。
+基线比较、失败分析与可复现性。下面是 QFE Infra 的工程选择和验收要求。
 
 - 参考开源 Codex 的 [Agent Loop](https://openai.com/index/unrolling-the-codex-agent-loop/)、[App Server 架构](https://openai.com/index/unlocking-the-codex-harness/)
   和[协议实现](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)。

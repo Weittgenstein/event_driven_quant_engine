@@ -1,6 +1,6 @@
 ---
 name: quant-lab
-description: Run, resume or verify the six synthetic factor trials in Quant Research Lab through its authorized lab.v1 tools. Use for the offline research benchmark and its evidence.
+description: Run, resume or verify the six synthetic factor trials in QFE Infra through its authorized lab.v1 tools. Use for the offline research benchmark and its evidence.
 ---
 
 Use the quant_lab MCP server. Discover lab_declare, lab_show, lab_run and lab_replay.

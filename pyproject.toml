@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "personal-quant-engine"
 version = "0.1.0"
-description = "Point-in-time equity research, forecasting, portfolio risk and event-driven backtesting"
+description = "QFE Infra connects quantitative finance and economics through executable models, empirical research and simulated trading"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.2"]
 

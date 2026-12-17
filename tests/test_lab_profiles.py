@@ -30,6 +30,8 @@ def test_fresh_client_workspace_binds_both_transports(tmp_path, client, config, 
     ]}
     skill = (workspace / skills / "skills" / "quant-lab" / "SKILL.md").read_text()
     assert skill.startswith("---\nname: quant-lab\ndescription: ")
+    description = skill.splitlines()[2]
+    assert "QFE Infra" in description and "lab.v1" in description
     plan = json.loads(skill.split("```json\n")[1].split("\n```")[0])
     assert plan["factors"] == ["REV_5", "MOM_20", "MOM_252_21"] and plan["horizons"] == [1, 5]
 
