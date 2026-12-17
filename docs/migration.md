@@ -1,7 +1,8 @@
 # Migration from the reference code to v0.1.0
 
 This guide describes the code migration from the book reference implementation.
-For setup and a reproducible example, see the [quickstart](../README.md#quickstart).
+For the package rename, see the [installation migration](publishing.md#project-identity).
+For a new integration, start with the [strategy tutorial](extensions.md).
 The reference `code_reference/` material is not included in this WSL checkout
 and is not a runtime dependency.
 This release is not a drop-in replacement for the book scripts: constructor

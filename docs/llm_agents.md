@@ -16,7 +16,11 @@ LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置�
 [LLM17](#llm17)以相同证据和成本比较单人自审与三角色团队。
 [LLM18](#llm18)考察年度模拟账户在回撤、断线、撤权和交接期间的决策与效果。
 
-## 第二轮工程目标
+[环境配置与资源边界](configuration.md#control-external-access)说明本地工具、模型和外部客户端的区别。
+[工作流索引](workflows.md#llm-agents-and-research)列出可复现的入口。原生客户端验证的缺口见
+[路线图](roadmap.md#llm2--outstanding-native-client-verification)。
+
+## 第二轮工程与验收范围
 
 [LLM12–LLM18 的顺序与验收](roadmap.md#llm-agent-engineering)沿用 QAH 与外部客户端两条接入路径。
 LLM12 首先固定任务、数据前缀、独立评分器和预算，分别比较确定性脚本、最小工具循环与

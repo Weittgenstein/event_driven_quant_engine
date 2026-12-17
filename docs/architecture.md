@@ -1,6 +1,6 @@
 # QFE Infra · Architecture decisions
 
-[Roadmap](roadmap.md) · [What runs today](#what-runs-today) · [Current Python modules](backtesting.md#code-map) · [Execution rules](backtesting.md#event-timing-and-execution)
+[Project boundaries](#infrastructure-and-user-projects) · [What runs today](#what-runs-today) · [Languages](#languages-and-dependencies) · [Target design](#target-design) · [Roadmap](roadmap.md)
 
 ## Infrastructure and user projects
 
@@ -18,10 +18,10 @@ which assumptions, data and rules apply to a particular study or account.
 | Computing | [CPU replay](../README.md#quickstart) and optional [Julia and C++ modules](#languages-and-dependencies) | Machines, storage and any additional computing resources |
 | LLM agents | [Research tools and a local mission runtime](llm_agents.md) | Model weights or service access, private prompts, budgets and permissions |
 
-Keep the basic replay usable offline with synthetic data. An external project
-can supply its own [strategy and data handler](migration.md#extension-contracts)
-through Python. Document the inputs, time conventions and tests for each
-extension. Distinguish [tested integrations](roadmap.md#validation) from
+The [base installation](getting_started.md) runs an offline synthetic replay.
+An [external strategy](extensions.md) can supply its own data and components
+through the [Python contracts](migration.md#extension-contracts). Document the inputs, time conventions and tests for each
+extension. Distinguish [tested integrations](validation.md) from
 interfaces that users can extend. For example, the [Alpaca adapter](external_paper.md)
 only reads a paper account and an existing order. Its tests used offline responses.
 
@@ -64,11 +64,31 @@ orders each require separate authorization.
 
 ## What runs today
 
+The [qfe-infra distribution](../pyproject.toml) exposes the [qfe_infra API](../src/qfe_infra/)
+and the `qfe` command. Its [implementation](backtesting.md#code-map) lives in
+`quant_engine`. Both import paths share types, so existing strategies and trusted
+model archives keep their class identities. See [migration and replay](publishing.md#project-identity)
+for the compatibility boundary.
+
 The Python package combines vectorized equity research with a synchronous daily
 replay loop. The two paths share market observations, calendars and security
 eligibility. They serve different purposes. Research can compare many hypotheses
 at once. Replay books one strategy's actual fills, fees, cash and positions in
 each account. A comparison creates independent accounts on matched dates.
+
+The daily equity workflow illustrates these boundaries.
+
+```mermaid
+flowchart LR
+    A[Daily bars and actions] --> C[Point-in-time panel]
+    B[Quarterly filings] --> C
+    C --> D[Factor research]
+    D --> E[Walk-forward forecasts]
+    D --> F[Portfolio targets]
+    E --> F
+    F --> G[Order and fill replay]
+    G --> H[Risk attribution and reconciliation]
+```
 
 | Boundary | Current implementation | Invariant to preserve |
 | --- | --- | --- |
@@ -166,10 +186,12 @@ without interacting with account execution or a limit order book.
 
 ## Languages and dependencies
 
-Python remains the public entry point. **Julia is the selected language for
-computational economics.** The [Julia integration](roadmap.md#computational-economics-with-julia)
-now verifies Phase 14E offline. [Phase 19](ticks.md) adds optional C++20 batch sequence validation. Core imports, CLI commands,
-research studies and daily replay must run without Julia or a native build.
+Python is the public entry point. The [daily replay](backtesting.md#event-timing-and-execution)
+and Python-only studies run independently of Julia and native builds.
+[Computational economics](roadmap.md#computational-economics-with-julia)
+uses Julia for selected solvers. The optional [C++20 scanner](ticks.md)
+checks batches of tick headers. Each [workflow](workflows.md) documents its
+[resource requirements](configuration.md).
 
 | Language | Responsibility | Reason for the boundary |
 | --- | --- | --- |

@@ -30,6 +30,9 @@ qfe demo
   from [one implementation](../src/quant_engine/). Types and trusted Joblib
   archives retain their `quant_engine.*` names. Keep both trees in source builds.
   Test module identity, packaged resources and CLI behavior outside the checkout.
+  Import submodules explicitly, for example `from qfe_infra.strategy import Strategy`.
+  Tools that only scan source directories may need the [implementation map](backtesting.md#code-map)
+  to locate these dynamically resolved modules.
 - Preserve the [Lab identifiers](llm_agents.md) in client configuration and tool calls.
   Generated launchers use the compatible module paths. If the Python environment
   moves, generate a new workspace for its new absolute path.
@@ -82,23 +85,33 @@ qfe demo
 
 ## Validation
 
-Run validation in Bash from the repository root.
-For a clean-install check, use a newly created Linux virtual environment and the
-[README](../README.md) installation steps. Do not reuse a Windows virtual environment.
-Run the test suite, CLI demo, and example scripts. The buy-and-hold DEMO run should
-finish at 100,798.70 with a 1.30 commission.
+Follow the [checkout and wheel instructions](getting_started.md) with fresh
+Linux environments. Run the [standalone strategy](extensions.md) from outside
+the checkout and verify the bundled demo against its ledger. Check the
+[six-account study](../README.md#six-account-study) with its own extras.
 
-For the complete Python suite, install `.[database,econometrics,ml,test]`. Ordinary tests use
-synthetic provider responses and need no live credentials. PostgreSQL integration
-tests are opt-in: use only a separate disposable database named with the
-`quant_test_` prefix, following [the data guide](datasets.md). Never use the
-research database for integration tests.
+For regression testing in the checkout, install the test dependencies and
+the scientific stack. The `advanced` extra includes the estimators, optimization
+and research libraries. Use the [CPU installation instructions](workflows.md#learning-and-stochastic-control)
+if needed.
 
-A live download is an explicit account check that consumes provider requests,
-not a default test requirement. Do not publish downloaded data as test fixtures.
-Review shared results for licensed data and personal paths. Keep release claims
-consistent across documents; documentation updates alone do not change the
-package version or create a new tagged release.
+```bash
+python -m pip install -e ".[advanced,database,test]"
+python -m pip check
+python -m pytest -q
+```
+
+Full integration coverage requires the [Julia depot](economics.md#ce1),
+[CMake and a C++20 compiler](ticks.md), [Bubblewrap on Linux](isolated.md)
+and a [disposable PostgreSQL database](datasets.md#tests-and-current-limitations)
+named `quant_test_*`. Prepare these before running pytest. Never point integration tests at a research database. Record
+missing prerequisites and skips. The offline tests use synthetic provider
+responses. Keep [model-backed and native client checks](llm_agents.md#外部客户端)
+separate from the Python suite.
+
+A live download consumes provider requests. Do not publish downloaded data as
+test fixtures. Review shared results for licensed data and personal paths.
+Documentation changes do not create a tagged release.
 
 Review staged files with `git diff --cached --stat` and `git diff --cached` before
 committing. Ignore rules do not remove files already in Git history.
@@ -110,16 +123,12 @@ relying only on deleting the current file.
 - Recreate virtual environments on each machine and after project-path changes.
 - Use relative repository links in documentation and configurable data paths.
 - Check both import names even when the outer directory changes.
-- Check the [validation record](roadmap.md#validation) against the current checkout.
+- Check the [validation record](validation.md) against the current checkout.
   Record skipped integrations separately from successful tests. Automated cross-platform
   verification and a dependency lock remain pending.
-- When the [Julia integration](roadmap.md#computational-economics-with-julia)
-  lands, test the Python entry points without Julia and reproduce the Julia
-  benchmarks in a clean project environment. Check the manifest for local
-  paths and keep downloaded packages and compiled caches out of the release.
-- When the [LLM integrations](roadmap.md#llm-agent-engineering) land, repeat
-  the offline checks without provider credentials or external clients. Report
-  scripted tests, model-backed evaluations and client compatibility separately.
-  Include versions, budgets, failure counts and skipped paths with benchmark results.
+- Reproduce the [Julia benchmarks](economics.md#ce1) in a clean environment.
+  Check the manifest for local paths and exclude downloaded packages and compiled caches.
+- Report scripted runs, model-backed evaluations and client compatibility
+  separately. Include versions, budgets, failure counts and skipped paths.
 - Back up private data and important experimental results separately; ignored
   files are not synchronized by Git.

@@ -15,9 +15,13 @@ strategy across multiple equities. The four queued event types are `MARKET`,
 
 The first two Python scripts exercise moving averages and parameter sweeps.
 The last compares rebalancing frequencies with dynamic membership and costs.
-For a minimal buy-and-hold example see the [quickstart](../README.md#quickstart).
+See the [quickstart](../README.md#quickstart) for a minimal buy-and-hold example
+and the [strategy tutorial](extensions.md) for a standalone Python project.
 
 ## Code map
+
+Use `qfe_infra` in your project. The [public entry points](../src/qfe_infra/)
+delegate to the following implementation modules.
 
 ```text
 src/quant_engine/
@@ -530,8 +534,13 @@ separate execution and funding policies.
   cover only existing cash.
 - Buy estimates use the current close, slippage, and commission. Only one
   pending order per symbol is allowed. Cash and `max_position_weight` are checked
-  again at the next open. A gap can reject the entire order; it is not resized.
-  Processing order can affect which trades succeed when cash is scarce.
+  again at the next open. A gap can reject the entire order. Processing order
+  can affect which trades succeed when cash is scarce.
+- **Known limit for simultaneous orders.** A fill replaces the opening mark of
+  that security with its execution price. With slippage, this can distort the
+  equity used to check the next buy at the same open. Recompute weights from
+  opening prices, actual cash and positions before relying on this cap. The
+  [S5 work item](roadmap.md#project-consolidation) tracks the correction.
 - Sells require existing holdings and sufficient resulting cash after fees and
   other reservations.
 - Commission is `max(minimum_commission, quantity * commission_per_share)`.
