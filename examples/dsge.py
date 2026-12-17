@@ -1,8 +1,8 @@
 """Write CE4 shock paths and convergence checks as an offline report."""
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.economics.dsge import dsge_study
+from qfe_infra._reports import save_tables
+from qfe_infra.economics.dsge import dsge_study
 
 
 if __name__ == "__main__":

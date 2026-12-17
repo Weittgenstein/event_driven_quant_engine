@@ -10,16 +10,16 @@ import tracemalloc
 
 import pandas as pd
 
-from quant_engine import Backtest, BacktestConfig
-from quant_engine.comparison.audit import reconcile
-from quant_engine.datasets.history import SecurityHistory
-from quant_engine.datasets.macro import fred, vintage
-from quant_engine.datasets.providers.sec import fiscal_year, shares
-from quant_engine.datasets.providers.public import read_archive
-from quant_engine.factors import FactorEngine
-from quant_engine.fundamentals import attach_statements
-from quant_engine.research import forward_returns
-from quant_engine.universe import MarketPanel
+from qfe_infra import Backtest, BacktestConfig
+from qfe_infra.comparison.audit import reconcile
+from qfe_infra.datasets.history import SecurityHistory
+from qfe_infra.datasets.macro import fred, vintage
+from qfe_infra.datasets.providers.sec import fiscal_year, shares
+from qfe_infra.datasets.providers.public import read_archive
+from qfe_infra.factors import FactorEngine
+from qfe_infra.fundamentals import attach_statements
+from qfe_infra.research import forward_returns
+from qfe_infra.universe import MarketPanel
 
 
 def measure(function, *args):

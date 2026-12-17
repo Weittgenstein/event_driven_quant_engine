@@ -1,6 +1,6 @@
 # Phase 12 · 实证资产定价
 
-接口位于 `quant_engine.asset_pricing`，复用 [Phase 11](econometrics.md) 的推断工具。
+接口位于 `qfe_infra.asset_pricing`，复用 [Phase 11](econometrics.md) 的推断工具。
 在项目根目录执行 `.venv/bin/python -m pip install -e ".[econometrics]"`。
 
 [Phase 24](empirical_pricing.md) 将两步估计用于月度组合，核对年度参考与 SMB、HML，
@@ -26,7 +26,7 @@
 复核两步估计。conditional.csv 报告状态回归，forecasts.csv 同时记录形成日、实现日、
 留出标记和预测。pricing_summary.csv 汇总两种误差。spanning.csv、sdf_parameters.csv、
 sdf_weight.csv、euler_products.csv 和 euler_errors.csv 用于核对矩条件。
-Python 入口为 `quant_engine.asset_pricing.study.run_study` 和 `save_study`。
+Python 入口为 `qfe_infra.asset_pricing.study.run_study` 和 `save_study`。
 组合研究要求可交易因子，单独调用两步回归或 SDF 时可传非交易因子。
 
 快照模式还需安装 `.[research]` 并传入[本地行情目录](real_data.md)。
@@ -61,7 +61,7 @@ Python 入口为 `quant_engine.asset_pricing.study.run_study` 和 `save_study`�
 ## 两步回归
 
 ```python
-from quant_engine.asset_pricing import fama_macbeth, evaluate_pricing
+from qfe_infra.asset_pricing import fama_macbeth, evaluate_pricing
 
 fit = fama_macbeth(train_returns, factor_returns, window=126, as_of=cutoff, lags=5)
 print(fit.exposures.windows.tail(), fit.risk_prices.tail(), fit.inference)
@@ -113,7 +113,7 @@ rms_pricing_error 对各资产的平均误差取均方根，return_rmse 则对�
 ## 线性 SDF
 
 ```python
-from quant_engine.asset_pricing import linear_sdf
+from qfe_infra.asset_pricing import linear_sdf
 
 model = linear_sdf(train_returns, train_factors, lags=5)
 print(model.fit.params, model.risk_prices, model.fit.j_test)

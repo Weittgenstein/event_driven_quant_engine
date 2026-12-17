@@ -9,9 +9,9 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from quant_engine.datasets.calendar import FuturesCalendar, TradingSession
-from quant_engine.futures import FuturesChain, FuturesInputs, variation_margin
-from quant_engine.instruments import InstrumentRegistry
+from qfe_infra.datasets.calendar import FuturesCalendar, TradingSession
+from qfe_infra.futures import FuturesChain, FuturesInputs, variation_margin
+from qfe_infra.instruments import InstrumentRegistry
 
 
 TERMS = Path(__file__).with_name("data") / "instruments.json"

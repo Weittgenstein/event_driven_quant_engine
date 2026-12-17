@@ -3,7 +3,7 @@
 [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM18](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
 [QFE Infra](../README.md) 的 Python API 和 CLI 可独立运行。下文的 Lab 指
-[LLM1 本地研究工具](#本地研究工具)（`quant_engine.lab`）。工具协议 `lab.v1`、
+[LLM1 本地研究工具](#本地研究工具)（`qfe_infra.lab`）。工具协议 `lab.v1`、
 MCP 服务名 `quant_lab` 和技能名 `quant-lab` 沿用原有标识。
 LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
 [LLM3](#llm3) 用自研 Quant Agent Harness（QAH）执行有界合成任务。[LLM9](#llm9)增加独立复核，[LLM10](#llm10)在合成账户中验证有界意图。
@@ -37,7 +37,7 @@ Phase 13 的预注册、全试验记录和冻结选择。生成的代码与模�
 根目录、任务、身份及权限均由可信宿主传入。以下示例允许登记和查看。
 
 ```python
-from quant_engine.lab import Caller, LabTools, Mission, VERSION
+from qfe_infra.lab import Caller, LabTools, Mission, VERSION
 
 grants = frozenset({"declare", "show"})
 tools = LabTools("outputs/lab",
@@ -126,8 +126,8 @@ LLM1 用 [Pydantic 严格模式](https://docs.pydantic.dev/latest/concepts/stric
 ### 本地 MCP 服务
 
 安装 `.venv/bin/python -m pip install -e ".[mcp]"`，由客户端启动
-`.venv/bin/python -I -m quant_engine.lab.mcp_server --root outputs/lab-demo`。
-服务仅通过标准输入输出通信。与 `quant_engine.lab` 使用相同根目录时，两者可以接续同一合成任务。
+`.venv/bin/python -I -m qfe_infra.lab.mcp_server --root outputs/lab-demo`。
+服务仅通过标准输入输出通信。与 `qfe_infra.lab` 使用相同根目录时，两者可以接续同一合成任务。
 可选 `--read-only` 只公布 `lab_show`，直接请求写操作也会被拒绝。
 
 适配器使用 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) 的
@@ -145,7 +145,7 @@ Lab 负责校验与权限。选择低层回调可复用现有严格模式，避�
 用 `.[mcp]` 环境运行以下命令，按需将 `codex` 换成 `claude` 或 `agy`。
 
 ```bash
-.venv/bin/python -m quant_engine.lab.profiles codex --root outputs/client-demo
+.venv/bin/python -m qfe_infra.lab.profiles codex --root outputs/client-demo
 outputs/client-demo/codex/workspace/lab --describe
 .venv/bin/python -m examples.lab_clients
 ```
@@ -205,7 +205,7 @@ SDK 默认协商 2026-07-28。另有 2025-11-25 兼容测试。若环境禁止�
 先在隔离的新目录跑通原有 CLI，保存基准。后续让外部客户端和 QAH 分别使用独立目录复验。
 
 ```bash
-.venv/bin/python -m quant_engine.lab --root outputs/lab-demo --describe
+.venv/bin/python -m qfe_infra.lab --root outputs/lab-demo --describe
 .venv/bin/python examples/lab_tools.py
 ```
 
@@ -381,7 +381,7 @@ llama-cpp-python 0.3.38，解码两线程，512 上下文，种子 42，温度 0
 CLI 使用 `.[tools]`。下面通过不同进程创建任务、执行两步、读取进度，再完成余下步骤。
 
 ```bash
-qah=(.venv/bin/python -m quant_engine.missions --root outputs/qah)
+qah=(.venv/bin/python -m qfe_infra.missions --root outputs/qah)
 mid=$("${qah[@]}" create --seconds 300 | .venv/bin/python -c 'import sys,json; print(json.load(sys.stdin)["mission_id"])')
 "${qah[@]}" resume "$mid" --max-steps 2
 "${qah[@]}" status "$mid"
@@ -573,7 +573,7 @@ SQLite 检查点、轨迹、摘要和成功重建的日记账。报告中的金�
 成交价和原始成交佣金单独以美元十进制字符串记录。
 
 ```python
-from quant_engine.portfolio_mission import Constant, start_portfolio, resume_portfolio
+from qfe_infra.portfolio_mission import Constant, start_portfolio, resume_portfolio
 
 model = Constant("minimum")
 mid = start_portfolio("outputs/allocation", model, simulation=True)
@@ -651,7 +651,7 @@ summary = resume_portfolio("outputs/allocation", mid, model, simulation=True)
 ### 分步运行与停机
 
 ```bash
-paper_cli() { .venv/bin/python -m quant_engine.paper --root outputs/paper "$@"; }
+paper_cli() { .venv/bin/python -m qfe_infra.paper --root outputs/paper "$@"; }
 auth=(--paper-account drill --agent-rule minimum --authorize-paper-agent)
 mid=$(paper_cli start "${auth[@]}" --clock replay |
       .venv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["mission_id"])')
@@ -668,7 +668,7 @@ stop 只需任务和授权账户，工作进程繁忙时也可发出。以 `stop
 且 `working=[]` 为确认条件。已成交持仓保留。若对账进入 `blocked`，
 本地视图保留上次确认的数据，即使经纪商已停机也需要人工核对。
 
-- Python API 为 `quant_engine.paper_mission.start_paper(root, model, grant=grant, paper_orders=True)`
+- Python API 为 `qfe_infra.paper_mission.start_paper(root, model, grant=grant, paper_orders=True)`
   和 `resume_paper(root, mid, model, deliveries, paper_account=grant.account, paper_orders=True)`。
   `Grant`、`status` 和 `stop` 见 [Phase 22](paper.md)。研究、留出集和 LLM10 的
   `simulation` 授权均不能下模拟订单。通用 QAH CLI 和研究 MCP 无权管理此类账户。

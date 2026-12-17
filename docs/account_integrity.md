@@ -13,7 +13,7 @@
 ```
 
 入口打印 `comparison.json` 的路径。Python 可调用
-`quant_engine.paper.study.study(snapshot, output, include_djia=True)`。每组有
+`qfe_infra.paper.study.study(snapshot, output, include_djia=True)`。每组有
 `ledger.csv`、`clean/study.sqlite3` 和 `restart/study.sqlite3`。
 报告保留清单、源码包、依赖、证券历史、逐日账本和账户日志的摘要。
 从可信存储取回先前记录的 `checksum`，可用

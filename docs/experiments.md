@@ -1,6 +1,6 @@
 # Phase 13 · 因子实验与发现
 
-用 `quant_engine.experiments` 预先登记一组单因子研究，逐一计算训练段与验证段的指标。
+用 `qfe_infra.experiments` 预先登记一组单因子研究，逐一计算训练段与验证段的指标。
 登记库保存每次尝试，包括失败、中断和复现不一致。登记库只保留测试段的日历。
 完整研究见[冻结与留出流程](#phase-13g--冻结留出与账本核对)，只有显式打开留出段才进行账户回放。
 
@@ -14,7 +14,7 @@
 
 ```bash
 py=.venv/bin/python
-registry=("$py" -m quant_engine.experiments --root outputs/experiments)
+registry=("$py" -m qfe_infra.experiments --root outputs/experiments)
 id=$("${registry[@]}" declare \
     --hypothesis '短期反转与中长期动量对未来收益排序的解释力不同' \
     --factors REV_5 MOM_20 MOM_252_21 --horizons 1 5 \
@@ -69,8 +69,8 @@ Python 中可直接传入有历史成分或时点财务字段的 MarketPanel。�
 [内置因子](factors.md)及已声明的表达式，未知名称、重复配置、无测试段等声明错误在执行前拒绝。
 
 ```python
-from quant_engine.experiments import FactorTrial, Registry
-from quant_engine.universe import MarketPanel
+from qfe_infra.experiments import FactorTrial, Registry
+from qfe_infra.universe import MarketPanel
 
 panel = MarketPanel.from_snapshot(snapshot_path)
 days = panel.sessions
@@ -132,7 +132,7 @@ for run in db.history(key):
 名称不能覆盖现有因子。规范化公式、版本、字段和连续历史长度写入声明并在复现时重建。
 
 ```python
-from quant_engine.factors import FactorEngine, compile_expression
+from qfe_infra.factors import FactorEngine, compile_expression
 
 engine = FactorEngine(panel)
 engine.registry.register(compile_expression("SKIP", "delay(compound_returns(returns, 20), 5)"))
@@ -158,7 +158,7 @@ values = engine.compute(["SKIP"], as_of=train_end)
 可用 --factors 另加内置基准。--expression 与 --budget 互斥。生成器不读取面板或评分。
 
 ```python
-from quant_engine.experiments import SearchSpace
+from qfe_infra.experiments import SearchSpace
 
 search = SearchSpace(budget=8, seed=13, windows=(3, 5, 10), max_operators=3, max_history=20)
 trials = [FactorTrial(name, 1) for name in search.propose()]
@@ -172,7 +172,7 @@ key = db.declare(panel, trials, search=search, hypothesis="短期量价排序",
 
 ## Phase 13D · 训练段增量筛选
 
-`from quant_engine.experiments.screening import screen`。调用
+`from qfe_infra.experiments.screening import screen`。调用
 `screen(engine, names, baseline="REV_5", cutoff=train_end, horizon=5)`，只计算截至 cutoff
 已成熟的标签和相应信号。每个交易日、每个候选按候选值、基准、收益共同非缺失的样本
 重新排名，报告原始 Rank IC 和控制基准秩后的偏秩相关。基准或残差没有截面变化时，
@@ -186,7 +186,7 @@ key = db.declare(panel, trials, search=search, hypothesis="短期量价排序",
 ## Phase 13E · 整组多重检验
 
 ```python
-from quant_engine.experiments.multiplicity import block_tests, noise_study
+from qfe_infra.experiments.multiplicity import block_tests, noise_study
 
 tests = block_tests(result.daily, block_size=10)  # result 为上一步的 Screen
 false_counts = noise_study(trials=500, seed=42)
@@ -209,8 +209,8 @@ Holm、最大值校正各有 159、21、26 组至少一次误拒。该校准只�
 ## Phase 13F · 滚动特征选择
 
 ```python
-from quant_engine.experiments import Registry, SearchSpace
-from quant_engine.experiments.discovery import DiscoveryPlan, validate
+from qfe_infra.experiments import Registry, SearchSpace
+from qfe_infra.experiments.discovery import DiscoveryPlan, validate
 
 db = Registry("outputs/discovery")
 plan = DiscoveryPlan(horizon=5, embargo=2, refit_every=20, max_features=3)
@@ -259,7 +259,7 @@ t−1−embargo，信号不得晚于该截止日之前 h+1 个会话。较早的
   各账户目录包含预测归档、逐日目标、订单、成交、持仓、现金和 audit.csv。
   对账失败会中止发布。留出期结果不改变已选模型。重复查看同一期数据不产生新的独立检验。
 
-Python 中先调用 `from quant_engine.experiments.holdout import freeze, open_holdout`，
+Python 中先调用 `from qfe_infra.experiments.holdout import freeze, open_holdout`，
 再用 `freeze(db, key)` 和 `open_holdout(db, key, panel, directory)`。directory 要指向与
 面板同源的 CSV，使用历史成分时传入相同的 changes。该流程默认不调用外部行情服务。
 

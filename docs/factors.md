@@ -13,8 +13,8 @@ counts and the requested cross-section. Synthetic dates are illustrative weekday
 ## Compute a factor table
 
 ```python
-from quant_engine.factors import FactorEngine
-from quant_engine.universe import MarketPanel
+from qfe_infra.factors import FactorEngine
+from qfe_infra.universe import MarketPanel
 
 panel = MarketPanel.from_snapshot(snapshot_path)
 engine = FactorEngine(panel)
@@ -58,7 +58,7 @@ indicate greater illiquidity. No sign standardization is applied.
 ## Register and test a definition
 
 ```python
-from quant_engine.factors import Factor
+from qfe_infra.factors import Factor
 
 engine.registry.register(Factor(
     name="INTRADAY_RETURN",
@@ -89,7 +89,7 @@ dates. Passing a single prefix check cannot prove causality or profitability.
 
 ## Factor operators
 
-Import `from quant_engine.factors import operators as op`. Each operator returns
+Import `from qfe_infra.factors import operators as op`. Each operator returns
 a DataFrame with the original axes. Inputs must be real numeric matrices with
 unique dates in increasing order and unique symbol columns. Pairwise statistics
 and masks require identical date and symbol order. Missing values are allowed.
@@ -100,7 +100,7 @@ percentile to the starter factors. The following definition first compounds
 daily returns, then ranks only the eligible population at each close.
 
 ```python
-from quant_engine.factors import Factor, operators as op
+from qfe_infra.factors import Factor, operators as op
 
 def momentum_rank(data):
     momentum = op.compound_returns(data["returns"], 20)
@@ -186,7 +186,7 @@ View each definition's version, inputs and lookback in `engine.registry.catalog(
 ### Daily preprocessing
 
 ```python
-from quant_engine.factors import FactorStore, preprocess, audit_factors
+from qfe_infra.factors import FactorStore, preprocess, audit_factors
 
 names = [f["name"] for f in engine.registry.catalog()]
 store = FactorStore()

@@ -3,7 +3,7 @@ import argparse
 from datetime import date
 from pathlib import Path
 
-from quant_engine.datasets.providers.public import archive
+from qfe_infra.datasets.providers.public import archive
 
 
 def main():

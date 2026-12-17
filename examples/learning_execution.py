@@ -6,10 +6,10 @@ import platform
 import numpy as np
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.learning.execution import execution_study
-from quant_engine.learning.making import making_study
-from quant_engine.learning.venue import MID, PERIODS
+from qfe_infra._reports import save_tables
+from qfe_infra.learning.execution import execution_study
+from qfe_infra.learning.making import making_study
+from qfe_infra.learning.venue import MID, PERIODS
 
 
 def main():

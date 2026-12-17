@@ -3,9 +3,9 @@ from dataclasses import asdict
 from datetime import date
 import json
 
-from quant_engine.accounts.audit import reconcile_equities
-from quant_engine.accounts.equity import Policy, Session, replay_equities
-from quant_engine.event import OrderEvent
+from qfe_infra.accounts.audit import reconcile_equities
+from qfe_infra.accounts.equity import Policy, Session, replay_equities
+from qfe_infra.event import OrderEvent
 
 
 def stress():

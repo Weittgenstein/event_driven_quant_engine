@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from quant_engine.datasets.macro import Observation
-from quant_engine.economics.study import END, SPEC, TARGET, UNITS, archived_gdp, save_gdp_study
+from qfe_infra.datasets.macro import Observation
+from qfe_infra.economics.study import END, SPEC, TARGET, UNITS, archived_gdp, save_gdp_study
 
 
 def demo():

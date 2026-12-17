@@ -16,8 +16,8 @@ WSL Bash, from the project root:
 
 ```bash
 .venv/bin/python -m pip install -e ".[database,test]"
-.venv/bin/python -m quant_engine.datasets check
-.venv/bin/python -m quant_engine.datasets migrate
+.venv/bin/python -m qfe_infra.datasets check
+.venv/bin/python -m qfe_infra.datasets migrate
 ```
 
 Proceed only after each command succeeds. `migrate` creates the schema and tables,
@@ -29,7 +29,7 @@ is optional and not required before downloading real data.
 From the project root, run in WSL Bash:
 
 ```bash
-.venv/bin/python -m quant_engine.datasets fetch-tiingo --symbol AAPL --start 2024-01-02 --end 2024-01-31
+.venv/bin/python -m qfe_infra.datasets fetch-tiingo --symbol AAPL --start 2024-01-02 --end 2024-01-31
 ```
 
 This is an example request, not a guaranteed result or investment recommendation.
@@ -48,14 +48,14 @@ migrations first. Preview the plan with a read-only query. This mode creates
 no files, requires no provider token and makes no HTTP requests.
 
 ```bash
-.venv/bin/python -m quant_engine.datasets update-tiingo --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --end 2024-01-31 --dry-run
+.venv/bin/python -m qfe_infra.datasets update-tiingo --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --end 2024-01-31 --dry-run
 ```
 
 Choose the budget and spacing for your account before running the download.
 These example values are local controls, independent of provider quotas.
 
 ```bash
-.venv/bin/python -m quant_engine.datasets update-tiingo --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --end 2024-01-31 --max-requests 10 --min-interval 2
+.venv/bin/python -m qfe_infra.datasets update-tiingo --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --end 2024-01-31 --max-requests 10 --min-interval 2
 ```
 
 - Dates are inclusive. Omitting `--end` selects yesterday in New York. Keep the
@@ -89,14 +89,14 @@ inserted/unchanged counts, and the local archive directory. Use the **returned**
 exchange code when exporting, for example if the command returned `XNAS`:
 
 ```bash
-.venv/bin/python -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --output-dir market_data/snapshots
+.venv/bin/python -m qfe_infra.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --output-dir market_data/snapshots
 ```
 
 After export succeeds, copy its printed directory and paste it at this prompt:
 
 ```bash
 read -r -p "Paste the exported snapshot directory (without surrounding quotes): " snapshot_path
-.venv/bin/python -m quant_engine --csv-dir "$snapshot_path" --symbols AAPL --strategy buyhold --output-dir outputs
+.venv/bin/python -m qfe_infra --csv-dir "$snapshot_path" --symbols AAPL --strategy buyhold --output-dir outputs
 ```
 
 Use the actual path, not the literal text `SNAPSHOT_DIRECTORY`.
@@ -161,7 +161,7 @@ on the same date count as one day. The archive retains the provider fields.
 Inspect stored events for the requested interval with the returned exchange code.
 
 ```bash
-.venv/bin/python -m quant_engine.datasets actions --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31
+.venv/bin/python -m qfe_infra.datasets actions --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31
 ```
 
 The command reports decimal strings and the original price batch ID. A symbol
@@ -171,7 +171,7 @@ export requires `--include-actions` for intervals containing stored events.
 Use this option to preserve the event fields through [replay](backtesting.md#daily-dividends-and-splits).
 
 ```bash
-.venv/bin/python -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --include-actions --validate
+.venv/bin/python -m qfe_infra.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2024-01-02 --end 2024-01-31 --include-actions --validate
 ```
 
 Neither check establishes that the provider reported every event.
@@ -228,8 +228,8 @@ Tiingo download, use a migrated research database and run the following commands
 The first command uses provider quota. Skip it if the interval is already stored.
 
 ```bash
-.venv/bin/python -m quant_engine.datasets fetch-tiingo --symbol AAPL --start 2020-08-03 --end 2020-08-31
-snapshot=$(.venv/bin/python -m quant_engine.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2020-08-03 --end 2020-08-31 --include-actions --validate) &&
+.venv/bin/python -m qfe_infra.datasets fetch-tiingo --symbol AAPL --start 2020-08-03 --end 2020-08-31
+snapshot=$(.venv/bin/python -m qfe_infra.datasets export --vendor TIINGO --exchange XNAS --symbols AAPL --start 2020-08-03 --end 2020-08-31 --include-actions --validate) &&
 .venv/bin/python examples/verify_aapl.py "$snapshot"
 ```
 

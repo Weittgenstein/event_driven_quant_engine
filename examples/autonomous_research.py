@@ -2,8 +2,8 @@
 import argparse
 import json
 
-from quant_engine.qah import LocalModel, resume_mission
-from quant_engine.research_mission import ResearchPolicy, ResearchTask, start_research
+from qfe_infra.qah import LocalModel, resume_mission
+from qfe_infra.research_mission import ResearchPolicy, ResearchTask, start_research
 
 
 if __name__ == "__main__":

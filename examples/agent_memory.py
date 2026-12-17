@@ -5,8 +5,8 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from quant_engine.qah import Observation
-from quant_engine.research_memory import CUTOFF, Evidence, ResearchMemory
+from qfe_infra.qah import Observation
+from qfe_infra.research_memory import CUTOFF, Evidence, ResearchMemory
 
 
 def fixture():

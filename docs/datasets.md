@@ -41,7 +41,7 @@ changing defaults; otherwise use the password prompt. For example:
 ```bash
 export QUANT_DB_HOST="127.0.0.1"
 export QUANT_DB_NAME="quant_data"
-.venv/bin/python -m quant_engine.datasets check
+.venv/bin/python -m qfe_infra.datasets check
 ```
 
 Do not put passwords in command arguments, committed files, screenshots, or source
@@ -83,7 +83,7 @@ The tools do not create roles, databases, or change server authentication.
 First apply migrations:
 
 ```bash
-.venv/bin/python -m quant_engine.datasets migrate
+.venv/bin/python -m qfe_infra.datasets migrate
 ```
 
 This creates the `market_data` schema inside the configured database, not a new
@@ -97,8 +97,8 @@ appear to change an applied migration.
 Insert the built-in synthetic example, then deliberately repeat it:
 
 ```bash
-.venv/bin/python -m quant_engine.datasets seed-demo
-.venv/bin/python -m quant_engine.datasets seed-demo
+.venv/bin/python -m qfe_infra.datasets seed-demo
+.venv/bin/python -m qfe_infra.datasets seed-demo
 ```
 
 The first run inserts 10 bars. The second inserts zero and reports 10 unchanged
@@ -111,14 +111,14 @@ not validated against a real trading calendar.
 Export a snapshot:
 
 ```bash
-.venv/bin/python -m quant_engine.datasets export --vendor SYNTHETIC --exchange SYNTH --symbols DEMO --start 2024-01-02 --end 2024-01-15 --output-dir market_data/snapshots
+.venv/bin/python -m qfe_infra.datasets export --vendor SYNTHETIC --exchange SYNTH --symbols DEMO --start 2024-01-02 --end 2024-01-15 --output-dir market_data/snapshots
 ```
 
 After export succeeds, copy the printed snapshot directory and run in WSL Bash:
 
 ```bash
 read -r -p "Paste the exported snapshot directory (without surrounding quotes): " snapshot_path
-.venv/bin/python -m quant_engine --csv-dir "$snapshot_path" --symbols DEMO --strategy buyhold --output-dir outputs
+.venv/bin/python -m qfe_infra --csv-dir "$snapshot_path" --symbols DEMO --strategy buyhold --output-dir outputs
 ```
 
 Expected final equity is **100,798.70**, with one fill and commission of **1.30**.
@@ -157,7 +157,7 @@ symbols, and inclusive session-date range in a repeatable-read transaction.
 
 ## Stored corporate actions
 
-Run `.venv/bin/python -m quant_engine.datasets migrate` on existing databases
+Run `.venv/bin/python -m qfe_infra.datasets migrate` on existing databases
 before using the updated data commands. Migration 002 adds an empty table and
 leaves existing prices unchanged. It cannot reconstruct unreported events.
 
@@ -180,7 +180,7 @@ Run this read-only check after ingestion and before replay. Use the exchange
 returned by ingestion and symbols belonging to that exchange.
 
 ```bash
-.venv/bin/python -m quant_engine.datasets validate --vendor TIINGO --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --end 2024-01-31
+.venv/bin/python -m qfe_infra.datasets validate --vendor TIINGO --exchange XNAS --symbols AAPL MSFT --start 2024-01-02 --end 2024-01-31
 ```
 
 `--tickers` is an alias for `--symbols`. The JSON report compares each symbol
@@ -231,7 +231,7 @@ for a database backup.
 
 ```python
 from datetime import date
-from quant_engine.datasets import DatabaseConfig, DailyBar, MarketStore
+from qfe_infra.datasets import DatabaseConfig, DailyBar, MarketStore
 
 # Supply credentials through the environment or a secure caller.
 store = MarketStore(DatabaseConfig.from_env())

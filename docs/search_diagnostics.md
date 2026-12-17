@@ -14,7 +14,7 @@
 ## 输入与输出
 
 ```python
-from quant_engine.experiments.diagnostics import diagnostics, calibrate
+from qfe_infra.experiments.diagnostics import diagnostics, calibrate
 
 report = diagnostics(net_excess, blocks=8, lags=5, embargo=4, alpha=.05,
                      trials=12, as_of="2024-12-31")

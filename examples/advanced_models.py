@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
+from qfe_infra._reports import save_tables
 
 
 def main():
@@ -10,7 +10,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/advanced_models"))
     args = parser.parse_args()
     try:
-        from quant_engine.ml.advanced import advanced_study
+        from qfe_infra.ml.advanced import advanced_study
     except ImportError as exc:
         parser.error(f"Install the advanced extra. {exc}")
     try:

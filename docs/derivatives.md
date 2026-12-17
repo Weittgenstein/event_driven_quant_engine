@@ -9,7 +9,7 @@ drifts and continuously compounded rates in decimals per year and volatility
 in decimals per square root year.
 
 ```python
-from quant_engine.stochastic import GBM, brownian_increments
+from qfe_infra.stochastic import GBM, brownian_increments
 
 times = [0, .25, .5, 1]
 dw = brownian_increments(times, paths=8192, seed=1601,
@@ -44,7 +44,7 @@ forecast is inferred. See the [P/Q boundary](architecture.md#shared-state-and-th
 ## European claims
 
 ```python
-from quant_engine.derivatives import EuropeanOption, black_scholes, monte_carlo
+from qfe_infra.derivatives import EuropeanOption, black_scholes, monte_carlo
 
 option = EuropeanOption(kind="call", strike=100, maturity=1)
 analytic = black_scholes(pricing, option)
@@ -75,7 +75,7 @@ and imports SciPy only for a nondegenerate PDE solve. The GBM, analytic and
 Monte Carlo APIs need only the base environment.
 
 ```python
-from quant_engine.derivatives import finite_difference
+from qfe_infra.derivatives import finite_difference
 
 price = finite_difference(pricing, option, space_steps=640, time_steps=256, log_width=2)
 ```

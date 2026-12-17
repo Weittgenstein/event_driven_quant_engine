@@ -6,7 +6,7 @@
 ```
 
 要求 [LLM15 隔离环境](isolated.md)和 `.[tools]`。省略模型可单跑规则。
-本地模型另需 `.[qah]`。Python 入口为 `quant_engine.agent_discovery.study`。
+本地模型另需 `.[qah]`。Python 入口为 `qfe_infra.agent_discovery.study`。
 `--run` 只授权固定合成研究和隔离算术。实验不接触供应商、留出集、私有数据或交易账户。
 
 ## 冻结与复核
@@ -89,8 +89,8 @@ from pathlib import Path
 import sys
 
 import numpy as np
-from quant_engine.experiments import Registry
-from quant_engine.experiments.reliability import verify_frozen
+from qfe_infra.experiments import Registry
+from qfe_infra.experiments.reliability import verify_frozen
 
 root = Path(sys.argv[1])
 db = Registry(root/"registry")

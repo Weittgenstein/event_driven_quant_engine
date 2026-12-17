@@ -5,11 +5,11 @@ from functools import partial
 import json
 import shutil
 
-from quant_engine.agent_evaluation import evaluate
-from quant_engine.lab import Receipt, synthetic_tools
-from quant_engine.lab.profiles import CONFIGS, prepare
-from quant_engine.qah import LocalModel
-from quant_engine.research_mission import ResearchPolicy
+from qfe_infra.agent_evaluation import evaluate
+from qfe_infra.lab import Receipt, synthetic_tools
+from qfe_infra.lab.profiles import CONFIGS, prepare
+from qfe_infra.qah import LocalModel
+from qfe_infra.research_mission import ResearchPolicy
 
 
 @contextmanager

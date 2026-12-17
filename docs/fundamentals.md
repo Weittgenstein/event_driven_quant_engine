@@ -2,7 +2,7 @@
 
 ## 标准化输入
 
-`quant_engine.fundamentals.Statement` 表示一份完整的单季版本。CSV 为 UTF-8，表头如下。
+`qfe_infra.fundamentals.Statement` 表示一份完整的单季版本。CSV 为 UTF-8，表头如下。
 
 ```csv
 symbol,filing_id,fiscal_year,quarter,period_end,published_at,available_at,revenue,net_income,operating_cash_flow,capex,assets,liabilities,equity
@@ -23,7 +23,7 @@ DEMO,Q4-v1,2023,4,2023-12-31,2024-02-01T16:15:00-05:00,2024-02-02T01:00:00Z,100,
 ## 按交易日还原
 
 ```python
-from quant_engine.fundamentals import attach_statements, read_statements
+from qfe_infra.fundamentals import attach_statements, read_statements
 
 rows = read_statements("market_data/quarterly.csv")
 result = attach_statements(panel, rows, max_age_days=180)
@@ -65,17 +65,17 @@ print(result.panel.cross_section(panel.sessions[-1], eligible_only=True))
 需要先在对应交易所导入行情以建立股票标识，财报来源可以与行情来源不同。
 
 ```bash
-.venv/bin/python -m quant_engine.datasets migrate
-.venv/bin/python -m quant_engine.datasets import-statements --vendor REPORTS --exchange XNAS \
+.venv/bin/python -m qfe_infra.datasets migrate
+.venv/bin/python -m qfe_infra.datasets import-statements --vendor REPORTS --exchange XNAS \
     --csv market_data/quarterly.csv
-.venv/bin/python -m quant_engine.datasets export-statements --vendor REPORTS --exchange XNAS \
+.venv/bin/python -m qfe_infra.datasets export-statements --vendor REPORTS --exchange XNAS \
     --symbols AAPL MSFT --as-of 2024-05-01T00:00:00Z --csv market_data/known.csv
 ```
 
 同一来源同一股票整行相同可重复导入，同版本冲突拒绝整批。查询按交易所、来源、股票隔离，
 可选 as-of 含指定时刻，保留当时已知的所有版本，映射会话仍执行严格的下一日规则。
 ingested_at 是本地入库时间。导出保留足够早的历史以便计算同比和滚动指标。
-`quant_engine.fundamentals.store.StatementStore` 提供相应 ingest 和 query 接口。
+`qfe_infra.fundamentals.store.StatementStore` 提供相应 ingest 和 query 接口。
 
 ## 研究、滚动训练和组合比较
 

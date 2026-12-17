@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 
-from quant_engine.factors import Factor, FactorEngine, operators as op
-from quant_engine.universe import MarketPanel
+from qfe_infra.factors import Factor, FactorEngine, operators as op
+from qfe_infra.universe import MarketPanel
 
 
 def synthetic_panel(directory, periods=80):

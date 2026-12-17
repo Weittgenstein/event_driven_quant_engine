@@ -25,8 +25,8 @@ observation. For historical constituents, load the [dated universe](universe.md)
 in Python and use the same research API.
 
 ```python
-from quant_engine.factors import FactorEngine, FactorStore, preprocess
-from quant_engine.research import run_study, save_study
+from qfe_infra.factors import FactorEngine, FactorStore, preprocess
+from qfe_infra.research import run_study, save_study
 
 engine = FactorEngine(panel)
 raw = FactorStore().compute(engine, ["MOM_20", "VOL_20", "REV_5"])

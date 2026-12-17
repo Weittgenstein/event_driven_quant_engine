@@ -8,11 +8,11 @@ import numpy as np
 import pandas as pd
 import scipy
 
-from quant_engine import BacktestConfig
-from quant_engine._reports import save_tables
-from quant_engine.control import (Market, Preferences, attribute_policy, merton, replay_policy,
+from qfe_infra import BacktestConfig
+from qfe_infra._reports import save_tables
+from qfe_infra.control import (Market, Preferences, attribute_policy, merton, replay_policy,
                                   solve_costs, solve_income, solve_opportunity)
-from quant_engine.universe import MarketPanel
+from qfe_infra.universe import MarketPanel
 
 
 def study(directory, symbol, source, horizon):

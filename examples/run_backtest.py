@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from quant_engine import Backtest, BacktestConfig
-from quant_engine.strategies import MovingAverageCrossStrategy
+from qfe_infra import Backtest, BacktestConfig
+from qfe_infra.strategies import MovingAverageCrossStrategy
 
 
 if __name__ == "__main__":

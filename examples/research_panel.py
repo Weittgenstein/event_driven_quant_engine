@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 import pandas as pd
 
-from quant_engine.universe import MarketPanel, UniverseChange
+from qfe_infra.universe import MarketPanel, UniverseChange
 
 
 def demo(directory):

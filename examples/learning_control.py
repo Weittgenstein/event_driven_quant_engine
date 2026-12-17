@@ -3,10 +3,10 @@ import argparse
 from importlib.metadata import version
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.learning.continuous import continuous_study
-from quant_engine.learning.hedge import hedge_study
-from quant_engine.learning.welfare import welfare_study
+from qfe_infra._reports import save_tables
+from qfe_infra.learning.continuous import continuous_study
+from qfe_infra.learning.hedge import hedge_study
+from qfe_infra.learning.welfare import welfare_study
 
 
 def main():

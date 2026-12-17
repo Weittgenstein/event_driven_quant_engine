@@ -2,9 +2,9 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.microstructure.interactive import book_study
-from quant_engine.microstructure.population import population_study
+from qfe_infra._reports import save_tables
+from qfe_infra.microstructure.interactive import book_study
+from qfe_infra.microstructure.population import population_study
 
 
 def main():

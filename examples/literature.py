@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from quant_engine.literature import study
+from qfe_infra.literature import study
 
 
 def main():

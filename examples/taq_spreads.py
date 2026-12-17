@@ -3,8 +3,8 @@ import argparse
 from importlib.metadata import version
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.microstructure.spreads import from_archive
+from qfe_infra._reports import save_tables
+from qfe_infra.microstructure.spreads import from_archive
 
 
 def main(argv=None):

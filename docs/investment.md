@@ -133,7 +133,7 @@ NumPy 2.5.3、pandas 3.0.6、SciPy 1.18.1。Julia 首次求解 0.91 秒，重复
 重规划价值增益约 .03831。资本 1.5 的成熟企业全程未触及上限。
 
 ```python
-from quant_engine.economics.investment import reference
+from qfe_infra.economics.investment import reference
 
 firm = reference(productivity=.8, capital=.5, limit=.05)
 first = firm.iloc[0]

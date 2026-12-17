@@ -6,10 +6,10 @@ from tempfile import TemporaryDirectory
 
 import quarterly
 
-from quant_engine.factors import FactorEngine, FactorStore, preprocess
-from quant_engine.research import run_study, save_study
-from quant_engine.research.demo import demo
-from quant_engine.universe import MarketPanel
+from qfe_infra.factors import FactorEngine, FactorStore, preprocess
+from qfe_infra.research import run_study, save_study
+from qfe_infra.research.demo import demo
+from qfe_infra.universe import MarketPanel
 
 
 def main():

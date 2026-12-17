@@ -6,9 +6,9 @@ from tempfile import TemporaryDirectory
 
 from evaluate_factors import demo
 
-from quant_engine import BacktestConfig
-from quant_engine.comparison import run_comparison, save_comparison
-from quant_engine.universe import MarketPanel
+from qfe_infra import BacktestConfig
+from qfe_infra.comparison import run_comparison, save_comparison
+from qfe_infra.universe import MarketPanel
 
 
 def main():

@@ -101,13 +101,16 @@ def test_future_shock_does_not_change_earlier_predictions(sample, make_config):
 
 
 def test_forecast_archive_and_audit(sample, tmp_path):
-    from quant_engine.ml.archive import audit_forecast, load_forecast, save_forecast
+    from quant_engine.ml.archive import save_forecast
+    from qfe_infra.ml.archive import audit_forecast, load_forecast
+    from qfe_infra.ml.rolling import Forecast
 
     run = forecast(sample)
     folder = save_forecast(run, tmp_path)
     with pytest.raises(ValueError, match="trusted"):
         load_forecast(folder)
     restored = load_forecast(folder, trusted=True)
+    assert type(restored) is Forecast
     audit_forecast(restored, sample[0])
     restored.predictions.iloc[0, 0] += 1
     with pytest.raises(ValueError, match="Prediction"):

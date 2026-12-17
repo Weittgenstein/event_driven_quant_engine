@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.datasets.models import instant
-from quant_engine.economics.macro_finance import macro_finance_study
+from qfe_infra._reports import save_tables
+from qfe_infra.datasets.models import instant
+from qfe_infra.economics.macro_finance import macro_finance_study
 
 
 def survey(report, tables, root, as_of):
-    from quant_engine.economics import survey_exposure
+    from qfe_infra.economics import survey_exposure
     if __package__:
         from . import public_surveys
     else:

@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from quant_engine.asset_pricing.study import run_study, save_study
-from quant_engine.universe import MarketPanel
+from qfe_infra.asset_pricing.study import run_study, save_study
+from qfe_infra.universe import MarketPanel
 
 
 def demo():

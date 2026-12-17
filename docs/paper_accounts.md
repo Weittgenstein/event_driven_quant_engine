@@ -13,7 +13,7 @@
 ```bash
 root=$(mktemp -d)
 ledger_cli() {
-  .venv/bin/python -m quant_engine.paper.manage --root "$root" --account demo "$@"
+  .venv/bin/python -m qfe_infra.paper.manage --root "$root" --account demo "$@"
 }
 ledger_cli create --clock replay
 ledger_cli advance --snapshot "$snapshot" --limit 22

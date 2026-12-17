@@ -23,7 +23,7 @@ paper_year "${models[@]}" --snapshot market_data/snapshots/snapshot-*
 ```
 
 要保留完整本地日志，在全新私有目录调用
-`quant_engine.mandate_study.run_study(root, model, paper_account="drill", paper_orders=True, snapshot=path)`。
+`qfe_infra.mandate_study.run_study(root, model, paper_account="drill", paper_orders=True, snapshot=path)`。
 可用 `paper_management.Rule()`、`Normal()` 或 `qah.LocalModel(path)`。
 只有宿主可读取包含授权标识的 SQLite 文件。CLI 排除随机的授权链摘要，保留相同账户名下
 可逐臂比较的经济轨迹摘要。外部确认始终为零。

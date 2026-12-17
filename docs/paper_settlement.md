@@ -18,8 +18,8 @@
 ```python
 from datetime import datetime, timezone
 
-from quant_engine.paper.market import Action, Tick, USD, units
-from quant_engine.paper.settlement import Balance, Ticket, settle
+from qfe_infra.paper.market import Action, Tick, USD, units
+from qfe_infra.paper.settlement import Balance, Ticket, settle
 
 def opening(seq, day, **fields):
     t = datetime(2025, 1, day, 15, tzinfo=timezone.utc)

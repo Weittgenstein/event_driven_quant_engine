@@ -3,8 +3,8 @@
 ## Close-time scoring
 
 ```python
-from quant_engine.allocation import score_factors
-from quant_engine.factors import FactorEngine
+from qfe_infra.allocation import score_factors
+from qfe_infra.factors import FactorEngine
 
 weights = {"MOM_20": 2, "VOL_20": -1, "REV_5": 1}
 raw = FactorEngine(panel).compute(list(weights))
@@ -38,7 +38,7 @@ Run `.venv/bin/python examples/build_portfolio.py` for a synthetic example.
 To retain empty sessions and explicit zero targets, use the full panel grid.
 
 ```python
-from quant_engine.allocation import top_k_weights
+from qfe_infra.allocation import top_k_weights
 
 day = panel.sessions[-1]
 raw = FactorEngine(panel).compute(list(weights), as_of=day, eligible_only=False)
@@ -117,8 +117,8 @@ For a long Series of targets, group only rows present on each date to
 preserve the distinction between zero and omitted symbols.
 
 ```python
-from quant_engine import Backtest
-from quant_engine.strategies import PeriodicTargetStrategy
+from qfe_infra import Backtest
+from qfe_infra.strategies import PeriodicTargetStrategy
 
 schedule = {day.isoformat(): rows.droplevel("datetime").to_dict()
             for day, rows in targets.groupby(level="datetime")}

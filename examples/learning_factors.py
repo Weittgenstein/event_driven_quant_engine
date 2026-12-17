@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
-from quant_engine.experiments.archive import canonical
-from quant_engine.learning.factor_search import factor_search
-from quant_engine.research.demo import demo
+from qfe_infra.experiments.archive import canonical
+from qfe_infra.learning.factor_search import factor_search
+from qfe_infra.research.demo import demo
 
 
 def main():

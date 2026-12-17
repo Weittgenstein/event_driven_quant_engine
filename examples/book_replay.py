@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.microstructure.book import Entry, Message, Trade
-from quant_engine.microstructure.flow import Observation, features
+from qfe_infra._reports import save_tables
+from qfe_infra.microstructure.book import Entry, Message, Trade
+from qfe_infra.microstructure.flow import Observation, features
 
 
 def fixture(depth):

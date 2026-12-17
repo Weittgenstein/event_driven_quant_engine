@@ -7,8 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from quant_engine.factors import FactorEngine, FactorStore, audit_factors, preprocess
-from quant_engine.universe import MarketPanel
+from qfe_infra.factors import FactorEngine, FactorStore, audit_factors, preprocess
+from qfe_infra.universe import MarketPanel
 from run_factors import synthetic_panel
 
 

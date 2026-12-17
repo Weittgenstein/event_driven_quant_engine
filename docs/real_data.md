@@ -43,10 +43,10 @@ shares（实际股数）、industry。例子见[测试](../tests/test_security_h
 
 ```python
 from datetime import date
-from quant_engine.datasets.providers.public import archive
-from quant_engine.datasets.providers.sec import fiscal_year, shares
-from quant_engine.datasets.history import SecurityHistory
-from quant_engine.fundamentals import attach_statements, write_statements
+from qfe_infra.datasets.providers.public import archive
+from qfe_infra.datasets.providers.sec import fiscal_year, shares
+from qfe_infra.datasets.history import SecurityHistory
+from qfe_infra.fundamentals import attach_statements, write_statements
 
 path = archive("market_data/105", "sec", {"cik": 320193})
 ends = [date.fromisoformat(d) for d in ("2022-12-31", "2023-04-01", "2023-07-01", "2023-09-30")]
@@ -83,7 +83,7 @@ enrich 增加 shares_outstanding、market_cap、industry；若已有财报，再
 realtime_start 可能被请求边界截断，不能当作精确公告时间。FRED 的 lin 是原序列，调用者需核对单位。
 
 ```python
-from quant_engine.datasets.macro import fred, vintage, TreasuryCurve
+from qfe_infra.datasets.macro import fred, vintage, TreasuryCurve
 from datetime import date
 
 gdp = fred(gdp_path, "billion USD SAAR")
@@ -118,9 +118,9 @@ FY2023 与 2023 年一季度 GDP 的限定研究。不传这两个参数时可�
 ```bash
 py=.venv/bin/python
 scope=(--exchange XNAS --symbols AAPL MSFT AMZN --start 2022-01-03 --end 2024-12-31)
-"$py" -m quant_engine.datasets update-tiingo "${scope[@]}" --dry-run
-"$py" -m quant_engine.datasets update-tiingo "${scope[@]}" --max-requests 6 --min-interval 2
-snap=$("$py" -m quant_engine.datasets export --vendor TIINGO "${scope[@]}" --include-actions --validate)
+"$py" -m qfe_infra.datasets update-tiingo "${scope[@]}" --dry-run
+"$py" -m qfe_infra.datasets update-tiingo "${scope[@]}" --max-requests 6 --min-interval 2
+snap=$("$py" -m qfe_infra.datasets export --vendor TIINGO "${scope[@]}" --include-actions --validate)
 "$py" -m examples.real_data_study "$snap" --sec "$SEC_ARCHIVE" --gdp "$GDP_ARCHIVE" --copies 32
 ```
 

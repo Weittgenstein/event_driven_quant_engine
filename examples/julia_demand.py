@@ -4,8 +4,8 @@ import json
 import numpy as np
 import pandas as pd
 
-from quant_engine.economics.demand import Holding
-from quant_engine.economics.julia_bridge import verify_demand
+from qfe_infra.economics.demand import Holding
+from qfe_infra.economics.julia_bridge import verify_demand
 
 
 def panel():

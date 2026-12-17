@@ -29,7 +29,7 @@ Phase 20A 负责将通过检查的行情内容映射到交易、报价、价位�
 - `STALE` 忽略旧包及重复包。序号相同的消息按重复处理，不检查负载一致性。
 
 ```python
-from quant_engine.ticks import SequenceTracker, Status, Tick, pack, scan
+from qfe_infra.ticks import SequenceTracker, Status, Tick, pack, scan
 
 events = [Tick(1, 0, 40, 100, 110, True), Tick(1, 0, 42, 105, 120),
           Tick(1, 0, 42, 106, 120, True), Tick(1, 0, 43, 107, 121)]

@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from quant_engine.allocation_benchmark import benchmark
+from qfe_infra.allocation_benchmark import benchmark
 
 
 def main():

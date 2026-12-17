@@ -2,9 +2,9 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.economics.empirical_validation import empirical_validation_study, synthetic_archive
-from quant_engine.economics.study import END, archived_gdp
+from qfe_infra._reports import save_tables
+from qfe_infra.economics.empirical_validation import empirical_validation_study, synthetic_archive
+from qfe_infra.economics.study import END, archived_gdp
 
 
 def main():

@@ -3,17 +3,42 @@
 ## Project identity
 
 Use **QFE Infra** for the project and **Quantitative Finance & Economics Infrastructure**
-for the full name. The display name changed in S2. Existing installations,
-working directories and archived studies need no migration for this change.
+for the full name. S2 changed the display name. S2.5 changed the distribution
+from `personal-quant-engine` to `qfe-infra` and kept version `0.1.0`. This is a
+local build. No publication to a package index is implied.
 
-- Keep the distribution `personal-quant-engine`, Python imports under `quant_engine`
-  and the `python -m quant_engine` commands. The name change leaves version `0.1.0` intact.
+| Use | Preferred | Compatibility |
+| --- | --- | --- |
+| Distribution in dependency files | `qfe-infra` from the checkout or a built wheel | Replace `personal-quant-engine` explicitly |
+| Python | `from qfe_infra import Backtest` | `from quant_engine import Backtest` |
+| Daily CLI | `qfe` or `python -m qfe_infra` | `python -m quant_engine` |
+| Other CLIs | `python -m qfe_infra.datasets` and similar modules | `python -m quant_engine.datasets` and the original module commands |
+
+Install in a fresh environment where possible. Both distributions would own
+the same implementation files. To migrate an existing environment, record its
+extras and versions, stop workers and use that environment's interpreter from
+the checkout. Adjust the extras below to match your installation.
+
+```bash
+python -m pip uninstall personal-quant-engine
+python -m pip install -e ".[research,ml]"
+python -m pip check
+qfe demo
+```
+
+- The [public namespace](../src/qfe_infra/__init__.py) loads submodules on demand
+  from [one implementation](../src/quant_engine/). Types and trusted Joblib
+  archives retain their `quant_engine.*` names. Keep both trees in source builds.
+  Test module identity, packaged resources and CLI behavior outside the checkout.
 - Preserve the [Lab identifiers](llm_agents.md) in client configuration and tool calls.
-  Existing workspaces may still show the former name in their skill description.
+  Generated launchers use the compatible module paths. If the Python environment
+  moves, generate a new workspace for its new absolute path.
 - Preserve historical names, revisions and IDs in archived results. The
   [experiment registry](../src/quant_engine/experiments/registry.py) records
   the Git revision in new declarations and checks the [Python source digest and
   dependency versions](../src/quant_engine/experiments/archive.py) on replay.
+  This digest covers the implementation in `src/quant_engine`. Keep the new
+  namespace limited to forwarding, CLI entry points and the offline fixture.
   A later declaration can therefore have a different ID with the same inputs.
 
 ## Scope and provenance
@@ -30,7 +55,7 @@ working directories and archived studies need no migration for this change.
 
 ## Files to review
 
-- Include `src/quant_engine/`, `tests/`, `examples/`, `docs/`, `README.md`,
+- Include `src/qfe_infra/`, `src/quant_engine/`, `native/`, `tests/`, `examples/`, `docs/`, `README.md`,
   `AGENTS.md`, `pyproject.toml`, and `.gitignore`.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
@@ -84,7 +109,7 @@ relying only on deleting the current file.
 
 - Recreate virtual environments on each machine and after project-path changes.
 - Use relative repository links in documentation and configurable data paths.
-- Keep the import name `quant_engine` even when the outer directory changes.
+- Check both import names even when the outer directory changes.
 - Check the [validation record](roadmap.md#validation) against the current checkout.
   Record skipped integrations separately from successful tests. Automated cross-platform
   verification and a dependency lock remain pending.

@@ -7,7 +7,7 @@ strategy across multiple equities. The four queued event types are `MARKET`,
 ## Examples
 
 ```bash
-.venv/bin/python -m quant_engine --help
+.venv/bin/python -m qfe_infra --help
 .venv/bin/python examples/run_backtest.py
 .venv/bin/python examples/run_grid_search.py
 .venv/bin/python examples/replay_targets.py --dynamic --compare --max-turnover 0.25
@@ -69,8 +69,8 @@ Suggested reading order: `examples/run_backtest.py` -> `Backtest.__init__()` ->
 Run from the project root after [installation](../README.md#quickstart).
 
 ```python
-from quant_engine import Backtest, BacktestConfig
-from quant_engine.strategies import MovingAverageCrossStrategy
+from qfe_infra import Backtest, BacktestConfig
+from qfe_infra.strategies import MovingAverageCrossStrategy
 
 config = BacktestConfig(
     csv_dir="examples/data",
@@ -103,7 +103,7 @@ which terms apply before each open. Install the `research` extra for exchange
 calendars. The original symbol-only API and CLI still work without this extra.
 
 ```bash
-.venv/bin/python -m quant_engine --csv-dir examples/data --symbols DEMO \
+.venv/bin/python -m qfe_infra --csv-dir examples/data --symbols DEMO \
     --instruments examples/data/instruments.json --end 2024-01-12
 ```
 
@@ -112,8 +112,8 @@ includes a synthetic observation on 2024-01-15. Calendar validation rejects
 that observation because the exchange was closed.
 
 ```python
-from quant_engine import Backtest, BacktestConfig
-from quant_engine.instruments import InstrumentRegistry
+from qfe_infra import Backtest, BacktestConfig
+from qfe_infra.instruments import InstrumentRegistry
 
 terms = InstrumentRegistry.read("examples/data/instruments.json")
 future = terms.as_of("IDXMAR24", "2024-01-03")
@@ -238,7 +238,7 @@ listed date. The June quote on March 14 never enters either calculation.
 ```python
 from datetime import date
 from examples.futures_inputs import demo_inputs
-from quant_engine.futures import variation_margin
+from qfe_infra.futures import variation_margin
 
 inputs = demo_inputs()
 cutoffs = {date(2024, 3, d): f"2024-03-{d}T21:00Z" for d in (12, 13, 14, 18)}
@@ -365,8 +365,8 @@ execution paths. Pass [OrderGroup](../src/quant_engine/accounts/groups.py)
 objects alongside ordinary orders and revisions in `replay_equities`.
 
 ```python
-from quant_engine.accounts.groups import OrderGroup
-from quant_engine.event import OrderEvent
+from qfe_infra.accounts.groups import OrderGroup
+from qfe_infra.event import OrderEvent
 
 long = OrderEvent("buy", "spread", "A", "2024-03-04", "MKT", 10, "BUY")
 short = OrderEvent("sell", "spread", "B", "2024-03-04", "MKT", 5, "SELL")

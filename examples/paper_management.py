@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from quant_engine.mandate_study import run_study
-from quant_engine.paper_management import Normal, Rule
-from quant_engine.qah import LocalModel
+from qfe_infra.mandate_study import run_study
+from qfe_infra.paper_management import Normal, Rule
+from qfe_infra.qah import LocalModel
 
 
 def main():

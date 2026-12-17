@@ -23,8 +23,8 @@ py=.venv/bin/python
 可用 Python 显式分离登记、运行和历史查验。这里的 `panel` 是已加载的 MarketPanel。
 
 ```python
-from quant_engine.experiments import Registry, FactorTrial
-from quant_engine.experiments.reliability import ReliabilityPlan, declare, freeze, verify_frozen
+from qfe_infra.experiments import Registry, FactorTrial
+from qfe_infra.experiments.reliability import ReliabilityPlan, declare, freeze, verify_frozen
 
 db = Registry("outputs/reliability")
 key = declare(db, panel, [FactorTrial("REV_5", 1), FactorTrial("MOM_20", 1)],
@@ -100,7 +100,7 @@ report = verify_frozen(db, key, expected_sha256=folder.name)
 再对同一批数据声称检验有效。
 
 ```python
-from quant_engine.experiments.diagnostics import calibrate
+from qfe_infra.experiments.diagnostics import calibrate
 
 for seed, rho, ar in [(25011, 0., 0.), (25012, .5, .3)]:
     check = calibrate(periods=236, candidates=12, trials=12, paths=10000, seed=seed,

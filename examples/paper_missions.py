@@ -5,14 +5,14 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from quant_engine.accounts import sleeves
-from quant_engine.experiments.archive import digest
-from quant_engine.mission_store import MissionStore
-from quant_engine.paper.broker import PaperBroker
-from quant_engine.paper.feed import synthetic_stream
-from quant_engine.paper.operations import Grant, stop
-from quant_engine.paper_mission import resume_paper, start_paper
-from quant_engine.portfolio_mission import Constant, PortfolioModel, threshold, volatilities
+from qfe_infra.accounts import sleeves
+from qfe_infra.experiments.archive import digest
+from qfe_infra.mission_store import MissionStore
+from qfe_infra.paper.broker import PaperBroker
+from qfe_infra.paper.feed import synthetic_stream
+from qfe_infra.paper.operations import Grant, stop
+from qfe_infra.paper_mission import resume_paper, start_paper
+from qfe_infra.portfolio_mission import Constant, PortfolioModel, threshold, volatilities
 
 
 def _run(root, grant, seed, make, interrupt):

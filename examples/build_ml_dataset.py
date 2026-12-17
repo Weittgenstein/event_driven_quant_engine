@@ -4,8 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from evaluate_factors import demo
-from quant_engine.factors import FactorEngine
-from quant_engine.ml import FeatureSpec, build_dataset
+from qfe_infra.factors import FactorEngine
+from qfe_infra.ml import FeatureSpec, build_dataset
 
 
 def main():

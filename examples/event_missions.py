@@ -6,10 +6,10 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from quant_engine.experiments.archive import digest
-from quant_engine.qah import Budget, LocalModel, Scripted, create_mission, mission_status, resume_mission, run_mission
-from quant_engine.research_memory import CUTOFF
-from quant_engine.wake import Release, Subscription, route
+from qfe_infra.experiments.archive import digest
+from qfe_infra.qah import Budget, LocalModel, Scripted, create_mission, mission_status, resume_mission, run_mission
+from qfe_infra.research_memory import CUTOFF
+from qfe_infra.wake import Release, Subscription, route
 
 
 def events():

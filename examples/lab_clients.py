@@ -14,8 +14,8 @@ from anyio.from_thread import start_blocking_portal
 from mcp import Client, StdioServerParameters
 
 from examples.lab_tools import baseline, grade, require
-from quant_engine.lab import Receipt
-from quant_engine.lab.profiles import CONFIGS, prepare
+from qfe_infra.lab import Receipt
+from qfe_infra.lab.profiles import CONFIGS, prepare
 
 
 TOOLS = ["lab_declare", "lab_replay", "lab_run", "lab_show"]

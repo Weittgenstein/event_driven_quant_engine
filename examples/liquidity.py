@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.economics.liquidity import liquidity_study
+from qfe_infra._reports import save_tables
+from qfe_infra.economics.liquidity import liquidity_study
 
 
 if __name__ == "__main__":

@@ -97,9 +97,9 @@ Python 适配器和本地权重须受宿主信任，当前进程未隔离任意�
 
 ```python
 import json
-from quant_engine.evidence_memory import EvidenceMemory
-from quant_engine.experiments import Registry
-from quant_engine.literature import GRANT, register
+from qfe_infra.evidence_memory import EvidenceMemory
+from qfe_infra.experiments import Registry
+from qfe_infra.literature import GRANT, register
 
 reader = EvidenceMemory(directory / "sources.sqlite3").reader(GRANT)
 proposal = json.loads((directory / "proposal-0-0.json").read_text())

@@ -75,7 +75,7 @@ data and run offline after installation. No API token or database is required.
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[research,ml,test]"
-.venv/bin/python -m quant_engine --csv-dir examples/data --symbols DEMO \
+.venv/bin/python -m qfe_infra --csv-dir examples/data --symbols DEMO \
     --strategy buyhold --output-dir outputs
 ```
 
@@ -104,9 +104,10 @@ demand estimation, household saving, general equilibrium responses and structura
 Neither is required for these examples.
 
 The minimal replay only needs `.venv/bin/python -m pip install -e .` in the virtual environment.
-QFE Infra was formerly called Quant Research Lab. The distribution remains
-`personal-quant-engine`. Keep using `quant_engine` for Python imports and
-`python -m quant_engine` for the backtest CLI.
+QFE Infra was formerly called Quant Research Lab. The distribution is `qfe-infra`.
+Use `qfe_infra` for Python imports and `qfe` or `python -m qfe_infra` for the backtest CLI.
+Run `qfe demo` anywhere after installation. The [migration guide](docs/publishing.md#project-identity)
+covers existing installations and the compatible `quant_engine` entry points.
 
 ## Six-account study
 
@@ -142,7 +143,7 @@ The forecast archive and reference accounts are under `references/`.
 | Which stocks were eligible at each close? | `examples/research_panel.py` | [Universe](docs/universe.md) |
 | Did future data change a historical signal? | `examples/research_factors.py` | [Factors and audits](docs/factors.md) |
 | How do 30 market factors and 11 financial factors compare? | `examples/evaluate_factors.py --demo-statements` | [Evaluation](docs/research.md) · [Filings](docs/fundamentals.md) |
-| Can I reproduce every factor trial, including failures? | `-m quant_engine.experiments --help` | [Experiment registry](docs/experiments.md) |
+| Can I reproduce every factor trial, including failures? | `-m qfe_infra.experiments --help` | [Experiment registry](docs/experiments.md) |
 | Can a tool resume the same six trials and deny holdout access? | `examples/lab_tools.py` with `.[tools]` | [Offline benchmark](docs/llm_agents.md#首个验收任务) |
 | Can the Quant Agent Harness run a mission independently? | `examples/agent_mission.py` with `.[tools]` | [Script and model verification](docs/llm_agents.md#llm3) |
 | Does an independent reviewer catch unsupported research claims? | `examples/review_missions.py` with `.[tools]` | [Paired review](docs/llm_agents.md#llm9) |
@@ -196,12 +197,12 @@ The forecast archive and reference accounts are under `references/`.
 | What changes when traders react to liquidity? | `examples/interactive_markets.py` | [Interactive books and finite populations](docs/interactive.md) |
 | Can I reconstruct historical membership and audit missing rows? | `examples/historical_universe.py --help` | [Dated security histories](docs/historical_universe.md) |
 | Can I compare historical balances across all three engines? | `examples/account_integrity.py --help` with `.[research,tools]` | [Three-way replay](docs/account_integrity.md) |
-| How do I replace a task without closing its account? | `-m quant_engine.paper.manage --help` | [Persistent accounts](docs/paper_accounts.md) |
+| How do I replace a task without closing its account? | `-m qfe_infra.paper.manage --help` | [Persistent accounts](docs/paper_accounts.md) |
 | Will an autonomous worker repeat an order after reconnecting? | `examples/paper_missions.py --paper-account drill` with `.[tools,risk]` | [Paper mission comparison](docs/llm_agents.md#llm11) |
 | Does a local model follow the allocation rule before and after recovery? | `examples/allocation_benchmark.py --paper-account drill` with `.[tools,risk]` | [Matched model and harness tests](docs/llm_agents.md#llm12) |
 | Can an agent follow a mandate across changing drawdowns and outages? | `examples/paper_management.py --paper-account drill --authorize-paper-agent` | [Annual paper evaluation](docs/paper_management.md) |
 | Can a supervisor recover without reviving old permissions? | `examples/paper_supervision.py` | [Paper drills and monitoring](docs/paper_supervision.md) |
-| Can a worker recover after losing a broker reply? | `-m quant_engine.paper --help` with `.[tools,risk]` | [Local paper operations](docs/paper.md) |
+| Can a worker recover after losing a broker reply? | `-m qfe_infra.paper --help` with `.[tools,risk]` | [Local paper operations](docs/paper.md) |
 | Can a partial fill beat a cancellation? | `examples/venue.py` | [Exchange and trader clocks](docs/venue.md) |
 | How do rolls and corrections affect cash? | `python -m examples.futures_account` | [Futures ledger](docs/backtesting.md#futures-account) |
 | How do debit interest, stock borrow and forced exits interact? | `python -m examples.margin_account` | [Equity margin](docs/backtesting.md#equity-margin-account) |
@@ -214,7 +215,7 @@ The forecast archive and reference accounts are under `references/`.
 ### Python API
 
 ```python
-from quant_engine import Backtest, BacktestConfig
+from qfe_infra import Backtest, BacktestConfig
 
 config = BacktestConfig(csv_dir="examples/data", symbol_list=("DEMO",))
 result = Backtest(config).simulate_trading()

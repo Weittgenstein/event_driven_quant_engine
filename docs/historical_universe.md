@@ -20,8 +20,8 @@
 已纳入事实的摘要、日期范围、进出事件和覆盖计数，不复制价格。
 
 ```python
-from quant_engine.datasets.history import SecurityHistory
-from quant_engine.universe.historical import historical_universe, audit_universe
+from qfe_infra.datasets.history import SecurityHistory
+from qfe_infra.universe.historical import historical_universe, audit_universe
 
 history = SecurityHistory.read(history_path)
 panel = historical_universe(snapshot_path, history, min_history=20, as_of="2024-02-26")

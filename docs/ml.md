@@ -3,8 +3,8 @@
 ## 收盘预测输入
 
 ```python
-from quant_engine.factors import FactorEngine
-from quant_engine.ml import FeatureSpec
+from qfe_infra.factors import FactorEngine
+from qfe_infra.ml import FeatureSpec
 
 engine = FactorEngine(panel)
 spec = FeatureSpec(("MOM_20", "VOL_20", "REV_5"), scale="rank")
@@ -26,7 +26,7 @@ today = spec.predict_input(engine, as_of=panel.sessions[-1])
 30 只合成股票和 600 个工作日，仅在临时目录生成行情。接上面的代码：
 
 ```python
-from quant_engine.ml import build_dataset
+from qfe_infra.ml import build_dataset
 
 days = panel.sessions
 data = build_dataset(engine, spec, train_end=days[359], validation_end=days[479],
@@ -64,7 +64,7 @@ X_early, y_early = data.samples("train", as_of=days[299])
 安装可选依赖 `.venv/bin/python -m pip install -e ".[ml]"`。基础回测及 8A 无需 sklearn。
 
 ```python
-from quant_engine.ml.models import ModelSpec, select_model, evaluate
+from qfe_infra.ml.models import ModelSpec, select_model, evaluate
 
 choices = [ModelSpec("linear"), ModelSpec("ridge", alpha=10),
            ModelSpec("lasso", alpha=1e-5), ModelSpec("elastic", alpha=1e-5)]
@@ -89,7 +89,7 @@ MSE 和 R² 按全部配对行计算，IC 和 Rank IC 按日等权，默认至�
 ## 8D 滚动样本外预测
 
 ```python
-from quant_engine.ml.rolling import walk_forward
+from qfe_infra.ml.rolling import walk_forward
 run = walk_forward(engine, spec, choices, train_end=days[359], validation_end=days[479],
                    horizon=5, refit_every=20, window=252, embargo=2)
 print(run.folds, run.evaluate(panel))
@@ -106,7 +106,7 @@ print(run.folds, run.evaluate(panel))
 ## 8E 本地归档和复核
 
 ```python
-from quant_engine.ml.archive import save_forecast, load_forecast, audit_forecast
+from qfe_infra.ml.archive import save_forecast, load_forecast, audit_forecast
 folder = save_forecast(run, "outputs/models")
 restored = load_forecast(folder, trusted=True)
 audit_forecast(restored, engine)
@@ -121,8 +121,8 @@ joblib 反序列化可执行代码，校验和只能检查损坏。仅对自己�
 ## 8F 样本外回测
 
 ```python
-from quant_engine import BacktestConfig
-from quant_engine.ml.replay import replay_forecast
+from qfe_infra import BacktestConfig
+from qfe_infra.ml.replay import replay_forecast
 config = BacktestConfig(directory, panel.symbols, alignment="union",
                         slippage_bps=5, max_turnover=.25)
 replay = replay_forecast(config, run, engine, k=5, frequency="weekly", cash_reserve=.1)
@@ -149,7 +149,7 @@ replay = replay_forecast(config, run, engine, k=5, frequency="weekly", cash_rese
 信息比率按每日收益差计算。
 
 ```python
-from quant_engine.ml.comparison import compare_models, save_model_comparison
+from qfe_infra.ml.comparison import compare_models, save_model_comparison
 
 study = compare_models(config, run, engine, weights={"MOM_20": 2, "VOL_20": -1, "REV_5": 1},
                        k=5, cash_reserve=.1, max_weight=.3)

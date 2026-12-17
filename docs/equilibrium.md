@@ -5,7 +5,7 @@
 
 ## CE7A–D · 消费索取权
 
-`quant_engine.economics.equilibrium.tree_study()` 批量求解六组校准。
+`qfe_infra.economics.equilibrium.tree_study()` 批量求解六组校准。
 参考 [QuantEcon 的有限状态 Lucas 树](https://dynamics.quantecon.org/markov_asset.html)
 和 [Epstein–Zin 递归效用](https://people.bu.edu/lepstein/files-research/EZ1989.pdf)。
 代表家庭持有一棵树，消费全部股息，单期无风险债券净供给为零。
@@ -28,7 +28,7 @@ Julia 从 1 开始迭代除息价息比 z，更新的最大差小于 1e−12 才
 
 ## CE7E · 不完全市场
 
-`quant_engine.economics.exchange.exchange_study()` 在两期交换经济中比较两个借贷下界。
+`qfe_infra.economics.exchange.exchange_study()` 在两期交换经济中比较两个借贷下界。
 两户各有半棵树，时间可加 CRRA 的 (β,γ) 分别为 (.94,2)、(.98,4)。
 四个终态只有树和无风险债券两种证券。当期消费为收入加出售净头寸的收入，
 终期消费为状态收入、股息与债券兑付之和。股权非负，单户债券头寸 b≥L。

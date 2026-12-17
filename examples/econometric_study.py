@@ -5,10 +5,10 @@ from tempfile import TemporaryDirectory
 
 import quarterly
 from evaluate_factors import demo
-from quant_engine.econometrics.study import run_study, save_study
-from quant_engine.factors import FactorEngine
-from quant_engine.ml import FeatureSpec
-from quant_engine.universe import MarketPanel
+from qfe_infra.econometrics.study import run_study, save_study
+from qfe_infra.factors import FactorEngine
+from qfe_infra.ml import FeatureSpec
+from qfe_infra.universe import MarketPanel
 
 
 def main():

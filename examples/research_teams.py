@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from quant_engine.team_study import study
+from qfe_infra.team_study import study
 
 
 if __name__ == "__main__":

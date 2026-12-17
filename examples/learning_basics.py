@@ -6,8 +6,8 @@ import platform
 import numpy as np
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.learning.mdp import mdp_study
+from qfe_infra._reports import save_tables
+from qfe_infra.learning.mdp import mdp_study
 
 
 def main():
@@ -22,12 +22,12 @@ def main():
             summary["mdp"], data = mdp_study()
             tables.update(data)
         if args.study in ("gradients", "all"):
-            from quant_engine.learning.gradients import gradient_study
+            from qfe_infra.learning.gradients import gradient_study
             summary["gradients"], data = gradient_study()
             tables.update(data)
         if args.study in ("offline", "all"):
             import scipy
-            from quant_engine.learning.offline import offline_study
+            from qfe_infra.learning.offline import offline_study
             summary["scipy"] = scipy.__version__
             summary["offline"], data = offline_study()
             tables.update(data)

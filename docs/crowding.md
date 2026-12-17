@@ -51,7 +51,7 @@ H v=B m−c x。先解 (H−B)m=−c E[x]，再求个体响应。H 正定，
 h(v−v*)ᵀH(v−v*)。另把忽略相互作用的策略放入同一价格路径，计算其改进空间。
 
 ```python
-from quant_engine.economics.crowding import calibration, reference, best_response
+from qfe_infra.economics.crowding import calibration, reference, best_response
 
 p = calibration()
 scenario = reference(p, steps=16)

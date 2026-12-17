@@ -3,11 +3,11 @@ import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from quant_engine.experiments import Registry, SearchSpace
-from quant_engine.experiments.discovery import DiscoveryPlan
-from quant_engine.experiments.holdout import freeze, open_holdout
-from quant_engine.research.demo import demo
-from quant_engine.universe import MarketPanel
+from qfe_infra.experiments import Registry, SearchSpace
+from qfe_infra.experiments.discovery import DiscoveryPlan
+from qfe_infra.experiments.holdout import freeze, open_holdout
+from qfe_infra.research.demo import demo
+from qfe_infra.universe import MarketPanel
 
 
 def main():

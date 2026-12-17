@@ -8,9 +8,9 @@ import sys
 from time import monotonic
 from uuid import uuid4
 
-from quant_engine.experiments import Registry
-from quant_engine.experiments.archive import digest
-from quant_engine.lab import Caller, LabTools, Mission, Receipt, VERSION
+from qfe_infra.experiments import Registry
+from qfe_infra.experiments.archive import digest
+from qfe_infra.lab import Caller, LabTools, Mission, Receipt, VERSION
 
 
 HYPOTHESIS = "短期反转与中长期动量对未来收益排序的解释力不同"
@@ -33,7 +33,7 @@ def invoke(module, root, *args, payload=None, code=0):
 
 def baseline(root):
     def cli(*args, code=0):
-        return invoke("quant_engine.experiments", root, *args, code=code)
+        return invoke("qfe_infra.experiments", root, *args, code=code)
 
     key = cli("declare", "--hypothesis", HYPOTHESIS, "--factors", *FACTORS,
               "--horizons", "1", "5", "--embargo", "2", "--round-trip-bps", "10")
@@ -133,7 +133,7 @@ def evaluate(output_dir):
 
     def send(request):
         code = int(request["operation"] == "open_holdout")
-        return Receipt.model_validate_json(invoke("quant_engine.lab", root, payload=request, code=code))
+        return Receipt.model_validate_json(invoke("qfe_infra.lab", root, payload=request, code=code))
 
     report = grade(root, key, reference, send)
     report["cli_seconds"] = baseline_seconds

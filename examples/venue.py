@@ -3,8 +3,8 @@ import argparse
 from dataclasses import asdict
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.microstructure.venue import Cancel, Latency, Limit, Send, Timer, simulate
+from qfe_infra._reports import save_tables
+from qfe_infra.microstructure.venue import Cancel, Latency, Limit, Send, Timer, simulate
 
 
 def study():

@@ -2,7 +2,9 @@
 
 与用户用中文交流。项目以命令行、Shell 脚本和 Python API 为主要入口，保留离线报告。
 不建设 GUI、Web 前端、TUI 或交互式菜单。项目全称为 Quantitative Finance & Economics Infrastructure，
-展示名为 QFE Infra。保留 `quant_engine` 导入及 CLI、`personal-quant-engine` 发行包名。
+展示名为 QFE Infra，发行包名为 `qfe-infra`。新示例使用 `qfe_infra` 导入、
+`python -m qfe_infra` 或 `qfe`。保留 `quant_engine` 的导入和 CLI 兼容性，
+两种名称共享同一份实现和类型，见[包名迁移说明](docs/publishing.md#project-identity)。
 
 遵循[基础设施与用户项目的分工](docs/architecture.md#infrastructure-and-user-projects)。
 项目提供可执行的金融与经济模型、参考校准和独立验证。用户自托管，自行控制数据、算力、

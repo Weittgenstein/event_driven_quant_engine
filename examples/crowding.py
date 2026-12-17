@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.economics.crowding import crowding_study
+from qfe_infra._reports import save_tables
+from qfe_infra.economics.crowding import crowding_study
 
 
 def main():

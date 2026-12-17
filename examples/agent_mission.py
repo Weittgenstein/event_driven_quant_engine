@@ -2,7 +2,7 @@
 import argparse
 import json
 
-from quant_engine.qah import LocalModel, Scripted, run_mission
+from qfe_infra.qah import LocalModel, Scripted, run_mission
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@
 
 ## 14A · 逐次发布的混频预测
 
-`quant_engine.economics.replay_nowcast` 接受[带版本的 Observation](real_data.md#eh--宏观数据利率与公告)、
+`qfe_infra.economics.replay_nowcast` 接受[带版本的 Observation](real_data.md#eh--宏观数据利率与公告)、
 正值月频水平序列名 `monthly`、季度增速序列名 `target`、事先指定的首发覆盖区间
 `first_quarter` 至 `last_quarter` 和带时区的研究截止点 `as_of`。观察期统一标记期初，
 只接收期末之后可见的记录。使用公告与供应商可得时间的较晚者，重建供应商历史，
@@ -86,12 +86,12 @@ training 以预测时点和训练季度为键，包含当时重建的季度信�
 
 ## 14C · 政策意外与状态依赖响应
 
-`quant_engine.economics.policy.policy_responses` 用[公告日历](real_data.md#eh--宏观数据利率与公告)
+`qfe_infra.economics.policy.policy_responses` 用[公告日历](real_data.md#eh--宏观数据利率与公告)
 和[局部投影](econometrics.md)估计条件响应。传入按真实收盘时刻索引的结果序列、
 单个政策序列的完整首次公告、预期快照及 14A 的 forecasts。示例见[合成检验](../tests/test_policy.py)。
 
 ```python
-from quant_engine.economics.policy import policy_responses
+from qfe_infra.economics.policy import policy_responses
 
 study = policy_responses(outcome, events, estimates, nowcast.forecasts,
                          as_of=cutoff, max_horizon=5, lags=2, bandwidth=10,
@@ -117,8 +117,8 @@ study = policy_responses(outcome, events, estimates, nowcast.forecasts,
 沿用 [SEC 示例](real_data.md#bd--证券历史sec-与估值)的实际财季边界、归档与原始行情面板。
 
 ```python
-from quant_engine.datasets.providers.sec import fiscal_year
-from quant_engine.economics.firms import firm_margins
+from qfe_infra.datasets.providers.sec import fiscal_year
+from qfe_infra.economics.firms import firm_margins
 
 rows, trace = fiscal_year(path, "AAPL", 2023, date(2022, 9, 25), ends, include_margins=True)
 margins = firm_margins(panel, rows, trace, as_of=panel.sessions[-1])
@@ -141,7 +141,7 @@ CostOfGoodsAndServicesSold，仍以披露时已知的季度金额拆分累计值
 
 ### 需求的识别条件
 
-`quant_engine.economics.demand.Holding` 记录在同一拆股口径上的正持股数量、美元价格、
+`qfe_infra.economics.demand.Holding` 记录在同一拆股口径上的正持股数量、美元价格、
 外部供给变化、持仓日、发布与可得时间、来源和版本。两个时钟须覆盖整条记录的所有字段。
 `estimate_demand(holdings, as_of=cutoff, identification=assumptions)` 只选截止前
 可见的最新披露，要求同证券同日的价格和供给变化一致。示例见[合成需求面板](../tests/test_demand.py)。
@@ -162,7 +162,7 @@ CostOfGoodsAndServicesSold，仍以披露时已知的季度金额拆分累计值
 
 ### 逆向选择
 
-`quant_engine.economics.information.adverse_selection(signs, low=80, high=120,
+`qfe_infra.economics.information.adverse_selection(signs, low=80, high=120,
 prior=.5, informed=.4, as_of=cutoff)` 接受按可见时间严格递增的买卖方向序列
 （+1 和 −1）。参照 [Glosten 与 Milgrom](https://www.sciencedirect.com/science/article/pii/0304405X85900443)，
 假设固定的二元价值，知情者见高买、见低卖，其他人等概率买卖。竞争、风险中性、
@@ -302,7 +302,7 @@ Python 用无限期稳定解检验线性路径，全路径最大差阈值 1e−8
 
 按 [CE1](#ce1) 准备 Julia，并安装 Python 的 `.[pricing]`。运行
 `.venv/bin/python examples/continuous.py`，或调用
-`quant_engine.economics.continuous.continuous_study()`。报告保留网格上的消费、价值、
+`qfe_infra.economics.continuous.continuous_study()`。报告保留网格上的消费、价值、
 概率质量和每一步瞬态分布。模型以年为单位，均为合成校准。
 
 参照[连续时间异质家庭方法](https://academic.oup.com/restud/article/89/1/45/6149490)，
@@ -332,7 +332,7 @@ Huggett 的内部最大点误差从 .0183 升到 .0307，靠近借款边界，�
 ## CE5 · 生命周期 HANK 与序列空间响应
 
 运行 `.venv/bin/python examples/hank.py` 或调用
-`quant_engine.economics.hank.hank_study()`。沿用 [CE1](#ce1) 的 Julia 环境。
+`qfe_infra.economics.hank.hank_study()`。沿用 [CE1](#ce1) 的 Julia 环境。
 `outputs/hank` 包含参数、各期家庭选择、均衡路径及每个渠道的 12×12 响应矩阵。
 矩阵的行是响应期，列是政策冲击期。时间单位为抽象模型期。
 

@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from quant_engine.paper.study import study
+from qfe_infra.paper.study import study
 
 
 if __name__ == "__main__":

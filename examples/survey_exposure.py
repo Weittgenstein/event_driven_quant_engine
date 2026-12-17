@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.datasets.models import instant
-from quant_engine.economics.survey_exposure import survey_exposure
+from qfe_infra._reports import save_tables
+from qfe_infra.datasets.models import instant
+from qfe_infra.economics.survey_exposure import survey_exposure
 
 if __package__:
     from .public_surveys import SCF, read

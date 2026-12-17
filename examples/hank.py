@@ -1,8 +1,8 @@
 """Publish HANK levels, household scenarios and sequence-space response matrices."""
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.economics.hank import SCENARIOS, hank_study
+from qfe_infra._reports import save_tables
+from qfe_infra.economics.hank import SCENARIOS, hank_study
 
 
 if __name__ == "__main__":

@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from quant_engine.evidence_memory import (EvidenceMemory, Grant, Record, grade, reference,
+from qfe_infra.evidence_memory import (EvidenceMemory, Grant, Record, grade, reference,
                                            research_sources)
-from quant_engine.experiments.archive import revision
-from quant_engine.qah import Budget, Decision, resume_mission
-from quant_engine.research_memory import CUTOFF
-from quant_engine.research_mission import ResearchPolicy, ResearchTask, run_research, start_research
+from qfe_infra.experiments.archive import revision
+from qfe_infra.qah import Budget, Decision, resume_mission
+from qfe_infra.research_memory import CUTOFF
+from qfe_infra.research_mission import ResearchPolicy, ResearchTask, run_research, start_research
 
 
 LIMIT = 640

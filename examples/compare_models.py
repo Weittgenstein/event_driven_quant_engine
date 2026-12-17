@@ -9,13 +9,13 @@ import pandas as pd
 import quarterly
 
 from evaluate_factors import demo
-from quant_engine import BacktestConfig
-from quant_engine.factors import FactorEngine
-from quant_engine.ml import FeatureSpec
-from quant_engine.ml.comparison import compare_models, save_model_comparison
-from quant_engine.ml.models import ModelSpec
-from quant_engine.ml.rolling import walk_forward
-from quant_engine.universe import MarketPanel
+from qfe_infra import BacktestConfig
+from qfe_infra.factors import FactorEngine
+from qfe_infra.ml import FeatureSpec
+from qfe_infra.ml.comparison import compare_models, save_model_comparison
+from qfe_infra.ml.models import ModelSpec
+from qfe_infra.ml.rolling import walk_forward
+from qfe_infra.universe import MarketPanel
 
 
 def main():
@@ -68,9 +68,9 @@ def main():
         config = BacktestConfig(directory, panel.symbols, alignment="union",
                                 slippage_bps=5, max_turnover=.25)
         if args.risk:
-            from quant_engine.risk.optimizer import Limits
-            from quant_engine.risk.report import save_risk_study
-            from quant_engine.risk.study import compare_risk
+            from qfe_infra.risk.optimizer import Limits
+            from qfe_infra.risk.report import save_risk_study
+            from qfe_infra.risk.study import compare_risk
 
             sectors = None
             if args.sector_history:

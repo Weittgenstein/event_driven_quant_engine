@@ -34,9 +34,9 @@
 ```python
 from hashlib import sha256
 
-from quant_engine.paper.market import ticks
-from quant_engine.paper.securities import with_history
-from quant_engine.universe.historical import djia_sample, historical_universe
+from qfe_infra.paper.market import ticks
+from qfe_infra.paper.securities import with_history
+from qfe_infra.universe.historical import djia_sample, historical_universe
 
 def verify(snapshot):
     history = djia_sample()

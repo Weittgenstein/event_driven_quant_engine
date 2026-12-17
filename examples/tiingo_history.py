@@ -10,9 +10,9 @@ from uuid import uuid4
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from quant_engine.datasets.providers.tiingo import normalize
-from quant_engine.experiments.archive import checksum
-from quant_engine.paper.reference import read_complete_snapshot
+from qfe_infra.datasets.providers.tiingo import normalize
+from qfe_infra.experiments.archive import checksum
+from qfe_infra.paper.reference import read_complete_snapshot
 
 # Manually checked share changes for this pilot, keyed by first adjusted trading date.
 # A vendor adjustment for a distribution of a different security is not a share split.

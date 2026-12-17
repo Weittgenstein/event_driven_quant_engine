@@ -17,8 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from quant_engine.paper.contract import Disconnected, Frame, Order
-from quant_engine.paper.transport import ProcessBroker
+from qfe_infra.paper.contract import Disconnected, Frame, Order
+from qfe_infra.paper.transport import ProcessBroker
 
 with TemporaryDirectory() as root:
     path = Path(root) / "demo.db"

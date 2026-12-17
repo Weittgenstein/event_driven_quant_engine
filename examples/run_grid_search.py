@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from quant_engine import BacktestConfig
-from quant_engine.optimisation import grid_search
-from quant_engine.strategies import MovingAverageCrossStrategy
+from qfe_infra import BacktestConfig
+from qfe_infra.optimisation import grid_search
+from qfe_infra.strategies import MovingAverageCrossStrategy
 
 
 if __name__ == "__main__":

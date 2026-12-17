@@ -12,10 +12,10 @@ from uuid import uuid4
 
 import pandas as pd
 
-from quant_engine.datasets.macro import fred, vintage
-from quant_engine.datasets.providers.public import archive, read_archive
-from quant_engine.datasets.providers.sec import fiscal_year
-from quant_engine.fundamentals import write_statements
+from qfe_infra.datasets.macro import fred, vintage
+from qfe_infra.datasets.providers.public import archive, read_archive
+from qfe_infra.datasets.providers.sec import fiscal_year
+from qfe_infra.fundamentals import write_statements
 
 ISSUERS = {"AAPL": 320193, "MSFT": 789019, "AMZN": 1018724, "JPM": 19617, "XOM": 34088}
 UNITS = {

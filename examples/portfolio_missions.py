@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from quant_engine.accounts.sleeves import journal, metrics, replay, synthetic
-from quant_engine.experiments.archive import digest
-from quant_engine.portfolio_mission import (Constant, PortfolioModel, resume_portfolio, start_portfolio,
+from qfe_infra.accounts.sleeves import journal, metrics, replay, synthetic
+from qfe_infra.experiments.archive import digest
+from qfe_infra.portfolio_mission import (Constant, PortfolioModel, resume_portfolio, start_portfolio,
                                             threshold, volatilities)
 
 

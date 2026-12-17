@@ -16,8 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from quant_engine.paper.broker import PaperBroker
-from quant_engine.paper.contract import Frame, Order
+from qfe_infra.paper.broker import PaperBroker
+from qfe_infra.paper.contract import Frame, Order
 
 with TemporaryDirectory() as root:
     path = Path(root) / "example.sqlite3"

@@ -2,7 +2,7 @@
 
 在项目根目录执行 `.venv/bin/python -m pip install -e ".[econometrics]"`。
 本模块只做研究，依赖 statsmodels、linearmodels、arch 和 SciPy。基础股票回放无需这些依赖。
-以下接口位于 `quant_engine.econometrics`。研究者负责样本选择、数据可得性与识别假设。
+以下接口位于 `qfe_infra.econometrics`。研究者负责样本选择、数据可得性与识别假设。
 
 ## 运行一次完整的因子研究
 
@@ -34,13 +34,13 @@
 audit.csv 只覆盖训练段，predictions.csv 保留样本外预测和可评估收益。
 可选 --series-symbol 从训练期第二个会话开始分析指定股票的连续日收益，生成
 series_tests.csv、variance_paths.csv 和下一期 AR 预测。中间缺失时须先核查数据来源。
-API 用户可导入 `quant_engine.econometrics.study.run_study` 和 `save_study`。
+API 用户可导入 `qfe_infra.econometrics.study.run_study` 和 `save_study`。
 所有结果只在本地生成，不提交真实输入或研究产物。
 
 ## 线性回归与统计推断
 
 ```python
-from quant_engine.econometrics import ols
+from qfe_infra.econometrics import ols
 
 fit = ols(y, x, cov="hac", horizon=5, lags=10)
 print(fit.table(confidence=.95))
@@ -70,9 +70,9 @@ values 默认零，返回渐近卡方统计量。奇异或非正定的约束协�
 ## 面板与已成熟标签
 
 ```python
-from quant_engine.econometrics import factor_regression, panel_regression
+from qfe_infra.econometrics import factor_regression, panel_regression
 
-# dataset 来自 quant_engine.ml.build_dataset，cutoff 为收盘会话标签
+# dataset 来自 qfe_infra.ml.build_dataset，cutoff 为收盘会话标签
 fit = factor_regression(dataset, horizon=5, as_of=cutoff, lags=10)
 print(fit.diagnostics["last_maturity"])
 ```
@@ -95,7 +95,7 @@ print(fit.diagnostics["last_maturity"])
 ## 时间序列与波动率
 
 ```python
-from quant_engine.econometrics import (
+from qfe_infra.econometrics import (
     autoregression, cointegration, time_diagnostics, rolling_variance, volatility,
 )
 
@@ -141,7 +141,7 @@ difference 为第一个模型减第二个模型的平均损失，负数表示第
 前置期和已知冲击路径。以下接口只估计给定设计，不自动认证识别条件。
 
 ```python
-from quant_engine.econometrics import iv_2sls, difference_in_differences, local_projections
+from qfe_infra.econometrics import iv_2sls, difference_in_differences, local_projections
 
 iv = iv_2sls(y, endogenous, instruments, controls=controls)
 print(iv.regression.table(), iv.first_stage)

@@ -40,7 +40,8 @@ without credentials or a database and distinguish source and wheel instructions.
 | Step | Scope | Status |
 | --- | --- | --- |
 | S1 | Audit the code, local evidence, documentation and known limitations at `c8e74b4` | Reviewed |
-| S2 | Adopt QFE Infra and define [self-hosting, model ownership and independent checks](architecture.md#infrastructure-and-user-projects). Preserve [existing identifiers](publishing.md#project-identity). | Complete |
+| S2 | Adopt QFE Infra and define [self-hosting, model ownership and independent checks](architecture.md#infrastructure-and-user-projects) | Complete |
+| S2.5 | [Migrate the distribution and entry points](publishing.md#project-identity) to `qfe-infra`, `qfe_infra` and `qfe` while preserving historical imports and replay | Complete |
 | S3 | Document installation, resources, configuration and extension points | Next |
 | S4 | Index models, calibrations, research results, reproduction steps and limits | Planned |
 | S5 | Fix position limits across fills at the same open and check mission permissions. Verify configuration, public interfaces, external projects and replay. | Planned |
@@ -391,6 +392,25 @@ with fixed capital weights and reconcile the individual books to the net account
 after shared costs.
 
 ## Validation
+
+On December 17–18, 2026 the S2.5 migration passed **2,139 tests** with
+no skips in 506.78 s, including 17 on an isolated disposable PostgreSQL
+16.16 instance. The 33 targeted checks also passed. The local build kept
+version 0.1.0 and the same dependency declarations.
+
+- All 266 files under `quant_engine/` matched the wheel built from `1d7fe8e`.
+  The 243 implementation submodules shared objects and canonical module names
+  through both import paths in the editable install and the installed wheel.
+- With Python 3.12.3, NumPy 2.5.3 and pandas 3.0.6, a base-only wheel installation
+  outside the checkout reproduced all six DEMO CSV outputs byte for byte and
+  matched the pre-migration metrics.
+- With the development dependencies, including PyArrow 26.0.1, Joblib 1.6.0 and
+  scikit-learn 1.10.0, the wheel replayed all six pre-migration synthetic trials
+  (four successes and two expected failures). The earlier forecast archive
+  loaded and all 30 predictions across three folds matched.
+- The original and regenerated read-only Codex, Claude Code and Antigravity
+  launchers returned identical `lab.v1` descriptions. These local launcher
+  checks leave native client validation open.
 
 On 2026-12-17 the S2 name change passed **34 targeted tests** with no skips
 covering daily replay, the experiment CLI, client profiles, Lab tools and MCP

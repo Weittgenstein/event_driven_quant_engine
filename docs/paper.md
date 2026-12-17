@@ -13,7 +13,7 @@ CLI 启动固定的本机子进程。一个工作目录下每个任务单独开�
 ## 可复现的进程演练
 
 ```bash
-paper_cli() { .venv/bin/python -m quant_engine.paper --root outputs/paper "$@"; }
+paper_cli() { .venv/bin/python -m qfe_infra.paper --root outputs/paper "$@"; }
 mid=$(paper_cli start --paper-account drill --clock replay --rule fixed |
       .venv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["mission_id"])')
 paper_cli run "$mid" --paper-account drill --synthetic --lose-reply
@@ -51,7 +51,7 @@ paper_cli stop "$mid" --paper-account drill
 
 ## 主机与账户边界
 
-`quant_engine.paper.operations` 暴露 `start`、`run`、`status` 和 `stop`。
+`qfe_infra.paper.operations` 暴露 `start`、`run`、`status` 和 `stop`。
 `Grant` 由可信宿主指定，账户名必须逐次匹配。默认 60 秒行情年龄、256 帧、
 64 个逻辑订单、80 次提交尝试、每笔不超过 42,000 美元和一小时实际寿命。
 生命周期按主机时间计。过期会在工作进程下一次检查时触发撤单，离线期间没有后台看门狗。

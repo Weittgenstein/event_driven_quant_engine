@@ -10,8 +10,8 @@ import json
 from math import isclose
 from pathlib import Path
 
-from quant_engine import Backtest, BacktestConfig
-from quant_engine.datasets.calendar import expected_sessions
+from qfe_infra import Backtest, BacktestConfig
+from qfe_infra.datasets.calendar import expected_sessions
 
 
 def check(condition, message):

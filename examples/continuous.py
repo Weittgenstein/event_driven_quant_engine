@@ -2,8 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from quant_engine._reports import save_tables
-from quant_engine.economics.continuous import continuous_study
+from qfe_infra._reports import save_tables
+from qfe_infra.economics.continuous import continuous_study
 
 
 if __name__ == "__main__":

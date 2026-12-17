@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 import scipy
 
-from quant_engine._reports import save_tables
-from quant_engine.control import Market, Preferences, merton, solve_hjb
+from qfe_infra._reports import save_tables
+from qfe_infra.control import Market, Preferences, merton, solve_hjb
 
 
 def study():

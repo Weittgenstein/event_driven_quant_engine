@@ -17,7 +17,7 @@
 
 ```python
 from decimal import Decimal
-from quant_engine.paper.market import CENT, dollars, units
+from qfe_infra.paper.market import CENT, dollars, units
 
 shares = 127
 assert dollars(shares * units("0.003125")) == Decimal("0.396875")

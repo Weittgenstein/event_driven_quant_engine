@@ -7,7 +7,7 @@
 期末按预先指定的正整数价格标记存量。没有实盘接口。
 
 ```python
-from quant_engine.microstructure.venue import Latency, Limit, Send, Timer, simulate
+from qfe_infra.microstructure.venue import Latency, Limit, Send, Timer, simulate
 
 def buyer(view):
     if view.book and view.book.asks:

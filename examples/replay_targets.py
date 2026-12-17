@@ -8,11 +8,11 @@ import pandas as pd
 
 from run_factors import synthetic_panel
 
-from quant_engine import Backtest, BacktestConfig
-from quant_engine.allocation import score_factors, top_k_weights
-from quant_engine.factors import FactorEngine
-from quant_engine.strategies import PeriodicTargetStrategy
-from quant_engine.universe import MarketPanel, UniverseChange
+from qfe_infra import Backtest, BacktestConfig
+from qfe_infra.allocation import score_factors, top_k_weights
+from qfe_infra.factors import FactorEngine
+from qfe_infra.strategies import PeriodicTargetStrategy
+from qfe_infra.universe import MarketPanel, UniverseChange
 
 
 FREQUENCIES = ("daily", "weekly", "monthly")

@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from quant_engine.datasets.history import SecurityHistory
-from quant_engine.universe.historical import audit_universe, djia_sample, historical_universe
+from qfe_infra.datasets.history import SecurityHistory
+from qfe_infra.universe.historical import audit_universe, djia_sample, historical_universe
 
 
 def main(argv=None):

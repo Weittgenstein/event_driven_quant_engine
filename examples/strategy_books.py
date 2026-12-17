@@ -6,8 +6,8 @@ from uuid import uuid4
 
 import numpy as np
 
-from quant_engine.accounts.equity import Policy
-from quant_engine.accounts.sleeves import CAPITAL, FEES, journal, metrics, replay, synthetic
+from qfe_infra.accounts.equity import Policy
+from qfe_infra.accounts.sleeves import CAPITAL, FEES, journal, metrics, replay, synthetic
 
 
 def study(root):

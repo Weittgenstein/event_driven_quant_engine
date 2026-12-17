@@ -30,8 +30,8 @@ L3 分订单队列（MBO）。历史回放只重建已记录的事件，不能�
 CLI 报告在内存中汇总，长流可逐条消费 Python 迭代器。
 
 ```python
-from quant_engine.microstructure.book import Entry, Message, replay
-from quant_engine.microstructure.flow import features
+from qfe_infra.microstructure.book import Entry, Message, replay
+from qfe_infra.microstructure.flow import features
 
 messages = [
     Message(1, 100, 112, "snapshot", entries=(Entry("ask", 101, 4, 7),)),

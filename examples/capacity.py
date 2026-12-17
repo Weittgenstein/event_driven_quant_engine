@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.accounts.capacity import capacity_study, read_locates
+from qfe_infra._reports import save_tables
+from qfe_infra.accounts.capacity import capacity_study, read_locates
 
 
 if __name__ == "__main__":

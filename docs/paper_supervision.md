@@ -10,7 +10,7 @@
 ```bash
 root=$(mktemp -d)
 account_cli() {
-  .venv/bin/python -m quant_engine.paper.manage --root "$root" --account demo "$@"
+  .venv/bin/python -m qfe_infra.paper.manage --root "$root" --account demo "$@"
 }
 account_cli create
 account_cli supervise --interval-seconds 60
@@ -46,7 +46,7 @@ account_cli backup --archive "$root/demo.backup"
 account_cli --expected-checksum "$latest" restore --archive "$root/demo.backup"
 ```
 
-`quant_engine.paper.recovery.backup_account(root, account, destination)` 通过
+`qfe_infra.paper.recovery.backup_account(root, account, destination)` 通过
 [SQLite 备份接口](https://www.sqlite.org/backup.html)复制并完整重放，返回摘要。
 备份含历史授权标识，须限制访问。实际使用时把备份和最新确认摘要独立保存在故障域外。每次写入都要更新外部摘要，
 旧备份即使内部自洽也不能恢复到新进度。恢复时必须提供可信的最新值，单靠备份内的

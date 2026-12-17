@@ -26,8 +26,8 @@ QAH 复核会检查 Python 包和依赖指纹，运行期间要保持代码不�
 ## 宿主接口
 
 ```python
-from quant_engine.evidence_memory import EvidenceMemory, Grant, research_sources
-from quant_engine.research_memory import CUTOFF
+from qfe_infra.evidence_memory import EvidenceMemory, Grant, research_sources
+from qfe_infra.research_memory import CUTOFF
 
 # root 下已有一个完成的 QAH 研究任务 sender。recipient 是宿主分配的接收任务 ID。
 archive = EvidenceMemory(root / "citations.sqlite3")

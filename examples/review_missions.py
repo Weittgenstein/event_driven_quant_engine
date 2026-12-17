@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from quant_engine.coordination import ReviewPair
-from quant_engine.qah import Budget, LocalModel
-from quant_engine.research_mission import ResearchPolicy, ResearchTask, run_research
+from qfe_infra.coordination import ReviewPair
+from qfe_infra.qah import Budget, LocalModel
+from qfe_infra.research_mission import ResearchPolicy, ResearchTask, run_research
 
 
 def study(folder, model_path=None):

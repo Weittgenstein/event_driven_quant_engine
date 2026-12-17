@@ -2,7 +2,7 @@
 
 ## 17A
 
-`quant_engine.control.Market` 使用年化短率、真实测度 P 下的算术漂移和瞬时收益协方差。
+`qfe_infra.control.Market` 使用年化短率、真实测度 P 下的算术漂移和瞬时收益协方差。
 正定约束使风险方向可识别。资产顺序固定，价格路径外生，资金按同一短率连续计息。
 
 `simulate(market, wealth, initial_prices, intervals, policy, limits=Limits())` 从现金开始。
@@ -38,7 +38,7 @@ B = exp(gτ) B(0) + expm1(gτ)/g，g 为零时最后一项取 τ。
 到期只兑现遗赠，返回的控制为到期前左极限。
 
 ```python
-from quant_engine.control import Market, Preferences, merton
+from qfe_infra.control import Market, Preferences, merton
 
 market = Market(.02, [.10], [[.04]])
 pref = Preferences(gamma=2, rho=.04, bequest=.04)
@@ -84,7 +84,7 @@ u(0,x)=log b，最优消费率 m=exp((1−ψ)u)。投资比例分两项返回。
 返回矩阵第 0 行为到期，最后一行为初始策略。反射截断会影响边缘策略。
 
 ```python
-from quant_engine.control import Market, Preferences, solve_opportunity
+from qfe_infra.control import Market, Preferences, solve_opportunity
 
 s = solve_opportunity(Market(.02, [.08], [[.04]]), Preferences(2, .04, .04),
                       horizon=2, loading=.12, reversion=.7, volatility=.8, correlation=-.6)
@@ -126,7 +126,7 @@ L-BFGS-B 在所有历史节点联合优化，反向传播边际效用，归一�
 1e−6。返回逐层条件策略、财富、终端质量、盈余、缺口概率和无条件平均缺口。
 
 ```python
-from quant_engine.control import solve_income
+from qfe_infra.control import solve_income
 
 s = solve_income([.8, 1.3], safe_gross=1., wealth=100., income=[10., 10.],
                  income_risk=.6, correlation=.8, liability=111., gamma=2., floor=5.)

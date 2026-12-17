@@ -2,9 +2,9 @@
 from datetime import date
 import json
 
-from quant_engine.accounts.equity import Policy, Session
-from quant_engine.accounts.options import EuropeanSeries, OptionBook, reconcile_option, replay_option
-from quant_engine.event import OrderEvent
+from qfe_infra.accounts.equity import Policy, Session
+from qfe_infra.accounts.options import EuropeanSeries, OptionBook, reconcile_option, replay_option
+from qfe_infra.event import OrderEvent
 
 
 def covered():

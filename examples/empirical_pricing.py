@@ -3,8 +3,8 @@ import argparse
 from pathlib import Path
 from zipfile import BadZipFile
 
-from quant_engine.asset_pricing.empirical import Design, run_empirical, save_empirical, synthetic
-from quant_engine.asset_pricing.french import read_french
+from qfe_infra.asset_pricing.empirical import Design, run_empirical, save_empirical, synthetic
+from qfe_infra.asset_pricing.french import read_french
 
 
 def main(argv=None):

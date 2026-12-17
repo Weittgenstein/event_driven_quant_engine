@@ -5,7 +5,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from examples.lab_tools import require
-from quant_engine.lab import synthetic_tools, VERSION
+from qfe_infra.lab import synthetic_tools, VERSION
 
 
 # Both probes read a public file, then attempt to read and open private files for writing.

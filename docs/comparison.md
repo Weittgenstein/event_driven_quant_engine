@@ -2,7 +2,7 @@
 
 ## Daily reconciliation
 
-`quant_engine.comparison.reconcile(result, panel)` checks the built-in daily
+`qfe_infra.comparison.reconcile(result, panel)` checks the built-in daily
 simulator against a MarketPanel from the same raw files. Source hashes must
 agree. It checks final order statuses, filled order IDs and quantities, next
 session timing, opening prices with adverse slippage and per-order fees.
@@ -19,8 +19,8 @@ establish the accuracy or completeness of the source data.
 ## Matched benchmark
 
 ```python
-from quant_engine import BacktestConfig
-from quant_engine.comparison import run_comparison
+from qfe_infra import BacktestConfig
+from qfe_infra.comparison import run_comparison
 
 config = BacktestConfig("daily", ("AAA", "BBB", "CCC"), alignment="union",
                         warmup_bars=20, max_turnover=.25, slippage_bps=5)
@@ -70,7 +70,7 @@ its session calendar. Membership defaults to first observation. Supply
 historical changes to BacktestConfig in Python for point-in-time membership.
 
 Use `save_comparison(study, "outputs/comparisons", source="My sample")` from
-`quant_engine.comparison` to export a Python run. Each successful export
+`qfe_infra.comparison` to export a Python run. Each successful export
 publishes a new directory. Open `report.html` offline. Keep its companion
 files together for the detail links.
 

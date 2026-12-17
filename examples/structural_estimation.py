@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.economics.estimation import recovery_study
+from qfe_infra._reports import save_tables
+from qfe_infra.economics.estimation import recovery_study
 
 
 def main():
@@ -14,8 +14,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.fred:
-            from quant_engine.economics.structural_study import vintage_study
-            from quant_engine.economics.study import END, archived_gdp
+            from qfe_infra.economics.structural_study import vintage_study
+            from qfe_infra.economics.study import END, archived_gdp
             cutoff = args.as_of or END
             rows, source = archived_gdp([args.fred], cutoff, growth_only=True)
             summary, tables = vintage_study(rows, source, as_of=cutoff)

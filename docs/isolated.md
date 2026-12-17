@@ -5,7 +5,7 @@
 表达式可原样返回某一列，不能向运行器提供凭据、未获授权的数据或未来标签。
 
 ```python
-from quant_engine.isolated import execute
+from qfe_infra.isolated import execute
 
 result = execute("def factor(x): return -(x[-1] / x[0] - 1.0)",
                  ((2., 4., 6.), (8., 4., 2.)))

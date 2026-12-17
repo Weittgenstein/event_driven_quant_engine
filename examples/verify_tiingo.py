@@ -9,15 +9,15 @@ import os
 from pathlib import Path
 from tempfile import mkdtemp
 
-from quant_engine import Backtest, BacktestConfig
-from quant_engine.comparison.audit import reconcile
-from quant_engine.datasets import DatabaseConfig, MarketStore, DailyBar
-from quant_engine.datasets.calendar import expected_sessions
-from quant_engine.datasets.export import export_snapshot
-from quant_engine.datasets.migrate import migrate
-from quant_engine.datasets.providers.tiingo import TiingoClient, TiingoError, normalize
-from quant_engine.datasets.tiingo_pipeline import ingest_tiingo
-from quant_engine.universe import MarketPanel
+from qfe_infra import Backtest, BacktestConfig
+from qfe_infra.comparison.audit import reconcile
+from qfe_infra.datasets import DatabaseConfig, MarketStore, DailyBar
+from qfe_infra.datasets.calendar import expected_sessions
+from qfe_infra.datasets.export import export_snapshot
+from qfe_infra.datasets.migrate import migrate
+from qfe_infra.datasets.providers.tiingo import TiingoClient, TiingoError, normalize
+from qfe_infra.datasets.tiingo_pipeline import ingest_tiingo
+from qfe_infra.universe import MarketPanel
 from examples.verify_aapl import check, reconcile as check_aapl
 
 START, END = date(2020, 8, 3), date(2020, 8, 31)

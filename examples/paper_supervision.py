@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from quant_engine.paper.drill import rehearse
+from qfe_infra.paper.drill import rehearse
 
 
 def main():

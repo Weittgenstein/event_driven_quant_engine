@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from quant_engine.derivatives.study import run_study, save_study
+from qfe_infra.derivatives.study import run_study, save_study
 
 
 def main():

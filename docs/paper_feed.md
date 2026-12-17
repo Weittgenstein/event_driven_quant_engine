@@ -50,7 +50,7 @@
 下面仅验证合成流的顺序和去重，不创建账户。
 
 ```python
-from quant_engine.paper.feed import admit, synthetic_stream
+from qfe_infra.paper.feed import admit, synthetic_stream
 
 history = ()
 for delivery in synthetic_stream(seed=21401, periods=22):

@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from quant_engine.experiments import FactorTrial, Registry
-from quant_engine.experiments.reliability import ReliabilityPlan, declare, freeze, verify_frozen
-from quant_engine.research.demo import demo
-from quant_engine.universe import MarketPanel
+from qfe_infra.experiments import FactorTrial, Registry
+from qfe_infra.experiments.reliability import ReliabilityPlan, declare, freeze, verify_frozen
+from qfe_infra.research.demo import demo
+from qfe_infra.universe import MarketPanel
 
 
 def register(db, panel, *, paths=500, seed=None):

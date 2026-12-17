@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 
 from run_factors import synthetic_panel
 
-from quant_engine.allocation import score_factors, top_k_weights
-from quant_engine.factors import FactorEngine
+from qfe_infra.allocation import score_factors, top_k_weights
+from qfe_infra.factors import FactorEngine
 
 
 if __name__ == "__main__":

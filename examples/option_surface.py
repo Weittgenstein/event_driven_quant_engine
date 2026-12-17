@@ -4,7 +4,7 @@ import json
 from math import exp, log, sqrt
 from statistics import NormalDist
 
-from quant_engine.derivatives import DiscountCurve, OptionQuote, ParRate, calibrate_surface
+from qfe_infra.derivatives import DiscountCurve, OptionQuote, ParRate, calibrate_surface
 
 
 def inputs():

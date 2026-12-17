@@ -18,7 +18,7 @@ security identities and reports historical membership coverage. The
 ## Load daily inputs
 
 ```python
-from quant_engine.universe import MarketPanel, UniverseChange
+from qfe_infra.universe import MarketPanel, UniverseChange
 
 changes = [
     UniverseChange("AAA", effective="2024-01-02", known_on="2024-01-02", member=True),
@@ -119,7 +119,7 @@ factor-to-fill example with a suspension, a price gap and a constituent exit.
 Pass the same dated changes to research and execution.
 
 ```python
-from quant_engine import BacktestConfig
+from qfe_infra import BacktestConfig
 
 config = BacktestConfig("daily", panel.symbols, alignment="union",
                         sessions=panel.sessions, universe_changes=changes)

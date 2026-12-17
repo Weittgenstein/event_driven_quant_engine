@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 
-from quant_engine._reports import save_tables
-from quant_engine.joint.study import premia_study, scenario_study
+from qfe_infra._reports import save_tables
+from qfe_infra.joint.study import premia_study, scenario_study
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
             if args.study not in (name, "all"):
                 continue
             if name == "policies":
-                from quant_engine.joint.policy import policy_study
+                from qfe_infra.joint.policy import policy_study
                 meta, frames = policy_study(fred=args.fred)
             else:
                 meta, frames = premia_study() if name == "premia" else scenario_study()

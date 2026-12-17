@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from quant_engine.fundamentals import Statement, attach_statements, read_statements
+from qfe_infra.fundamentals import Statement, attach_statements, read_statements
 
 
 def demo_statements(symbols):

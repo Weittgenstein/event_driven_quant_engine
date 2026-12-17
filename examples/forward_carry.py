@@ -4,8 +4,8 @@ from decimal import Decimal
 import json
 
 from examples.futures_account import roll
-from quant_engine.accounts.clearing import clear_futures, reconcile_futures
-from quant_engine.derivatives import DiscountCurve, ParRate, forward
+from qfe_infra.accounts.clearing import clear_futures, reconcile_futures
+from qfe_infra.derivatives import DiscountCurve, ParRate, forward
 
 
 def check():

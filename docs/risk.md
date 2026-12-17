@@ -3,7 +3,7 @@
 ## 10A 收益矩阵和协方差
 
 ```python
-from quant_engine.risk import estimate_risk
+from qfe_infra.risk import estimate_risk
 risk = estimate_risk(panel, as_of=day, window=60, minimum=40, half_life=20,
                      shrinkage=.1, periods=252)
 print(risk.coverage, risk.effective_samples)
@@ -28,7 +28,7 @@ symbols 可指定候选顺序。先剔除当日不合格或观测不足的股票
 使用项目可选依赖 `.[risk]` 或 `.[ml]`。优化器用 SciPy SLSQP。
 
 ```python
-from quant_engine.risk.optimizer import Limits, optimize
+from qfe_infra.risk.optimizer import Limits, optimize
 limits = Limits(budget=.9, max_weight=.3)
 weights = optimize(risk.covariance, method="min_variance", limits=limits)
 ```
@@ -53,7 +53,7 @@ Limits 还可设 max_sector（任一行业占净值上限）、max_volatility（
 ## 10F 样本外预测与事件驱动回放
 
 ```python
-from quant_engine.risk.replay import replay_optimized
+from qfe_infra.risk.replay import replay_optimized
 study = replay_optimized(config, run, engine, method="mean_variance",
                          limits=Limits(budget=.9, max_weight=.15, max_turnover=.25),
                          window=60, minimum=40, half_life=20, risk_aversion=5)
@@ -88,8 +88,8 @@ datetime 为 UTC 会话标签，股票列与面板同序，每个会话一行。
 示例不会对真实股票自动编造行业或把最新分类回填到过去。
 
 ```python
-from quant_engine.risk.study import compare_risk
-from quant_engine.risk.report import save_risk_study
+from qfe_infra.risk.study import compare_risk
+from qfe_infra.risk.report import save_risk_study
 study = compare_risk(config, run, engine, weights={"REV_5": 1}, k=5,
                      limits=Limits(budget=.9, max_weight=.2), half_life=20)
 folder = save_risk_study(study, "outputs/risk", source="合成验证")
