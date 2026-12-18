@@ -28,9 +28,9 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### N1 — Baseline and replay contract
+### N2 — C++20 interoperability
 
-Measure the S6 engine and capture its observable behavior before replacement.
+Validate a versioned batch interface over NumPy-owned arrays.
 
 ## Native simulation and trading core
 
@@ -42,7 +42,7 @@ Python callbacks, allocation and other account models available separately.
 
 | Step | Goal | Acceptance | Status |
 | --- | --- | --- | --- |
-| N1 | Identify expensive operations and freeze the replay contract | Profile initialization, replay and reporting on synthetic and local historical bars. Pin timing, callback order, ledger and replacement boundaries with executable checks against S6. | Planned |
+| N1 | Identify expensive operations and freeze the replay contract | Profile initialization, replay and reporting on synthetic and local historical bars. Pin timing, callback order, ledger and replacement boundaries with executable checks against S6. | [Complete](native_replay.md#n1) |
 | N2 | Establish the C++20 and Python boundary | Build an optional versioned C ABI with explicit sizes and ownership. Exercise contiguous arrays, invalid inputs, ABI mismatch and absence of a compiler or library on the default path. Record a prototype benchmark. | Planned |
 | N3 | Replace bar publication and event scheduling | Use indexed columns and deterministic session phases. Verify warmup, UTC alignment, missing observations, corporate actions, prefix isolation, notifications and final cancellation. Compare optimized Python with N1. | Planned |
 | N4 | Implement order handling and the cash ledger | Check close reservations, next-open gaps, sequential risk at common marks, lots, fees, splits, dividends and terminal reasons. Compare C++ orders, fills, holdings, cash and NAV with Python and independent arithmetic. | Planned |
