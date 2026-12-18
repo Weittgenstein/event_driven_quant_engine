@@ -136,20 +136,23 @@ def solve(task, model, rows, target, *, repair, grant, record):
             except Exception:
                 status = "unknown_inference"
                 break
-            if (type(program) is not Program or type(program.tokens) is not int or program.tokens < 0
-                    or type(program.source) is not str):
+            if type(program) is not Program or type(program.tokens) is not int or program.tokens < 0:
                 status = "invalid_response"
                 break
             result["tokens_complete"] = True
+        step["tokens"] = program.tokens
         result["tokens"] += program.tokens
         if (result["tokens"] > LIMITS["tokens"] or perf_counter()-started >= LIMITS["seconds"]):
             status = "budget_exhausted"
             break
         code = program.source
+        if type(code) is not str:
+            status = "invalid_response"
+            break
         if not 0 < len(code) <= 2048 or not code.isascii():
             status = "invalid_source"
             break
-        step.update(tokens=program.tokens, source_sha256=sha256(code.encode()).hexdigest())
+        step["source_sha256"] = sha256(code.encode()).hexdigest()
         if _allowed_repair(code):
             step["program"] = code
         record("execute", step)

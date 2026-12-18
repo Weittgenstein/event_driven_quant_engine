@@ -10,7 +10,7 @@ from quant_engine.experiments.archive import digest
 from quant_engine.mission_store import MissionStore
 from quant_engine.portfolio_mission import (Constant, DEFAULT, Intent, PortfolioModel,
                                             resume_portfolio, start_portfolio, threshold)
-from quant_engine.qah import Decision, _Stop, cancel_mission, mission_status
+from quant_engine.qah import Decision, Scripted, _Stop, cancel_mission, mission_status, resume_mission
 
 
 class Probe:
@@ -60,8 +60,12 @@ def test_simulation_authority_and_bindings(tmp_path):
     with pytest.raises(ValueError):
         resume_portfolio(tmp_path, mid, Constant("minimum"), simulation=True)
     assert mission_status(tmp_path, mid)["steps"] == 0
+    with pytest.raises(PermissionError):
+        resume_mission(tmp_path, mid, Scripted())
     cancel_mission(tmp_path, mid)
     assert resume_portfolio(tmp_path, mid, model, simulation=True)["status"] == "cancelled"
+    with pytest.raises(PermissionError):
+        resume_mission(tmp_path, mid, Scripted())
 
 
 @pytest.mark.parametrize("alter,status", [

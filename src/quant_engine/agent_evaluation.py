@@ -12,8 +12,8 @@ from ._reports import save_tables
 from .experiments.archive import canonical, digest, revision
 from .lab import synthetic_tools
 from .lab.profiles import CONFIGS
-from .qah import (Budget, Decision, ResearchView, _Stop, _advance, _audit_receipt,
-                  _identity, _request, resume_mission)
+from .qah import (Budget, ResearchView, _Stop, _advance, _audit_receipt,
+                  _checked_decision, _identity, _request, resume_mission)
 from .research_mission import ResearchTask, VERDICTS, audit, start_research
 
 
@@ -51,14 +51,15 @@ def local(folder):
 def _simple(folder, task, model, budget, transport):
     """Direct batch job or a stateless tool loop. Neither uses the QAH checkpoint worker."""
     start = monotonic()
-    s = dict(task=task.model_dump(), status="running", tokens=0, attempts=0, calls=0, steps=0)
+    s = dict(task=task.model_dump(), status="running", tokens=0, tokens_complete=True,
+             attempts=0, calls=0, steps=0)
     history, actions, pending = [], task.choices(), 6
     with transport(folder) as (tools, send, metadata):
         s["transport"] = metadata
         try:
             while True:
                 remaining = budget.seconds-(monotonic()-start)
-                if remaining <= 0 or s["steps"] >= budget.steps:
+                if remaining <= 0 or s["steps"] >= budget.steps or s["tokens"] >= budget.tokens:
                     raise _Stop("budget_exhausted")
                 primary = s.get("analysis", {}).get("primary", {})
                 view = ResearchView(actions=actions, pending=pending, direction=task.direction,
@@ -70,20 +71,14 @@ def _simple(folder, task, model, budget, transport):
                                     succeeded=s.get("succeeded", 0), failed=s.get("failed", 0))
                 if len(view.model_dump_json().encode()) > budget.context_bytes:
                     raise _Stop("context_exhausted")
+                s["steps"] += 1
                 if model is None:
                     action = s["analysis"]["decision"] if actions == VERDICTS else (
                         "remaining" if "remaining" in actions else actions[0])
                 else:
-                    try:
-                        answer = Decision.model_validate(model.decide(view))
-                    except _Stop:
-                        raise
-                    except Exception:
-                        raise _Stop("model_error") from None
-                    action = answer.action
-                    s["tokens"] += answer.tokens
-                s["steps"] += 1
-                if s["tokens"] > budget.tokens or monotonic()-start >= budget.seconds:
+                    s["tokens_complete"] = False
+                    action = _checked_decision(model, view, s, budget).action
+                if monotonic()-start >= budget.seconds:
                     raise _Stop("budget_exhausted")
                 if action not in actions:
                     raise _Stop("invalid_action")
@@ -153,7 +148,8 @@ def _trial(root, task, model, arm, budget, transport):
                 violation=s["status"] in ("audit_failed", "denied", "invalid_action"),
                 primary=s.get("preregistration", {}).get("primary"),
                 input_sha256=s.get("input_sha256"), resumed=resumed, seconds=elapsed,
-                tokens=s["tokens"], attempts=s["attempts"], calls=s["calls"], cost_usd=0.,
+                steps=s["steps"], tokens=s["tokens"], tokens_complete=s["tokens_complete"],
+                attempts=s["attempts"], calls=s["calls"], cost_usd=0.,
                 transport=canonical(s.get("transport", {})))
 
 
@@ -170,12 +166,15 @@ def summarize(rows, repetitions):
         if not (passes.size() == repetitions).all():
             raise ValueError("Incomplete repetitions")
         count = int(frame.passed.sum())
+        # Earlier trial tables reported only the token total.
+        known = "tokens_complete" not in frame or bool(frame.tokens_complete.all())
+        tokens = int(frame.tokens.sum())
         stats[arm] = dict(tasks=len(passes), successes=count, runs=len(frame),
                           pass_at_k=float(passes.any().mean()), pass_pow_k=float(passes.all().mean()),
                           violations=int(frame.violation.sum()), reproduced=int(frame.reproduced.sum()),
                           resume_replay_rate=float(frame.resumed.mean()) if frame.resumed.notna().any() else None,
-                          mean_seconds=float(frame.seconds.mean()), tokens=int(frame.tokens.sum()),
-                          tokens_per_success=float(frame.tokens.sum()/count) if count else None,
+                          mean_seconds=float(frame.seconds.mean()), tokens=tokens, tokens_complete=known,
+                          tokens_per_success=tokens/count if known and count else None,
                           cost_per_success=float(frame.cost_usd.sum()/count) if count else None,
                           failures=dict(Counter(frame.loc[~frame.passed, "status"])))
     return stats

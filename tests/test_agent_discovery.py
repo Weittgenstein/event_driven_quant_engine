@@ -44,6 +44,18 @@ def test_bad_decision_never_gets_a_replacement(action, tokens):
     assert len(log) == 1 and not log[0]["completed"]
 
 
+def test_unvalidated_decision_cannot_refund_tokens():
+    class Policy:
+        def choose(self, *args):
+            return Decision.model_construct(action="other", tokens=-2)
+
+    log = [{"tokens": 3}]
+    with pytest.raises(ValueError):
+        ad._propose(Policy(), log)
+    assert len(log) == 2 and sum(d["tokens"] for d in log) == 3
+    assert not log[-1]["completed"]
+
+
 def test_refutation_and_replication_require_two_matching_samples():
     assert ad._verdict(False, 1., True, .001) == "withheld"
     assert ad._verdict(True, -.5, True, .05) == "refuted"

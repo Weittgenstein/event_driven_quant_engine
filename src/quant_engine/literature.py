@@ -18,7 +18,7 @@ from .experiments.archive import canonical, checksum, digest, revision, store_ta
 from .experiments.factors import prepare
 from .experiments.reliability import ReliabilityPlan, declare
 from .lab.contract import Strict
-from .qah import Decision, LocalModel
+from .qah import Decision, LocalModel, _reported_tokens
 from .research.demo import demo
 
 
@@ -183,14 +183,18 @@ def propose(reader, planner, *, reverse=False):
         except Exception:
             result["failure"] = "unknown_inference"
             break
+        used = _reported_tokens(raw)
+        if used is not None:
+            result["tokens"] += used
+            step["tokens"] = used
         try:
             decision = Decision.model_validate(raw)
+            if decision.tokens != used:
+                raise ValueError("Inconsistent usage")
         except ValueError:
             result["failure"] = "invalid_decision"
             break
-        result["tokens"] += decision.tokens
         result["tokens_complete"] = True
-        step["tokens"] = decision.tokens
         if result["tokens"] > TOKENS or perf_counter()-start >= SECONDS:
             result["failure"] = "budget_exhausted"
             break

@@ -71,6 +71,18 @@ def test_durable_admission_no_direct_bypass(tmp_path):
     assert mission_status(tmp_path, mid)["wakes"] == 2
 
 
+@pytest.mark.parametrize("kind", ["paper.v1", "management.v1", "allocation.v1", "future.v1", None])
+def test_no_notification_outside_research(tmp_path, kind):
+    mid = create_mission(tmp_path, Scripted(), subscription=RULE)
+    store = MissionStore(tmp_path, mid)
+    state = store.load()
+    state["summary"]["kind"] = kind
+    store.save(state, "different_task")
+    with pytest.raises(PermissionError):
+        route(tmp_path, [mid], event(), as_of=CUTOFF)
+    assert store.load() == state
+
+
 @pytest.mark.parametrize("reason,kw,clock", [
     ("unrelated", {"source": "elsewhere"}, 0), ("unrelated", {"topic": "different"}, 0),
     ("unavailable", {"received_at": stamp(2)}, 1),

@@ -12,7 +12,7 @@ from .experiments.archive import canonical, digest, revision
 from .lab.contract import Digest, Strict
 from .mission_clock import elapsed, start_timer
 from .mission_store import MissionStore
-from .qah import Budget, LocalModel, _identity, _Stop
+from .qah import Budget, LocalModel, _model_identity, _Stop
 from .wake import stop_reason
 
 Rule = Literal["fixed", "minimum", "reduce", "expand"]
@@ -77,7 +77,7 @@ class PortfolioModel(LocalModel):
 
 
 def _adapter(model):
-    identity = _identity(model)
+    identity = _model_identity(model)
     if type(model) is Constant:
         identity.update(asdict(model))
     elif type(model) is not PortfolioModel:

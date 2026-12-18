@@ -263,7 +263,7 @@ def research_sources(root, mission_id):
     from .research_mission import audit
 
     store = MissionStore(root, mission_id)
-    state = store.load()
+    state = store.load_qah()
     summary = state["summary"]
     if state["phase"] != "terminal" or summary["status"] != "completed" or "analysis" not in summary:
         raise ValueError("Expected a completed research mission")

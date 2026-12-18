@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from quant_engine import qah
 from quant_engine.mission_store import MissionStore
 from quant_engine.paper.account import Account, Conflict
 from quant_engine.paper.market import Action, Tick, USD
@@ -38,6 +39,20 @@ def pair(a, day=1, close=100):
 def finish(root, a, *mids):
     a.stop()
     return verify(root, mids, paper_account="drill", expected_checksum=a.verify())
+
+
+def test_research_mission_controls_cannot_inspect_or_cancel_management(tmp_path):
+    a, m, mid = setup_job(tmp_path)
+    store = MissionStore(tmp_path, mid)
+    before = store.load()
+    for operation in (qah.mission_status, qah.cancel_mission):
+        with pytest.raises(PermissionError):
+            operation(tmp_path, mid)
+    with pytest.raises(PermissionError):
+        qah.resume_mission(tmp_path, mid, qah.Scripted())
+    assert not store.cancelled() and store.load() == before
+    pair(a)
+    assert review(tmp_path, mid, a, Rule(), mandate=m, paper_orders=True)["outcome"] == "submitted"
 
 
 def test_explicit_scoped_authority_and_policy(tmp_path):
@@ -139,6 +154,31 @@ def test_no_model_retry_on_unknown_inference(tmp_path, monkeypatch):
     with pytest.raises(Conflict):
         finish(tmp_path, a, mid)
     assert len(calls) == 1 and not MissionStore(tmp_path, mid).load()["summary"]["tokens_complete"]
+
+
+def test_invalid_reply_keeps_known_usage_without_retry_or_submission(tmp_path, monkeypatch):
+    account, mandate, mid = setup_job(tmp_path)
+    pair(account)
+    calls = []
+
+    def malformed(self, view):
+        calls.append(view)
+        return dict(action=None, tokens=7, detail="private data")
+
+    monkeypatch.setattr(Rule, "decide", malformed)
+    with pytest.raises(ValueError):
+        review(tmp_path, mid, account, Rule(), mandate=mandate, paper_orders=True)
+    with pytest.raises(Conflict, match="Unresolved"):
+        review(tmp_path, mid, account, Rule(), mandate=mandate, paper_orders=True)
+    with pytest.raises(Conflict, match="No recoverable"):
+        reconcile(tmp_path, mid, account)
+    events = []
+    worker = MissionStore(tmp_path, mid).load(events=events)
+    assert len(calls) == 1 and not account.status().working
+    assert worker["summary"]["tokens"] == 7
+    assert "private data" not in str((events, worker))
+    with pytest.raises(Conflict):
+        finish(tmp_path, account, mid)
 
 
 @pytest.mark.parametrize("cancel", [True, False])

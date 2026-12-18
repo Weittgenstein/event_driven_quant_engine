@@ -10,7 +10,7 @@ from .mission_clock import elapsed, start_timer
 from .mission_store import MissionStore
 from .paper.account import Mandate
 from .paper.contract import Conflict
-from .qah import Budget, Decision, LocalModel, _identity
+from .qah import Budget, Decision, LocalModel, _model_identity, _reported_tokens
 
 
 class Rule:
@@ -28,7 +28,7 @@ class Normal:
 def _model(model):
     if type(model) not in (Rule, Normal, LocalModel):
         raise ValueError("Expected a paper benchmark policy or a local GGUF")
-    return _identity(model)
+    return _model_identity(model)
 
 
 def _instruction(view):
@@ -151,7 +151,7 @@ def _load(store):
     events = []
     worker = store.load(events=events)
     s = worker["summary"]
-    if s["kind"] != "management.v1":
+    if s.get("kind") != "management.v1":
         raise PermissionError("Expected a management worker")
     initial = dict(s, steps=0, tokens=0, tokens_complete=True)
     expected = [dict(kind="assigned", step=0, binding=digest([initial, worker["start"]]))]
@@ -168,6 +168,13 @@ def _load(store):
             tokens += answer.tokens
             expected.append(dict(kind="proposal", step=i, choice=answer.model_dump()))
             phase = "proposal"
+        elif "tokens" in item:
+            used = _reported_tokens(item)
+            require(used is not None and item is pending and set(item) == {*obs, "tokens"},
+                    "invalid reply usage")
+            tokens += used
+            expected.append(dict(kind="invalid_reply", step=i, tokens=used))
+            phase = "invalid_reply"
         if item.get("signed"):
             intent = {k: v for k, v in item.items() if k != "outcome"}
             expected.append(dict(kind="intent", step=i, intent=intent))
@@ -232,7 +239,18 @@ def review(root, mid, account, model, *, mandate, paper_orders=False, defer_conf
             reply = model.choose(prompt, {"A": "normal", "B": "defensive", "C": "hold"}, b.tokens-s["tokens"])
         else:
             reply = model.decide(view.copy())
-        choice = Decision.model_validate(reply)
+        try:
+            choice = Decision.model_validate(reply)
+        except ValueError:
+            # Preserve a known charge, never the malformed payload or an executable proposal.
+            used = _reported_tokens(reply)
+            if used is not None:
+                s["tokens"] += used
+                s["tokens_complete"] = True
+                worker["phase"] = "invalid_reply"
+                worker["pending"]["tokens"] = used
+                store.save(worker, "invalid_reply", tokens=used)
+            raise ValueError("Invalid review reply") from None
         s["tokens"] += choice.tokens
         s["tokens_complete"] = True
         worker["pending"].update(action=choice.action, tokens=choice.tokens)

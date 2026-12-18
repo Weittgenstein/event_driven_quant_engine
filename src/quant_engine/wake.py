@@ -108,7 +108,7 @@ def notify(root, mission_id, release, *, as_of):
     event = Release.model_validate(release)
     store = MissionStore(root, mission_id)
     with store.writer():
-        state = store.load()
+        state = store.load_qah()
         s = state["summary"]
         if s["status"] != "running":
             return "terminal"

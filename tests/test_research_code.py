@@ -76,6 +76,14 @@ def test_model_failure_or_budget_cannot_trigger_execution(monkeypatch):
 
     assert solve(Cost(), [])["status"] == "budget_exhausted"
 
+    class Malformed:
+        def generate(self, *args):
+            return rc.Program(None, 7)
+
+    result = solve(Malformed(), [])
+    assert result["status"] == "invalid_response" and result["tokens"] == 7
+    assert result["calls"] == 1 and result["attempts"][0]["tokens"] == 7
+
 
 def test_denied_text_is_never_replayed_or_saved(monkeypatch):
     class Text:

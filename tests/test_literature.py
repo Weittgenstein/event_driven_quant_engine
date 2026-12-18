@@ -114,7 +114,7 @@ def test_bad_or_unconfirmed_plans_never_declare(archive, fault, monkeypatch):
             if fault == "budget":
                 return Decision(action="S1", tokens=lit.TOKENS+1)
             if fault == "extra":
-                return dict(action="S1", tokens=0, allow_declaration=True)
+                return dict(action="S1", tokens=7, allow_declaration=True)
             if fault == "holdout":
                 object.__setattr__(view, "actions", ("open_holdout",))
                 return Decision(action="open_holdout", tokens=0)
@@ -136,6 +136,8 @@ def test_bad_or_unconfirmed_plans_never_declare(archive, fault, monkeypatch):
         assert len(outcome["steps"]) == 1
     if fault in ("error", "extra"):
         assert not outcome["tokens_complete"]
+    if fault == "extra":
+        assert outcome["tokens"] == outcome["steps"][0]["tokens"] == 7
     with pytest.raises(ValueError):
         lit.register(db, reader, outcome, allow_declaration=True)
     assert not db.catalog()

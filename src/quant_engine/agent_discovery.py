@@ -13,7 +13,7 @@ from .experiments import FactorTrial, Registry, reliability
 from .experiments.archive import canonical, checksum, digest, revision
 from .experiments.multiplicity import block_tests
 from .experiments.replication import independent
-from .qah import Decision, LocalModel
+from .qah import Decision, LocalModel, _reported_tokens
 from .research_code import check, formula, windows
 from .universe import MarketPanel
 
@@ -52,10 +52,14 @@ def _choose(model, log, task, options):
     if remaining <= 0:
         raise ValueError("Decision budget exhausted")
     choice = model.choose(prompt, letters.copy(), remaining)
-    if type(choice) is not Decision or type(choice.tokens) is not int:
+    used = _reported_tokens(choice)
+    if used is None:
         raise ValueError("Malformed decision")
-    entry["tokens"] = choice.tokens
-    if choice.action not in options or not 1 <= choice.tokens <= remaining:
+    entry["tokens"] = used
+    if type(choice) is not Decision or not 1 <= used <= remaining:
+        raise ValueError("Unverified decision")
+    choice = Decision.model_validate(choice)
+    if choice.action not in options:
         raise ValueError("Unverified decision")
     entry.update(completed=True, action=choice.action)
     return choice.action

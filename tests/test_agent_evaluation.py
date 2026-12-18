@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from quant_engine import agent_evaluation as ev
-from quant_engine.qah import Budget, Decision
+from quant_engine.qah import Budget, Decision, _Stop
 from quant_engine.research_mission import ResearchPolicy
 
 
@@ -19,6 +19,7 @@ def test_end_to_end_development_comparison(tmp_path):
     assert set(table.arm) == set(ev.ARMS)
     assert table.input_sha256.nunique() == 1 and len(table.run.unique()) == 5
     assert table.passed.all() and (table.attempts == 12).all()
+    assert table.tokens_complete.all()
     assert report["metrics"]["qah"]["resume_replay_rate"] == 1
     assert report["metrics"]["minimal"]["resume_replay_rate"] is None
     assert report["metrics"]["qah"]["cost_per_success"] == 0
@@ -34,10 +35,39 @@ def test_reliability_and_cost_include_failed_runs():
     stats = ev.summarize(rows, 2)["qah"]
     assert stats["pass_at_k"] == 1 and stats["pass_pow_k"] == .5
     assert stats["cost_per_success"] == pytest.approx(2/3)
+    assert stats["tokens_complete"] and stats["tokens_per_success"] == pytest.approx(16/3)
     assert stats["failures"] == {"denied": 1} and stats["resume_replay_rate"] == .75
     for bad in (rows[:-1], rows + [rows[0]]):
         with pytest.raises(ValueError):
             ev.summarize(bad, 2)
+    rows[-1]["tokens_complete"] = False
+    unknown = ev.summarize(rows, 2)["qah"]
+    assert not unknown["tokens_complete"] and unknown["tokens"] == 16
+    assert unknown["tokens_per_success"] is None and unknown["cost_per_success"] == pytest.approx(2/3)
+
+
+@pytest.mark.parametrize("arm", ["minimal", "qah"])
+@pytest.mark.parametrize("fault,status,tokens,known,calls", [
+    ("exact", "budget_exhausted", 5, True, 1),
+    ("invalid", "invalid_action", 3, True, 0),
+    ("exception", "model_error", 0, False, 0),
+])
+def test_failed_and_exhausted_trials_charge_once(tmp_path, arm, fault, status, tokens, known, calls):
+    remaining = []
+
+    class Adapter:
+        def decide(self, view):
+            remaining.append(view.tokens_left)
+            if fault == "exception":
+                raise _Stop("completed")
+            if fault == "invalid":
+                return dict(action=None, tokens=3)
+            return Decision(action=view.actions[0], tokens=5)
+
+    row = ev._trial(tmp_path, ev.DEVELOPMENT[0], Adapter(), arm, Budget(tokens=5), ev.local)
+    assert row["status"] == status and not row["passed"]
+    assert row["steps"] == 1 and row["calls"] == calls and remaining == [5]
+    assert row["tokens"] == tokens and row["tokens_complete"] is known
 
 
 def test_ablations_keep_permissions_and_limits():

@@ -44,6 +44,28 @@ qfe demo
   namespace limited to forwarding, CLI entry points and the offline fixture.
   A later declaration can therefore have a different ID with the same inputs.
 
+## Replaying earlier results
+
+Keep the original wheel or source revision, dependency versions and inputs
+with each study. The distribution version alone cannot identify local builds.
+Stop writers before copying a full experiment directory, including its
+database and input and result tables. Inspect the copy with
+`python -m qfe_infra.experiments --root "$copy" show "$id"`.
+
+- For an exact replay use the original trusted environment on the copy.
+  `python -m qfe_infra.experiments --root "$copy" replay "$id"` appends new
+  attempts and compares them with the original outcomes, including failures.
+  The registry rejects a changed source digest or tracked dependency version
+  before adding attempts. Keep the original fingerprints intact.
+- To evaluate a code change, declare the same inputs and settings in a separate
+  registry. Compare input digests, trial definitions, statuses and outcome
+  hashes. For portfolio replays also compare orders, fills, cash and positions.
+  [Opening-price checks](backtesting.md#account-and-cost-assumptions) can
+  change which orders fill in earlier multi-security studies with slippage.
+- Resume a [running research mission](llm_agents.md#llm5) with its original
+  environment, grants and adapter. Check expiry and outstanding effects before
+  continuing. Never start a second worker to retry an unconfirmed effect.
+
 ## Scope and provenance
 
 - Review redistribution permissions for the book reference material and adapted

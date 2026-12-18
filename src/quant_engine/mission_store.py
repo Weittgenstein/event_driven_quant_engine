@@ -58,6 +58,19 @@ class MissionStore:
                 raise ValueError("Wrong mission")
             return state
 
+    def load_qah(self, *, allow_allocation=False):
+        """Only synthetic allocation shares the research status and cancel controls."""
+        state = self.load()
+        summary = state["summary"]
+        if (allow_allocation and summary.get("kind") == "allocation.v1"
+                and summary.get("permissions") == ["simulation"] and "decisions" in state):
+            return state
+        # Early QAH checkpoints had no kind. An explicit null or other kind is never legacy.
+        if (summary.get("kind", "qah.v1") != "qah.v1" or summary.get("run_id") != self.mission_id[2:]
+                or type(state.get("read_only")) is not bool or "journal_hash" not in state):
+            raise PermissionError("Expected a QAH research mission")
+        return state
+
     def cancelled(self):
         with closing(sqlite3.connect(self.database)) as db:
             return bool(db.execute("SELECT cancel FROM control").fetchone()[0])

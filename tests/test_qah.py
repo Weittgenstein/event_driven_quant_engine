@@ -1,9 +1,12 @@
 import json
+import sys
+from types import SimpleNamespace
 
 import pytest
 
 from quant_engine.lab import service
-from quant_engine.qah import Budget, Scripted, run_mission
+from quant_engine.qah import (Budget, Decision, LocalModel, Scripted, create_mission,
+                              mission_status, resume_mission, run_mission)
 
 
 def trace(root, report):
@@ -63,6 +66,93 @@ def test_model_contract_and_tool_denial(tmp_path):
         assert report["status"] == status and report["calls"] == 0
     denied = run_mission(tmp_path, Scripted(), read_only=True)
     assert denied["status"] == "denied" and denied["calls"] == 1
+
+
+@pytest.mark.parametrize("reply,status,charged,known", [
+    (dict(action="declare", tokens=3, dataset="private"), "invalid_action", 3, True),
+    (Decision.model_construct(action=None, tokens=4), "invalid_action", 4, True),
+    (dict(action=None, tokens=7), "budget_exhausted", 7, True),
+    (dict(action="stop", tokens=5), "stopped", 5, True),
+    (dict(action="declare", tokens=-1), "invalid_action", 0, False),
+    (dict(action="declare", tokens=True), "invalid_action", 0, False),
+    (dict(action="declare"), "invalid_action", 0, False),
+])
+def test_usage_is_independent_of_action_validity(tmp_path, reply, status, charged, known):
+    calls = []
+
+    class Adapter:
+        def decide(self, view):
+            calls.append(view.tokens_left)
+            return reply
+
+    model = Adapter()
+    result = run_mission(tmp_path, model, budget=Budget(tokens=5))
+    assert result["status"] == status and result["calls"] == 0 and result["steps"] == 1
+    assert result["tokens"] == charged and result["tokens_complete"] is known
+    assert resume_mission(tmp_path, result["mission_id"], model) == result and calls == [5]
+    assert "private" not in json.dumps(trace(tmp_path, result))
+
+
+def test_interrupted_inference_retains_known_prefix_without_retry(tmp_path):
+    calls = []
+
+    class Interrupted:
+        def decide(self, view):
+            calls.append(view.tokens_left)
+            if len(calls) == 1:
+                return Decision(action="declare", tokens=3)
+            raise KeyboardInterrupt
+
+    model = Interrupted()
+    mid = create_mission(tmp_path, model, budget=Budget(tokens=5))
+    with pytest.raises(KeyboardInterrupt):
+        resume_mission(tmp_path, mid, model)
+    pending = mission_status(tmp_path, mid)
+    assert pending["phase"] == "inference" and not pending["tokens_complete"]
+    result = resume_mission(tmp_path, mid, model)
+    assert result["status"] == "unknown_inference" and result["tokens"] == 3
+    assert not result["tokens_complete"] and result["steps"] == 2 and result["calls"] == 1
+    assert resume_mission(tmp_path, mid, model) == result and calls == [5, 2]
+
+
+def test_unreadable_usage_never_reaches_the_log(tmp_path):
+    class Damaged:
+        @property
+        def tokens(self):
+            raise RuntimeError("private adapter detail")
+
+        def decide(self, view):
+            return self
+
+    report = run_mission(tmp_path, Damaged())
+    assert report["status"] == "invalid_action" and report["calls"] == 0
+    assert not report["tokens_complete"] and report["tokens"] == 0
+    assert "private adapter detail" not in json.dumps([report, trace(tmp_path, report)])
+
+
+def test_local_prompt_refusal_and_missing_choice_have_distinct_costs(tmp_path, monkeypatch):
+    calls = []
+
+    def completion(*args, **kwargs):
+        calls.append(args)
+        return {"choices": [], "usage": {"total_tokens": 2}}
+
+    grammar = SimpleNamespace(from_string=lambda *args, **kwargs: None)
+    monkeypatch.setitem(sys.modules, "llama_cpp", SimpleNamespace(LlamaGrammar=grammar))
+    model = LocalModel.__new__(LocalModel)
+    model.llm = SimpleNamespace(tokenize=lambda *args, **kwargs: [1], n_ctx=lambda: 512,
+                                create_completion=completion)
+
+    class Adapter:
+        def decide(self, view):
+            return model.choose("prompt", {"A": "declare"}, view.tokens_left)
+
+    small = run_mission(tmp_path, Adapter(), budget=Budget(tokens=1))
+    assert small["status"] == "budget_exhausted" and not calls
+    assert small["tokens"] == 0 and small["tokens_complete"]
+    result = run_mission(tmp_path, Adapter(), budget=Budget(tokens=2))
+    assert result["status"] == "invalid_action" and result["calls"] == 0
+    assert result["tokens"] == 2 and result["tokens_complete"] and len(calls) == 1
 
 
 def test_retry_same_action_once(tmp_path, monkeypatch):

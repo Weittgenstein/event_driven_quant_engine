@@ -1,21 +1,25 @@
 """A bounded, offline Quant Agent Harness for the six-trial Lab mission."""
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from hashlib import file_digest
 from importlib.metadata import version
+from os import getpid
+import re
 from time import time
 from typing import Protocol
 from uuid import uuid4
+from weakref import ref
 
 from pydantic import ConfigDict, Field, ValidationError
 
 from .coordination import ReviewPair, ReviewView, handoff, review_view
-from .experiments.archive import canonical, digest
+from .experiments.archive import canonical, digest, revision
 from .lab import VERSION, synthetic_tools
 from .lab.contract import Attempt, Positive, Result, Strict
 from .mission_clock import elapsed, start_timer
 from .mission_store import MissionStore
 from .research_memory import CUTOFF, ContextLimit, Mode, ResearchMemory, remember_attempts
-from .research_mission import FACTORS, VERDICTS, ResearchTask, audit
+from .research_mission import FACTORS, VERDICTS, ResearchPolicy, ResearchTask, audit
 from .wake import Subscription, budget_status
 
 REASON = "Insufficient train Rank IC dates: 0 < 5"
@@ -123,15 +127,57 @@ class LocalModel:
         from llama_cpp import LlamaGrammar
         tokens = self.llm.tokenize(prompt.encode(), special=True)
         if len(tokens) + 1 > min(tokens_left, self.llm.n_ctx()):
-            raise _Stop("budget_exhausted")
+            raise _InsufficientContext("budget_exhausted")
         grammar = LlamaGrammar.from_string('root ::= [' + ''.join(letters) + ']', verbose=False)
         result = self.llm.create_completion(tokens, max_tokens=1, temperature=0, grammar=grammar)
-        return Decision(action=letters.get(result["choices"][0]["text"], "invalid"),
-                        tokens=result["usage"]["total_tokens"])
+        try:
+            action = letters.get(result["choices"][0]["text"], "invalid")
+        except (IndexError, KeyError, TypeError):
+            action = "invalid"
+        return Decision(action=action, tokens=result["usage"]["total_tokens"])
 
 
 class _Stop(Exception):
     pass
+
+
+class _InsufficientContext(_Stop):
+    """The local prompt was rejected before invoking the model."""
+
+
+def _reported_tokens(reply) -> int | None:
+    """Read only a strict, nonnegative token count from an untrusted reply."""
+    try:
+        used = reply.get("tokens") if isinstance(reply, Mapping) else getattr(reply, "tokens", None)
+    except Exception:
+        return None
+    return used if type(used) is int and used >= 0 else None
+
+
+def _checked_decision(model, view, summary, budget):
+    """Account for reported usage even if the rest of a model reply is unusable."""
+    try:
+        reply = model.decide(view)
+        used = _reported_tokens(reply)
+        if used is not None:
+            summary["tokens"] += used
+            summary["tokens_complete"] = True
+            if summary["tokens"] > budget.tokens:
+                raise _Stop("budget_exhausted")
+        decision = Decision.model_validate(reply)
+    except _Stop as exc:
+        if str(exc) == "budget_exhausted":
+            if isinstance(exc, _InsufficientContext):
+                summary["tokens_complete"] = True
+            raise
+        raise _Stop("model_error") from None
+    except ValidationError:
+        raise _Stop("invalid_action") from None
+    except Exception:
+        raise _Stop("model_error") from None
+    if not summary["tokens_complete"] or decision.tokens != used:
+        raise _Stop("invalid_action")
+    return decision
 
 
 def _require(ok):
@@ -192,6 +238,7 @@ def _advance(action, result, history, summary, charge):
     """Validate the effect before allowing the next set of choices."""
     if action == "declare":
         key = result.experiment_id
+        _require(summary.get("package_sha256", result.package_sha256) == result.package_sha256)
         summary.update(experiment_id=key, package_sha256=result.package_sha256,
                        input_sha256=result.input_sha256)
         _require([(t.factor, t.horizon) for t in result.trials] ==
@@ -223,10 +270,8 @@ def _advance(action, result, history, summary, charge):
     return ("batch",) if not history else ("remaining", "batch")
 
 
-def _identity(model):
+def _model_identity(model):
     identity = dict(model=type(model).__name__)
-    if isinstance(model, ReviewPair):
-        identity.update(mode=model.mode, researcher=_identity(model.researcher), reviewer=_identity(model.second))
     if isinstance(model, LocalModel):
         identity.update(model_sha256=model.sha256, llama_cpp_python=version("llama-cpp-python"))
     if isinstance(model, Scripted):
@@ -234,9 +279,44 @@ def _identity(model):
     return identity
 
 
+_INSTANCES = {}
+
+
+def _instance_id(model):
+    """Keep unversioned adapters usable in-process without serializing their attributes."""
+    key = (getpid(), id(model))
+    # A weak reference works for unhashable adapters and retires the nonce before ID reuse.
+    try:
+        handle = ref(model, lambda _: _INSTANCES.pop(key, None))
+    except TypeError:
+        raise ValueError("Adapter requires configuration_sha256 or weak reference support") from None
+    return _INSTANCES.setdefault(key, (handle, uuid4().hex))[1]
+
+
+def _identity(model):
+    identity = _model_identity(model)
+    if isinstance(model, ReviewPair):
+        identity.update(mode=model.mode, researcher=_identity(model.researcher), reviewer=_identity(model.second))
+    if type(model) not in (LocalModel, Scripted, ResearchPolicy, ReviewPair):
+        custom = dict(module=type(model).__module__, qualname=type(model).__qualname__)
+        missing = object()
+        checksum = getattr(model, "configuration_sha256", missing)
+        if checksum is missing:
+            custom.update(instance=_instance_id(model))
+        elif type(checksum) is str and re.fullmatch("[0-9a-f]{64}", checksum):
+            custom.update(configuration_sha256=checksum)
+        else:
+            raise ValueError("Expected a lowercase SHA-256 digest in configuration_sha256")
+        identity["custom_adapter"] = custom
+    return identity
+
+
 def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=None,
                    research: ResearchTask | None = None, subscription: Subscription | None = None):
     """Bind the adapter, host grants, expiry and budgets before the first decision."""
+    if type(read_only) is not bool:
+        raise ValueError("Expected a boolean read_only flag")
+    budget = Budget.model_validate(budget.model_dump())
     if expires_at is not None and (not isinstance(expires_at, datetime) or expires_at.utcoffset() is None):
         raise ValueError("Expected aware mission expiry")
     if research is not None:
@@ -245,14 +325,18 @@ def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=
         raise ValueError("Review requires a research task")
     if subscription is not None:
         subscription = Subscription.model_validate(subscription)
+    identity = _identity(model)
+    current = revision()
     run_id = uuid4().hex
     mission_id = "m_" + run_id
     store = MissionStore(root, mission_id, create=True)
     tools = synthetic_tools(store.path / "lab", caller_id="qah", read_only=read_only)
     ResearchMemory(store.path / "memory.sqlite3")
-    summary = dict(run_id=run_id, mission_id=mission_id, **_identity(model), status="running",
+    summary = dict(kind="qah.v1", run_id=run_id, mission_id=mission_id, **identity, status="running",
+                   package_sha256=current["package_sha256"], versions=current["versions"],
                    permissions=sorted(tools.permissions), budget=budget.model_dump(), model_cost_usd=0.0,
-                   calls=0, attempts=0, tokens=0, steps=0, expires_at=expires_at.timestamp() if expires_at else None)
+                   calls=0, attempts=0, tokens=0, tokens_complete=True, steps=0,
+                   expires_at=expires_at.timestamp() if expires_at else None)
     state = dict(summary=summary, timer=start_timer(), start=time(), read_only=read_only, phase="ready", history=[],
                  actions=["declare"], pending=6, succeeded=0, failed=0, journal_hash=digest([]))
     if research is not None:
@@ -265,16 +349,9 @@ def create_mission(root, model, *, budget=Budget(), read_only=False, expires_at=
     return mission_id
 
 
-def _nonpaper_state(store):
-    state = store.load()
-    if state["summary"].get("kind") == "paper.v1":
-        raise PermissionError("Use the dedicated paper account controls")
-    return state
-
-
 def mission_status(root, mission_id):
     store = MissionStore(root, mission_id)
-    state = _nonpaper_state(store)
+    state = store.load_qah(allow_allocation=True)
     summary = state["summary"]
     if summary["status"] == "running":
         return dict(summary, phase=state["phase"], cancel_requested=store.cancelled())
@@ -284,7 +361,7 @@ def mission_status(root, mission_id):
 def cancel_mission(root, mission_id):
     """Signal cancellation. The worker reconciles any in-flight effect before stopping."""
     store = MissionStore(root, mission_id)
-    _nonpaper_state(store)
+    store.load_qah(allow_allocation=True)
     store.cancel()
     return mission_status(root, mission_id)
 
@@ -306,7 +383,7 @@ class _Worker:
 
     def decide(self):
         s, b, state = self.summary, self.budget, self.state
-        if s["steps"] >= b.steps:
+        if s["steps"] >= b.steps or s["tokens"] >= b.tokens:
             raise _Stop("budget_exhausted")
         base = Observation(actions=tuple(state["actions"]), pending=state["pending"], succeeded=state["succeeded"],
                            failed=state["failed"], calls_left=b.calls-s["calls"], attempts_left=b.attempts-s["attempts"],
@@ -344,24 +421,13 @@ class _Worker:
                 raise _Stop("context_exhausted") from None
             adapter = self.model.researcher if pair else self.model
         s["steps"] += 1
+        s["tokens_complete"] = False
         state["phase"] = "inference"
         self.store.save(state, "observation", model_call_id=f"{s['run_id']}-{s['steps']}",
                         role="review" if reviewing else "research", state=view.model_dump())
         self.check()
-        try:
-            decision = Decision.model_validate(adapter.decide(view))
-        except _Stop as exc:
-            if str(exc) == "budget_exhausted":
-                raise
-            raise _Stop("model_error") from None
-        except ValidationError:
-            raise _Stop("invalid_action") from None
-        except Exception:
-            raise _Stop("model_error") from None
-        s["tokens"] += decision.tokens
+        decision = _checked_decision(adapter, view, s, b)
         self.check()
-        if s["tokens"] > b.tokens:
-            raise _Stop("budget_exhausted")
         action = decision.action
         if action == "stop":
             raise _Stop("stopped")
@@ -477,6 +543,7 @@ class _Worker:
             self.model.reviewer.actions = iter(self.model.reviewer.sequence)
         try:
             if state["phase"] == "inference":
+                s.setdefault("tokens_complete", False)
                 raise _Stop("unknown_inference")
             prior = self.tools.events()
             _require(digest(prior[:s["calls"]]) == state["journal_hash"]
@@ -485,7 +552,7 @@ class _Worker:
                 if state["phase"] in ("ready", "waiting"):
                     self.check()
                     if "subscription" in s and s["steps"] >= state.get("wake_through", 0):
-                        if s["steps"] >= self.budget.steps:
+                        if s["steps"] >= self.budget.steps or s["tokens"] >= self.budget.tokens:
                             raise _Stop("budget_exhausted")
                         if s["wakes"] >= s["subscription"]["max_wakes"]:
                             raise _Stop("wake_limit")
@@ -516,19 +583,32 @@ class _Worker:
 
 def resume_mission(root, mission_id, model: Model, *, max_steps=None, read_only=False):
     """Reattach one worker. A client may restrict permissions but cannot expand them."""
+    if type(read_only) is not bool:
+        raise ValueError("Expected a boolean read_only flag")
     if max_steps is not None and (type(max_steps) is not int or max_steps < 1):
         raise ValueError("Expected positive step limit")
     store = MissionStore(root, mission_id)
     with store.writer():
-        state = _nonpaper_state(store)
+        state = store.load_qah()
         summary = state["summary"]
         if summary["status"] != "running":
             store.export(summary)
             return summary
         if read_only and not state["read_only"]:
             raise PermissionError("Read-only client cannot resume a writing mission")
-        if any(summary.get(k) != v for k, v in _identity(model).items()):
+        identity = _identity(model)
+        if (summary.get("custom_adapter") != identity.get("custom_adapter")
+                or any(summary.get(k) != v for k, v in identity.items())):
             raise ValueError("Adapter differs from mission")
+        # A failed Lab run is a recorded effect. Reject incompatible workers before
+        # consuming a decision or making an otherwise resumable mission terminal.
+        current = revision()
+        for field in ("package_sha256", "versions"):
+            # Older runs first recorded the source digest at declaration.
+            if field not in summary and "kind" not in summary:
+                continue
+            if summary.get(field) != current[field]:
+                raise ValueError(f"Mission environment changed: {field}")
         if not (store.path / "memory.sqlite3").is_file() or not list((store.path / "lab").glob("*/lab.sqlite3")):
             raise ValueError("Missing mission evidence")
         return _Worker(store, state, model).run(max_steps)

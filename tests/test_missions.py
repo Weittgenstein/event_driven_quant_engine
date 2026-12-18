@@ -8,10 +8,13 @@ import sys
 import pytest
 
 from quant_engine import qah
+from quant_engine.coordination import ReviewPair
+from quant_engine.experiments.archive import digest
 from quant_engine.experiments.registry import ExperimentBusy
 from quant_engine.lab import service, synthetic_tools
 from quant_engine.mission_store import MissionStore
 from quant_engine.qah import Budget, Scripted, cancel_mission, create_mission, mission_status, resume_mission
+from quant_engine.research_mission import ResearchPolicy, start_research
 
 
 KILL = """
@@ -135,6 +138,142 @@ def test_reconnect_preserves_constraints_and_one_writer(tmp_path):
     report = resume_mission(tmp_path, mid, Scripted())
     assert report["status"] == "budget_exhausted" and report["attempts"] == 2
     assert report["steps"] == 3 and report["calls"] == 2
+
+
+@pytest.mark.parametrize("kind", ["other.v1", None, ""])
+def test_unrecognized_kind_fails_closed_before_terminal_export(tmp_path, kind):
+    mid = create_mission(tmp_path, Scripted())
+    store = MissionStore(tmp_path, mid)
+    state = store.load()
+    state["summary"].update(kind=kind, status="completed")
+    store.save(state, "terminal", status="completed")
+    for operation in (mission_status, cancel_mission):
+        with pytest.raises(PermissionError):
+            operation(tmp_path, mid)
+    with pytest.raises(PermissionError):
+        resume_mission(tmp_path, mid, Scripted())
+    assert not (store.path / "summary.json").exists()
+
+
+def test_untagged_checkpoint_requires_legacy_research_shape(tmp_path):
+    mid = create_mission(tmp_path, Scripted(["stop"]))
+    store = MissionStore(tmp_path, mid)
+    state = store.load()
+    assert state["summary"].pop("kind") == "qah.v1"
+    for field in ("versions", "package_sha256", "tokens_complete"):
+        state["summary"].pop(field)
+    store.save(state, "legacy")
+    assert resume_mission(tmp_path, mid, Scripted(["stop"]))["status"] == "stopped"
+    state.pop("read_only")
+    store.save(state, "other_untagged")
+    with pytest.raises(PermissionError):
+        cancel_mission(tmp_path, mid)
+    assert not store.cancelled()
+
+
+@pytest.mark.parametrize("change", ["versions", "package_sha256", "legacy_source"])
+def test_incompatible_recovery_preserves_original_mission(tmp_path, monkeypatch, change):
+    mid = create_mission(tmp_path, Scripted())
+    resume_mission(tmp_path, mid, Scripted(), max_steps=1)
+    store = MissionStore(tmp_path, mid)
+    before = store.load()
+    if change == "legacy_source":
+        for field in ("kind", "versions", "tokens_complete"):
+            before["summary"].pop(field)
+        store.save(before, "legacy")
+    field = "versions" if change == "versions" else "package_sha256"
+    current = qah.revision()
+    current[field] = {"python": "different"} if field == "versions" else "0" * 64
+    with monkeypatch.context() as patch:
+        patch.setattr(qah, "revision", lambda: current)
+        with pytest.raises(ValueError, match=field):
+            resume_mission(tmp_path, mid, Scripted())
+    assert store.load() == before
+    assert resume_mission(tmp_path, mid, Scripted(), max_steps=1)["calls"] == 2
+
+
+def test_invalid_grant_and_budget_fail_before_writing(tmp_path):
+    with pytest.raises(ValueError, match="read_only"):
+        create_mission(tmp_path, Scripted(), read_only=0)
+    with pytest.raises(ValueError, match="tokens"):
+        create_mission(tmp_path, Scripted(), budget=Budget().model_copy(update={"tokens": -1}))
+    assert not list(tmp_path.iterdir())
+    mid = create_mission(tmp_path, Scripted())
+    with pytest.raises(ValueError, match="read_only"):
+        resume_mission(tmp_path, mid, Scripted(), read_only="")
+    assert mission_status(tmp_path, mid)["steps"] == 0
+
+
+class Custom:
+    def __init__(self):
+        self.calls = 0
+        self.secret = "never-persist-this"
+
+    def decide(self, state):
+        self.calls += 1
+        return dict(action="declare" if self.calls == 1 else "stop", tokens=0)
+
+
+class Configured(Custom):
+    configuration_sha256 = digest("custom-v1")
+
+
+def test_no_configuration_binds_the_same_instance_without_its_state(tmp_path):
+    model = Custom()
+    mid = create_mission(tmp_path, model)
+    assert resume_mission(tmp_path, mid, model, max_steps=1)["steps"] == 1
+    with pytest.raises(ValueError, match="Adapter"):
+        resume_mission(tmp_path, mid, Custom())
+    assert resume_mission(tmp_path, mid, model)["status"] == "stopped"
+    assert model.calls == 2
+    store = MissionStore(tmp_path, mid)
+    assert model.secret.encode() not in store.database.read_bytes()
+
+
+def test_custom_binding_covers_configuration_type_and_nested_reviewer(tmp_path):
+    model = Configured()
+    other = Configured()
+    other.configuration_sha256 = digest("custom-v2")
+    mid = create_mission(tmp_path, model)
+    changed = [other, type("Configured", (Configured,), {"__module__": "another"})(),
+               type("Configured", (Configured,), {"__qualname__": "Another.Configured"})()]
+    for adapter in changed:
+        with pytest.raises(ValueError, match="Adapter"):
+            resume_mission(tmp_path, mid, adapter)
+        assert adapter.calls == 0
+    assert resume_mission(tmp_path, mid, Configured(), max_steps=1)["calls"] == 1
+    mid = start_research(tmp_path, ReviewPair(ResearchPolicy(), model))
+    with pytest.raises(ValueError, match="Adapter"):
+        resume_mission(tmp_path, mid, ReviewPair(ResearchPolicy(), other))
+    assert mission_status(tmp_path, mid)["steps"] == 0
+
+
+def test_class_name_cannot_replace_builtin_or_legacy_adapter(tmp_path):
+    spoof = type("Scripted", (Configured,), {})()
+    mid = create_mission(tmp_path, Scripted())
+    with pytest.raises(ValueError, match="Adapter"):
+        resume_mission(tmp_path, mid, spoof)
+    impostor = type("ResearchPolicy", (Configured,), {})()
+    mid = start_research(tmp_path, impostor)
+    with pytest.raises(ValueError, match="Adapter"):
+        resume_mission(tmp_path, mid, ResearchPolicy())
+    mid = create_mission(tmp_path, Configured())
+    store = MissionStore(tmp_path, mid)
+    state = store.load()
+    state["summary"].pop("kind")
+    state["summary"].pop("custom_adapter")
+    store.save(state, "legacy")
+    with pytest.raises(ValueError, match="Adapter"):
+        resume_mission(tmp_path, mid, Configured())
+    assert cancel_mission(tmp_path, mid)["cancel_requested"]
+
+
+def test_invalid_configuration_rejected_before_creating_a_mission(tmp_path):
+    model = Configured()
+    model.configuration_sha256 = model.secret
+    with pytest.raises(ValueError, match="configuration_sha256") as exc:
+        create_mission(tmp_path, model)
+    assert model.secret not in str(exc.value) and not list(tmp_path.iterdir())
 
 
 @pytest.mark.parametrize("mid", ["../", "m_../../tmp", "", None, "m_"+"0"*32])
