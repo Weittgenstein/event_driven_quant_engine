@@ -1,6 +1,6 @@
 # QFE Infra · Roadmap
 
-[Next milestone](#next-milestone) · [Project consolidation](#project-consolidation) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](validation.md)
+[Next milestone](#next-milestone) · [Native simulation](#native-simulation-and-trading-core) · [Project consolidation](#project-consolidation) · [Execution sequence](#execution-sequence) · [Architecture](architecture.md) · [Validation](validation.md)
 
 [QFE Infra](../README.md) connects computational economics, asset pricing,
 empirical research and simulated execution for researchers and LLM agents.
@@ -28,13 +28,30 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### Public release decision — reference code
+### N1 — Baseline and replay contract
 
-The first unresolved item is the [book-derived daily engine](publishing.md#scope-and-provenance).
-Identify the edition and terms for the original code, compare the relevant
-files and document which material can be redistributed or needs replacement.
-The [local build checks](validation.md#s6-source-and-distribution-checks)
-leave publication, licensing and any change to Git history undecided.
+Measure the S6 engine and capture its observable behavior before replacement.
+
+## Native simulation and trading core
+
+Work through N1–N7 in order. Replace the early bar replay internals against
+the project's own contracts and independent ledgers. Keep the Python API,
+CLI, extension points and a compiler-free default. Evaluate C++20 for
+repeated cash-equity simulations with fixed close instructions. Keep adaptive
+Python callbacks, allocation and other account models available separately.
+
+| Step | Goal | Acceptance | Status |
+| --- | --- | --- | --- |
+| N1 | Identify expensive operations and freeze the replay contract | Profile initialization, replay and reporting on synthetic and local historical bars. Pin timing, callback order, ledger and replacement boundaries with executable checks against S6. | Planned |
+| N2 | Establish the C++20 and Python boundary | Build an optional versioned C ABI with explicit sizes and ownership. Exercise contiguous arrays, invalid inputs, ABI mismatch and absence of a compiler or library on the default path. Record a prototype benchmark. | Planned |
+| N3 | Replace bar publication and event scheduling | Use indexed columns and deterministic session phases. Verify warmup, UTC alignment, missing observations, corporate actions, prefix isolation, notifications and final cancellation. Compare optimized Python with N1. | Planned |
+| N4 | Implement order handling and the cash ledger | Check close reservations, next-open gaps, sequential risk at common marks, lots, fees, splits, dividends and terminal reasons. Compare C++ orders, fills, holdings, cash and NAV with Python and independent arithmetic. | Planned |
+| N5 | Support Python strategies and batched accounts | Run existing injected strategies unchanged. Expose an explicit backend for independent accounts sharing aligned bars. Verify batch versus separate runs, isolation, reproducible backend identity and rejection of unsupported semantics. | Planned |
+| N6 | Evaluate reuse in high-frequency simulation | Test ordering and missing-data boundaries against tick and book fixtures. Document what can be shared and what requires exchange clocks, depth, latency and separate allocation rules. | Planned |
+| N7 | Decide adoption and review the replacement | Run randomized differential checks, historical replay, sanitizer checks, the full regression suite and local package checks. Report workload, toolchain, memory, throughput and latency including conversion. Retain native acceleration only for measured gains. Record the comparison with the original material and the remaining distribution scope. | Planned |
+
+These engineering checks leave publication, license selection and Git history
+changes to a separate decision. See [source provenance](publishing.md#scope-and-provenance).
 
 ## Project consolidation
 
