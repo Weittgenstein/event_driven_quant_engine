@@ -1,4 +1,4 @@
-# Pre-publication checklist
+# Versioning and distribution checks
 
 ## Project identity
 
@@ -128,8 +128,9 @@ native libraries or a Julia depot would require a separate inventory.
 
 - Include `src/qfe_infra/`, `src/quant_engine/`, `native/`, `tests/`, `examples/`, `docs/`, `README.md`,
   `AGENTS.md`, `pyproject.toml`, `.gitignore`, `LICENSE`, `NOTICE.md`, `MANIFEST.in`,
-  `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, `tools/check_dco.py`
-  and `tools/check_release.py` in the source distribution.
+  `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, the three
+  verification scripts in `tools/` and `.github/workflows/verify.yml` in the
+  source distribution. This allows the release tests to run in the unpacked archive.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
   metadata, caches, credentials, and ordinary run outputs.
@@ -155,61 +156,102 @@ native libraries or a Julia depot would require a separate inventory.
 
 ## Release candidate
 
-The first planned QFE Infra release is `0.2.0`. The local candidate
-`0.2.0rc1` is available from source. No package index, public tag or hosted
-release is assumed.
+The repository is public. The current source identifies itself as
+`0.2.0rc1`, a candidate for `0.2.0`. Neither a public GitHub Release nor
+a package index is needed for the [quickstart](../README.md#quickstart).
+Use the [same checked wheel](getting_started.md#evaluate-a-candidate)
+for an evaluation and for installation testing. The source archive
+supplies the matching examples, tests and optional native build.
 
-1. Keep [package metadata](../pyproject.toml), [replay version](../src/quant_engine/_version.py)
-   and [software citation](../CITATION.cff) in sync. Validate the citation
-   against the [CFF 1.2.0 schema](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema.json).
-   Only add a release date or DOI once it exists.
-2. Review the [source inventory](#scope-and-provenance), run the
-   [regression checks](#validation) and [build from the committed revision](#check-a-local-build).
-   Record the commit, environment, SHA-256 digests and any untested paths.
-3. For an evaluation, provide the checked wheel, matching source archive,
-   digests and [first-run instructions](getting_started.md#evaluate-a-candidate).
-   Keep confidential research and provider inputs separate. Collect
-   reproducible discrepancies before choosing the final release commit.
-4. Before making an existing repository public, review the [historical
-   path findings](validation.md#s6-source-and-distribution-checks) and
-   earlier versions of third-party material. The package checks cover
-   one snapshot. Verify that evaluators can reach a [private security
-   contact](../SECURITY.md) and that maintainers can [check sign-offs](../CONTRIBUTING.md#review-sign-offs).
-5. For a final version, update all version references, repeat validation
-   and rebuild. Publishing a repository, creating a tag and uploading
-   packages are separate maintainer decisions.
+### Manage versions and release notes
+
+Use a canonical public [Python version](https://packaging.python.org/en/latest/specifications/version-specifiers/).
+A candidate such as `0.2.0rc1` sorts before `0.2.0`. Use the plain version
+for Python and citation metadata. Reserve the leading `v` for Git tags.
+A candidate and a final version have distinct filenames and metadata.
+
+1. Set `project.version` in [pyproject.toml](../pyproject.toml). Mirror it
+   in the [source version](../src/quant_engine/_version.py) used by both
+   imports and replay reports, and in [CITATION.cff](../CITATION.cff).
+   Check the [CFF schema](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema.json)
+   if citation fields change. Record dates and identifiers only when assigned.
+2. Put the matching `## X.Y.Z` or `## X.Y.ZrcN` entry first in
+   [CHANGELOG.md](../CHANGELOG.md). Reserve level two for versions in
+   descending order. Use level three for changes, migration guidance,
+   known limitations and verification. Keep earlier entries intact.
+3. Commit the intended snapshot and run the checks below. The builder
+   checks all four version references in the archived commit. Record
+   the commit and digests even when the version has stayed the same.
+   For a new candidate or final version, update the references and
+   rebuild from that commit. Renaming earlier files leaves stale metadata.
+4. Review the [source inventory](#scope-and-provenance), [validation
+   record](validation.md), [historical findings](validation.md#s6-source-and-distribution-checks)
+   and [security contact](../SECURITY.md). Confirm intended audiences,
+   exact revision and unresolved limitations before any distribution.
+   Creating a tag, publishing a GitHub Release and uploading to a package
+   index each require a separate maintainer decision.
 
 ## Check a local build
 
-Use a trusted checkout with Git and Python 3.11 or later. Install
-`setuptools>=77.0.3` in the active environment. This checker calls the
-build backend directly. An isolated pip build may have installed its
-own copy in a temporary environment.
-
-Run from the checkout after committing all intended source changes.
-The [checker](../tools/check_release.py) uses the tracked snapshot at
-`HEAD` and ignores staged, unstaged and untracked changes. Use a fresh path.
+Use Bash, Git and a trusted checkout with Python 3.11 or later. The
+[checker](../tools/check_release.py) reads the tracked snapshot at
+`HEAD` and ignores uncommitted edits. Start with a clean checkout.
+The optional `--expect-version` stops a build of the wrong version.
+Use a new output directory for every run.
 
 ```bash
+git status -sb
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[release]" "pytest>=8"
+python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py
+
 work=$(mktemp -d)
-python tools/check_release.py "$work/dist" > "$work/build.json"
-cat "$work/build.json"
+python tools/check_release.py "$work/dist" --expect-version 0.2.0rc1
+(cd "$work/dist" && sha256sum -c SHA256SUMS)
+python -m twine check --strict "$work"/dist/*.whl "$work"/dist/*.tar.gz
 python -m venv "$work/installed"
 "$work/installed/bin/python" -m pip install "$work"/dist/*.whl
 "$work/installed/bin/python" -m pip check
-(cd "$work" && installed/bin/qfe demo)
+checker="$PWD/tools/smoke_release.py"
+(cd "$work" && installed/bin/python -I "$checker" "$work/dist")
 ```
 
-The checker rejects unrecognized paths and compares every tracked file
-with the source distribution. It verifies the SPDX license expression,
-the two license file entries and their bytes under `.dist-info/licenses/`.
-It compares package bytes, metadata and wheel RECORD hashes, then requires
-byte-identical wheels from the snapshot and the unpacked source distribution
-under one toolchain.
-It uses the commit timestamp for `SOURCE_DATE_EPOCH`. Source archive hashes
-can change on rebuild. The JSON identifies the particular files checked.
-Review contents separately for sensitive material and applicable terms.
-The command creates no tag and performs no upload.
+| File | What to review |
+| --- | --- |
+| `*.whl` | Installable Python package, entry point, resources, license and notice. |
+| `*.tar.gz` | Python source distribution with project metadata and the reviewed source tree. GitHub's automatic source snapshots are separate files. |
+| `release-notes.md` | Draft for the current version, with source and documentation links pinned to this commit. |
+| `build.json` | Commit, version, license, toolchain, file counts and digests for the two distributions and notes. |
+| `SHA256SUMS` | SHA-256 of the four other files. A recipient needs a trusted copy of the checksums to establish integrity. |
+
+The builder rejects unrecognized paths, compares every tracked file with the
+source distribution and checks SPDX metadata, license files, entry points and
+wheel RECORD hashes. The wheels built directly from Git and from the source
+distribution must be byte-identical within one toolchain. The build uses the
+commit timestamp for `SOURCE_DATE_EPOCH`. Source archive bytes can differ
+between builds. [Twine](https://twine.readthedocs.io/en/stable/#twine-check)
+checks the distribution descriptions locally.
+
+The [installed wheel check](../tools/smoke_release.py) compares the SHA-256
+recorded by pip for the local wheel with the file and build report. It checks
+the package and replay versions, import identity, one DEMO purchase, fees
+and final equity. It compares the Python API metrics with `qfe demo`,
+`python -m qfe_infra demo` and the compatible `quant_engine` command.
+It uses only the base installation and synthetic data.
+
+## Automated verification
+
+The [GitHub Actions workflow](../.github/workflows/verify.yml) runs on
+pull requests, pushes to `main` and manual dispatch. It repeats the targeted
+checks, build, checksum verification, strict metadata check and clean wheel
+installation on Ubuntu with Python 3.11, 3.12 and 3.13. On pull requests a
+separate job reads the [sign-off checker](../tools/check_dco.py) from the
+target commit and checks the contributor's actual tip with complete history.
+
+Actions are pinned by commit and repository permissions are read-only.
+The workflow contains no tag creation, artifact upload or publishing step.
+The [full regression](#validation) and external integrations remain separate.
 
 ## Validation
 

@@ -1,5 +1,6 @@
 """Build and check local QFE Infra distributions from a trusted Git HEAD."""
 import argparse
+import ast
 from base64 import urlsafe_b64encode
 import csv
 from email.parser import BytesParser
@@ -9,6 +10,7 @@ import io
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import subprocess
 import sys
@@ -17,14 +19,20 @@ from tempfile import TemporaryDirectory
 import tomllib
 import zipfile
 
+from packaging.version import Version
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 LICENSE_FILES = ("LICENSE", "NOTICE.md")
-RELEASE_FILES = (*LICENSE_FILES, "CITATION.cff", "CONTRIBUTING.md", "SECURITY.md", "tools/check_dco.py")
+RELEASE_FILES = (*LICENSE_FILES, "CITATION.cff", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md",
+                 "src/quant_engine/_version.py", "tools/check_dco.py", "tools/smoke_release.py",
+                 ".github/workflows/verify.yml")
 SOURCE = re.compile(
     r"(?:AGENTS|README|NOTICE|CONTRIBUTING|SECURITY|CHANGELOG)\.md|LICENSE|CITATION\.cff"
     r"|MANIFEST\.in|pyproject\.toml|\.env\.example|\.gitignore"
-    r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py|tools/check_(?:release|dco)\.py"
+    r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py"
+    r"|tools/(?:check_release|check_dco|smoke_release)\.py|\.github/workflows/verify\.yml"
     r"|examples/data/(?:DEMO\.csv|(?:futures|instruments)\.json)"
     r"|native/(?:CMakeLists\.txt|check_(?:ticks|replay)\.cpp|(?:ticks|replay)\.(?:cpp|h))"
     r"|src/(?:quant_engine|qfe_infra)/(?:\w+/)*\w+\.py|src/qfe_infra/DEMO\.csv"
@@ -57,7 +65,7 @@ def compare(actual, expected, generated):
             raise ValueError(f"Content changed: {name}")
 
 
-def check_project(files):
+def check_project(files, expected_version=None):
     for name in RELEASE_FILES:
         if not files.get(name, b"").strip():
             raise ValueError(f"Missing or empty release file: {name}")
@@ -65,7 +73,41 @@ def check_project(files):
     if (project["name"] != "qfe-infra" or project.get("license") != "Apache-2.0"
             or sorted(project.get("license-files", [])) != sorted(LICENSE_FILES)):
         raise ValueError("Unexpected project identity or license")
+    label = project["version"]
+    parsed = Version(label)
+    if str(parsed) != label or parsed.local is not None:
+        raise ValueError("Use a canonical public version in pyproject.toml")
+    if expected_version is not None and label != expected_version:
+        raise ValueError(f"Expected version {expected_version}, found {label}")
+    # Read the archived literal without importing a possibly different editable install.
+    tree = ast.parse(files["src/quant_engine/_version.py"])
+    versions = [ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == "__version__" for t in node.targets)]
+    if versions != [label]:
+        raise ValueError("Replay version differs from pyproject.toml")
+    citation = yaml.safe_load(files["CITATION.cff"])
+    if (not isinstance(citation, dict) or citation.get("version") != label
+            or citation.get("license") != project["license"]
+            or citation.get("repository-code") != project["urls"]["Repository"]):
+        raise ValueError("CITATION.cff differs from pyproject.toml")
     return project
+
+
+def release_notes(changelog, project, commit):
+    """Extract the current entry without leaking older releases or mutable links."""
+    label = project["version"]
+    entries = re.split(r"^##[ \t]+(.+?)[ \t]*\r?$", changelog.decode(), flags=re.MULTILINE)
+    headings = entries[1::2]
+    if not headings or headings[0] != label or headings.count(label) != 1 or not entries[2].strip():
+        raise ValueError(f"Expected a unique, nonempty first CHANGELOG.md entry for {label}")
+    versions = [Version(heading) for heading in headings]
+    if any(current <= previous for current, previous in zip(versions, versions[1:])):
+        raise ValueError("CHANGELOG.md versions must be in descending order")
+    repository = project["urls"]["Repository"]
+    return (f"# QFE Infra {label}\n\n{entries[2].strip()}\n\n"
+            f"[Source at `{commit[:12]}`]({repository}/tree/{commit}) · "
+            f"[Installation]({repository}/blob/{commit}/docs/getting_started.md) · "
+            f"[Validation]({repository}/blob/{commit}/docs/validation.md)\n").encode()
 
 
 def check_metadata(metadata, project):
@@ -118,7 +160,7 @@ def materialize(folder, files):
         path.write_bytes(data)
 
 
-def check_release(output):
+def check_release(output, expected_version=None):
     """Compare a direct wheel with one rebuilt from the verified source distribution."""
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=ROOT)
@@ -128,7 +170,8 @@ def check_release(output):
     for name in files:
         if not SOURCE.fullmatch(name):
             raise ValueError(f"Review unrecognized source path: {name}")
-    project = check_project(files)
+    project = check_project(files, expected_version)
+    notes = release_notes(files["CHANGELOG.md"], project, commit)
     dist = "qfe_infra-" + project["version"]
     with TemporaryDirectory() as work:
         root = Path(work)
@@ -148,18 +191,27 @@ def check_release(output):
         direct = build(root / "checkout", root / "direct", "wheel", epoch)
         if wheel.read_bytes() != direct.read_bytes():
             raise ValueError("Direct wheel differs from wheel built from sdist")
+        if sdist.name != dist + ".tar.gz" or wheel.name != dist + "-py3-none-any.whl":
+            raise ValueError("Unexpected distribution filenames")
+        assets = {sdist.name: sdist.read_bytes(), wheel.name: wheel.read_bytes(), "release-notes.md": notes}
+        digests = {name: sha256(data).hexdigest() for name, data in assets.items()}
         report = dict(commit=commit, version=project["version"], license=project["license"],
-                      setuptools=version("setuptools"), source_files=len(files),
-                      sdist_files=len(source), wheel_files=count, sha256={})
+                      python=platform.python_version(), setuptools=version("setuptools"),
+                      source_files=len(files), sdist_files=len(source), wheel_files=count, sha256=digests)
+        assets["build.json"] = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
+        checksums = {**digests, "build.json": sha256(assets["build.json"]).hexdigest()}
+        assets["SHA256SUMS"] = "".join(f"{checksums[n]}  {n}\n" for n in sorted(checksums)).encode()
         output.mkdir(parents=True, exist_ok=False)
-        for path in (sdist, wheel):
-            data = path.read_bytes()
-            report["sha256"][path.name] = sha256(data).hexdigest()
-            (output / path.name).write_bytes(data)
+        materialize(output, assets)
         return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New directory for verified local builds")
-    print(json.dumps(check_release(parser.parse_args().output), indent=2))
+    parser.add_argument("--expect-version", help="Require this exact distribution version at HEAD")
+    args = parser.parse_args()
+    try:
+        print(json.dumps(check_release(args.output, args.expect_version), indent=2))
+    except (ValueError, FileExistsError) as error:
+        parser.error(str(error))

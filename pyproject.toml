@@ -17,6 +17,7 @@ dependencies = ["numpy>=1.26", "pandas>=2.2"]
 Repository = "https://github.com/Weittgenstein/qfe-infra"
 Documentation = "https://github.com/Weittgenstein/qfe-infra/blob/main/docs/getting_started.md"
 Issues = "https://github.com/Weittgenstein/qfe-infra/issues"
+Changelog = "https://github.com/Weittgenstein/qfe-infra/blob/main/CHANGELOG.md"
 
 [project.scripts]
 qfe = "qfe_infra.__main__:main"
@@ -35,7 +36,8 @@ research = ["pyarrow>=16", "exchange-calendars>=4.11,<5"]
 tools = ["pyarrow>=16", "pydantic>=2.11,<3"]
 qah = ["pyarrow>=16", "pydantic>=2.11,<3", "llama-cpp-python>=0.3.16,<0.4"]
 mcp = ["pyarrow>=16", "pydantic>=2.11,<3", "mcp>=2.3,<3"]
-test = ["pytest>=8", "PyYAML>=6,<7", "scipy>=1.10", "mcp>=2.3,<3", "pydantic>=2.11,<3", "pyarrow>=16", "exchange-calendars>=4.11,<5"]
+release = ["setuptools>=77.0.3", "packaging>=24", "PyYAML>=6,<7", "twine>=6.1"]
+test = ["pytest>=8", "packaging>=24", "PyYAML>=6,<7", "scipy>=1.10", "mcp>=2.3,<3", "pydantic>=2.11,<3", "pyarrow>=16", "exchange-calendars>=4.11,<5"]
 database = ["psycopg[binary]>=3.2,<4", "tzdata>=2024.1", "exchange-calendars>=4.11,<5"]
 
 [tool.setuptools]

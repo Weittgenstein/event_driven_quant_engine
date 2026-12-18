@@ -1,8 +1,10 @@
 """Local release checks must reject changed payloads and unreviewed files."""
 from hashlib import sha256
 import io
+import json
 from pathlib import Path
 import tarfile
+from types import SimpleNamespace
 import zipfile
 
 import pytest
@@ -11,8 +13,10 @@ import yaml
 import qfe_infra
 import quant_engine
 from tools.check_release import (
-    LICENSE_FILES, RELEASE_FILES, SOURCE, check_metadata, check_project, check_wheel, compare, source_files,
+    LICENSE_FILES, RELEASE_FILES, SOURCE, check_metadata, check_project, check_wheel, compare, release_notes,
+    source_files,
 )
+from tools.smoke_release import verify_install
 
 
 @pytest.fixture
@@ -37,6 +41,63 @@ def test_license_citation_and_replay_identity(release_files):
     result = qfe_infra.Backtest(config).simulate_trading()
     assert result.metadata["engine_version"] == qfe_infra.__version__ == quant_engine.__version__
     assert qfe_infra.__version__ == project["version"] == citation["version"]
+    assert release_notes(release_files["CHANGELOG.md"], project, "a" * 40).startswith(
+        f"# QFE Infra {project['version']}\n".encode())
+
+
+def test_version_and_expected_build_must_agree(release_files):
+    label = check_project(release_files)["version"]
+    assert check_project(release_files, label)["version"] == label
+    with pytest.raises(ValueError, match="Expected version"):
+        check_project(release_files, "v" + label)
+    for path, message in (("CITATION.cff", "CITATION"), ("src/quant_engine/_version.py", "Replay")):
+        with pytest.raises(ValueError, match=message):
+            check_project({**release_files, path: release_files[path].replace(label.encode(), b"0.0.0")})
+    for bad in (b"v1.0.0", b"1.0.0-rc.1", b"1.0.0+local"):
+        changed = release_files["pyproject.toml"].replace(label.encode(), bad)
+        with pytest.raises(ValueError, match="canonical public version"):
+            check_project({**release_files, "pyproject.toml": changed})
+
+
+def test_release_notes_pin_source_and_exclude_prior_versions(release_files):
+    project = {**check_project(release_files), "version": "1.2.0"}
+    commit = "b" * 40
+    notes = release_notes(b"# Notes\n## 1.2.0\n### Changes\nNew.\n## 1.2.0rc1\nOld.", project, commit)
+    assert b"### Changes\nNew." in notes and b"Old." not in notes and b"rc1" not in notes
+    assert f"/tree/{commit}".encode() in notes and f"/blob/{commit}/docs/".encode() in notes
+
+
+@pytest.mark.parametrize("body", [
+    b"# Notes", b"## 1.2.1\nWrong.", b"## 1.2.0\n\n## 1.0.0\nOld.",
+    b"## 1.2.0\nText.\n## 1.2.0\nDuplicate.", b"## 1.2.0\nText.\n## 1.3.0\nNewer.",
+])
+def test_release_notes_reject_missing_or_ambiguous_entries(release_files, body):
+    with pytest.raises(ValueError, match="CHANGELOG"):
+        release_notes(body, {**check_project(release_files), "version": "1.2.0"}, "a" * 40)
+
+
+def test_smoke_check_binds_same_version_to_the_installed_wheel(tmp_path):
+    path = tmp_path / "qfe_infra-1.2.0-py3-none-any.whl"
+    path.write_bytes(b"original")
+    digest = sha256(path.read_bytes()).hexdigest()
+    report = {"version": "1.2.0", "sha256": {path.name: digest}}
+    (tmp_path / "build.json").write_text(json.dumps(report))
+    origin = {"archive_info": {"hashes": {"sha256": digest}}}
+    installed = SimpleNamespace(version="1.2.0", metadata={"License-Expression": "Apache-2.0"},
+                                read_text=lambda name: json.dumps(origin))
+    assert verify_install(tmp_path, installed) == "1.2.0"
+    origin["archive_info"] = {"hash": "sha256=" + digest}
+    assert verify_install(tmp_path, installed) == "1.2.0"
+    path.write_bytes(b"rebuilt")
+    with pytest.raises(ValueError, match="checked wheel"):
+        verify_install(tmp_path, installed)
+    report["sha256"][path.name] = sha256(path.read_bytes()).hexdigest()
+    (tmp_path / "build.json").write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="checked wheel"):
+        verify_install(tmp_path, installed)
+    installed.read_text = lambda name: None
+    with pytest.raises(ValueError, match="checked wheel"):
+        verify_install(tmp_path, installed)
 
 
 @pytest.mark.parametrize("name", RELEASE_FILES)
@@ -62,6 +123,7 @@ def test_metadata_requires_exact_spdx_and_file_list(release_files):
     ".env", ".venv/bin/python", "code_reference/event.py", "outputs/results.csv",
     "market_data/snapshot.json", "src/quant_engine/weights.gguf", "examples/data/AAPL.csv",
     "src/quant_engine/__pycache__/event.pyc", "src/quant_engine/economics/julia/local.toml",
+    ".github/workflows/publish.yml", "tools/unreviewed.py", "dist/checked/SHA256SUMS",
 ])
 def test_exclude_local_material(path):
     assert not SOURCE.fullmatch(path)

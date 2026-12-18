@@ -4,4 +4,5 @@ include examples/*.py
 include examples/data/DEMO.csv examples/data/futures.json examples/data/instruments.json
 include native/CMakeLists.txt native/ticks.h native/ticks.cpp native/check_ticks.cpp native/replay.h native/replay.cpp native/check_replay.cpp
 include tests/*.py
-include tools/check_release.py tools/check_dco.py
+include tools/check_release.py tools/smoke_release.py tools/check_dco.py
+include .github/workflows/verify.yml
