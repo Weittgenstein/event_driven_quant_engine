@@ -6,6 +6,20 @@ These entries record local tests and independent checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
 
+## TestPyPI preflight
+
+The first hosted [distribution verification](https://github.com/Weittgenstein/qfe-infra/actions/runs/50256606558)
+at `3f79352` passed the three Python jobs. The PR-only sign-off job was
+skipped on that push. It did not upload packages.
+
+On December 18, 2026 the separate [candidate workflow](publishing.md#testpypi-rehearsal)
+passed actionlint 1.7.12. All 88 local release, workflow, sign-off and
+readback tests passed. Synthetic index responses exercised propagation
+delays, wrong versions, missing or withdrawn files, redirects and mismatched
+hashes. Both candidate distributions passed Twine 7.0.0 strict checks.
+These are preflight results. Confirmation of an upload requires the
+TestPyPI run's own build record, remote digests and installation result.
+
 ## Distribution workflow
 
 On December 18, 2026 the [new installation paths](../README.md) in

@@ -50,3 +50,47 @@ def test_release_matrix_and_pr_only_dco():
         "BASE_SHA": "${{ github.event.pull_request.base.sha }}",
         "HEAD_SHA": "${{ github.event.pull_request.head.sha }}",
     }
+
+
+def test_testpypi_requires_manual_dispatch_and_isolates_oidc():
+    workflow = yaml.safe_load(WORKFLOW.with_name("testpypi.yml").read_bytes())
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert set(inputs) == {"commit", "version"} and all(v["required"] for v in inputs.values())
+    assert workflow["permissions"] == {} and "secrets" not in str(workflow).lower()
+    jobs = workflow["jobs"]
+    assert set(jobs) == {"build", "publish", "verify"}
+    for name, job in jobs.items():
+        permissions = {"id-token": "write"} if name == "publish" else {"contents": "read"}
+        assert job["permissions"] == permissions
+        for step in job["steps"]:
+            if "uses" in step:
+                assert re.fullmatch(r"(?:actions/(?:checkout|setup-python|upload-artifact|download-artifact)"
+                                    r"|pypa/gh-action-pypi-publish)@[0-9a-f]{40}", step["uses"])
+            else:
+                assert "${{" not in step["run"]
+                subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+    publish = jobs["publish"]
+    assert publish["needs"] == "build" and publish["environment"] == "testpypi"
+    assert [s["uses"].split("@")[0] for s in publish["steps"] if "uses" in s] == [
+        "actions/download-artifact", "pypa/gh-action-pypi-publish"]
+    assert action_inputs(publish, "pypa/gh-action-pypi-publish") == {
+        "repository-url": "https://test.pypi.org/legacy/", "packages-dir": "packages/"}
+    assert set(jobs["verify"]["needs"]) == {"build", "publish"}
+    for name in ("publish", "verify"):
+        assert action_inputs(jobs[name], "actions/download-artifact") == {
+            "artifact-ids": "${{ needs.build.outputs.artifact }}", "path": "checked"}
+
+
+def test_testpypi_guard_rejects_wrong_branch_commit_or_version():
+    jobs = yaml.safe_load(WORKFLOW.with_name("testpypi.yml").read_bytes())["jobs"]
+    step = jobs["build"]["steps"][0]
+    assert step["env"] == {"COMMIT": "${{ inputs.commit }}", "VERSION": "${{ inputs.version }}"}
+    env = dict(GITHUB_REPOSITORY="Weittgenstein/qfe-infra", GITHUB_REF="refs/heads/main",
+               GITHUB_SHA="a" * 40, COMMIT="a" * 40, VERSION="0.2.0rc1")
+    command = ["bash", "-euc", step["run"]]
+    subprocess.run(command, check=True, env=env)
+    for change in (dict(GITHUB_REPOSITORY="other/qfe-infra"), dict(GITHUB_REF="refs/heads/topic"),
+                   dict(GITHUB_REF="refs/tags/main"), dict(COMMIT="b" * 40), dict(VERSION="0.2.0"),
+                   dict(VERSION="0.2.0rc1+test")):
+        assert subprocess.run(command, env={**env, **change}).returncode != 0

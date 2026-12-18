@@ -128,9 +128,9 @@ native libraries or a Julia depot would require a separate inventory.
 
 - Include `src/qfe_infra/`, `src/quant_engine/`, `native/`, `tests/`, `examples/`, `docs/`, `README.md`,
   `AGENTS.md`, `pyproject.toml`, `.gitignore`, `LICENSE`, `NOTICE.md`, `MANIFEST.in`,
-  `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, the three
-  verification scripts in `tools/` and `.github/workflows/verify.yml` in the
-  source distribution. This allows the release tests to run in the unpacked archive.
+  `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, the four
+  verification scripts in `tools/` and both reviewed workflows under
+  `.github/workflows/` in the source distribution. This allows the release tests to run in the unpacked archive.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
   metadata, caches, credentials, and ordinary run outputs.
@@ -204,7 +204,7 @@ git status -sb
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[release]" "pytest>=8"
-python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py
+python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py tests/test_testpypi.py
 
 work=$(mktemp -d)
 python tools/check_release.py "$work/dist" --expect-version 0.2.0rc1
@@ -249,9 +249,74 @@ installation on Ubuntu with Python 3.11, 3.12 and 3.13. On pull requests a
 separate job reads the [sign-off checker](../tools/check_dco.py) from the
 target commit and checks the contributor's actual tip with complete history.
 
-Actions are pinned by commit and repository permissions are read-only.
-The workflow contains no tag creation, artifact upload or publishing step.
-The [full regression](#validation) and external integrations remain separate.
+The verification workflow uses pinned actions and read-only repository
+permissions. It contains no tag creation, artifact upload or publishing
+step. The [full regression](#validation) and external integrations remain
+separate.
+
+## TestPyPI rehearsal
+
+The separate [candidate workflow](../.github/workflows/testpypi.yml) uploads
+a public release candidate to [TestPyPI](https://test.pypi.org/) only.
+It runs on manual dispatch. Pushing to `main` runs verification only.
+
+### One-time configuration
+
+Register a [TestPyPI account](https://test.pypi.org/account/register/)
+and complete email verification and two-factor authentication. In
+[Publishing](https://test.pypi.org/manage/account/publishing/) add a
+[GitHub pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+for a new project. For an existing project, use its own publisher settings.
+
+| Field | Value |
+| --- | --- |
+| Project | `qfe-infra` |
+| Owner | `Weittgenstein` |
+| Repository | `qfe-infra` |
+| Workflow filename | `testpypi.yml` |
+| Environment | `testpypi` |
+
+Restrict the GitHub environment to the `main` branch. Only the isolated
+publish job can request an OIDC token. It uses no repository checkout,
+long-lived credentials or user-supplied destination. A pending publisher
+does not reserve the project name.
+
+### Run and verify
+
+1. Review the intended commit on `main` and its successful distribution
+   checks. Confirm the candidate name, version and package contents before
+   making them public. For a rerun, inspect the existing TestPyPI files first.
+2. In GitHub Actions select **TestPyPI candidate** and **Run workflow**.
+   Select `main`, give the full reviewed commit ID and the exact candidate
+   version from `pyproject.toml`. A branch or version mismatch fails the build.
+3. Keep the run's checked artifact and `build.json`. The build job validates
+   both distributions and tests the wheel. The upload job receives those
+   files by artifact ID, checks the digests and sends only the wheel and
+   source distribution to `https://test.pypi.org/legacy/`.
+4. The verification job compares both remote metadata digests and both
+   downloaded files to this run's build record. It also resolves the wheel
+   by exact version from the TestPyPI simple index with dependencies disabled.
+   The index wheel must match the verified download before installation.
+   The fresh environment uses the normal dependency index for NumPy and
+   pandas and checks the API, both module names and the CLI.
+
+If the upload succeeded but verification failed, rerun only the failed
+verification job. To repeat the readback locally, start with the original
+checked artifact extracted into `checked/` in a trusted checkout.
+
+```bash
+work=$(mktemp -d)
+(cd checked && sha256sum -c SHA256SUMS)
+python -I tools/check_testpypi.py checked/build.json "$work/remote"
+python -m venv "$work/installed"
+"$work/installed/bin/python" -m pip install "$work"/remote/*.whl
+"$work/installed/bin/python" -m pip check
+"$work/installed/bin/python" -I tools/smoke_release.py "$work/remote"
+```
+
+A local rebuild can change the source archive hash. Preserve the original
+record and investigate missing or conflicting files before any further
+upload. Keep the [test index separate from production dependencies](https://packaging.python.org/en/latest/guides/using-testpypi/).
 
 ## Validation
 

@@ -27,12 +27,13 @@ ROOT = Path(__file__).resolve().parents[1]
 LICENSE_FILES = ("LICENSE", "NOTICE.md")
 RELEASE_FILES = (*LICENSE_FILES, "CITATION.cff", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md",
                  "src/quant_engine/_version.py", "tools/check_dco.py", "tools/smoke_release.py",
-                 ".github/workflows/verify.yml")
+                 "tools/check_testpypi.py", ".github/workflows/verify.yml", ".github/workflows/testpypi.yml")
 SOURCE = re.compile(
     r"(?:AGENTS|README|NOTICE|CONTRIBUTING|SECURITY|CHANGELOG)\.md|LICENSE|CITATION\.cff"
     r"|MANIFEST\.in|pyproject\.toml|\.env\.example|\.gitignore"
     r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py"
-    r"|tools/(?:check_release|check_dco|smoke_release)\.py|\.github/workflows/verify\.yml"
+    r"|tools/(?:check_release|check_dco|check_testpypi|smoke_release)\.py"
+    r"|\.github/workflows/(?:verify|testpypi)\.yml"
     r"|examples/data/(?:DEMO\.csv|(?:futures|instruments)\.json)"
     r"|native/(?:CMakeLists\.txt|check_(?:ticks|replay)\.cpp|(?:ticks|replay)\.(?:cpp|h))"
     r"|src/(?:quant_engine|qfe_infra)/(?:\w+/)*\w+\.py|src/qfe_infra/DEMO\.csv"

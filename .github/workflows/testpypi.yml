@@ -1,0 +1,121 @@
+name: TestPyPI candidate
+
+"on":
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full reviewed commit ID on main
+        type: string
+        required: true
+      version:
+        description: Exact Python release candidate version, e.g. 0.2.0rc1
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: qfe-infra-testpypi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.archive.outputs.artifact-id }}
+    steps:
+      - name: Require the reviewed candidate on main
+        env:
+          COMMIT: ${{ inputs.commit }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$GITHUB_REPOSITORY" = Weittgenstein/qfe-infra
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$COMMIT"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+rc[0-9]+$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify the distributions and test the wheel before upload
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python -m pip install -e '.[release]' 'pytest>=8'
+          python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_testpypi.py
+          python tools/check_release.py dist/checked --expect-version "$VERSION"
+          (cd dist/checked && sha256sum -c SHA256SUMS)
+          python -m twine check --strict dist/checked/*.whl dist/checked/*.tar.gz
+          python -m venv "$RUNNER_TEMP/installed"
+          source "$RUNNER_TEMP/installed/bin/activate"
+          python -m pip install ./dist/checked/*.whl
+          python -m pip check
+          cd "$RUNNER_TEMP"
+          python -I "$GITHUB_WORKSPACE/tools/smoke_release.py" "$GITHUB_WORKSPACE/dist/checked"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: archive
+        with:
+          name: checked-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/checked/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: checked
+      - name: Separate the two verified distributions from their build records
+        run: |
+          (cd checked && sha256sum -c SHA256SUMS)
+          mkdir packages
+          cp checked/*.whl checked/*.tar.gz packages/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: packages/
+
+  verify:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: checked
+      - name: Compare both remote files and install the wheel resolved by pip
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          (cd checked && sha256sum -c SHA256SUMS)
+          python -I tools/check_testpypi.py checked/build.json "$RUNNER_TEMP/remote"
+          python -m pip --isolated download --no-cache-dir --no-deps --only-binary=:all: \
+            --index-url https://test.pypi.org/simple/ --dest "$RUNNER_TEMP/index" "qfe-infra==$VERSION"
+          cmp "$RUNNER_TEMP"/remote/*.whl "$RUNNER_TEMP"/index/*.whl
+          cd "$RUNNER_TEMP"
+          python -m venv installed
+          source installed/bin/activate
+          python -m pip install ./index/*.whl
+          python -m pip check
+          python -I "$GITHUB_WORKSPACE/tools/smoke_release.py" "$RUNNER_TEMP/remote"
