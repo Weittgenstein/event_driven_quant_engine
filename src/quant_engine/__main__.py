@@ -29,24 +29,21 @@ def main():
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING)
-    config = BacktestConfig(args.csv_dir, tuple(args.symbols), start_date=args.start, end_date=args.end,
-                            initial_capital=args.capital, base_quantity=args.quantity, lot_size=args.lot_size,
-                            periods_per_year=args.periods_per_year, warmup_bars=args.warmup_bars,
-                            data_format=args.data_format)
     strategy = BuyAndHoldStrategy if args.strategy == "buyhold" else MovingAverageCrossStrategy
     params = {} if args.strategy == "buyhold" else {"short_window": args.short_window, "long_window": args.long_window}
-    instruments = None
-    if args.instruments is not None:
-        from .instruments import InstrumentRegistry
-
-        try:
-            instruments = InstrumentRegistry.read(args.instruments)
-        except (OSError, ValueError) as exc:
-            parser.error(str(exc))
     try:
+        config = BacktestConfig(args.csv_dir, tuple(args.symbols), start_date=args.start, end_date=args.end,
+                                initial_capital=args.capital, base_quantity=args.quantity, lot_size=args.lot_size,
+                                periods_per_year=args.periods_per_year, warmup_bars=args.warmup_bars,
+                                data_format=args.data_format)
+        instruments = None
+        if args.instruments is not None:
+            from .instruments import InstrumentRegistry
+
+            instruments = InstrumentRegistry.read(args.instruments)
         result = Backtest(config, strategy=strategy, strat_params_dict=params,
                           instruments=instruments).simulate_trading()
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(result.metrics, indent=2, allow_nan=False))
     if args.output_dir:

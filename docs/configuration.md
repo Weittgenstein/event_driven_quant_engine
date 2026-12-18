@@ -42,6 +42,14 @@ python -m qfe_infra --csv-dir "$work/bars" --symbols ACME \
     --strategy buyhold --output-dir "$work/runs"
 ```
 
+In Python, pass a sequence such as `symbol_list=("ACME",)` to
+`BacktestConfig`. A bare string raises `ValueError` to prevent a replay
+from treating each character as a separate instrument. Capital, annualization,
+costs, weight and turnover limits and heartbeat use finite Python floats.
+The configuration converts real scalars and `Decimal` values to the same
+precision used in the saved report and rejects booleans. The daily CLI exits
+with code 2 on invalid settings or missing input files.
+
 Each run writes a new directory with `summary.json` and ledger files.
 Include both `div_cash` and `split_factor` for [corporate actions](backtesting.md#daily-dividends-and-splits).
 Omitting both means no events. Keep [snapshot manifests](datasets.md#csv-snapshot-contract)

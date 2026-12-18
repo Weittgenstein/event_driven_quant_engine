@@ -1,6 +1,7 @@
 """Configuration is separate from strategy code and command-line entry points."""
 
 from dataclasses import asdict, dataclass
+from decimal import Decimal
 from math import isfinite
 from numbers import Real
 from pathlib import Path
@@ -18,6 +19,19 @@ def utc_timestamp(value) -> pd.Timestamp:
     if pd.isna(stamp):
         raise ValueError("timestamp must not be missing")
     return stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")
+
+
+def _config_float(name, value) -> float:
+    """Use the same finite Python float in account arithmetic and saved metadata."""
+    if isinstance(value, bool) or not isinstance(value, (Real, Decimal)):
+        raise ValueError(f"{name} must be a real number")
+    try:
+        number = float(value)
+    except (TypeError, OverflowError, ValueError) as exc:
+        raise ValueError(f"{name} must fit in a finite float") from exc
+    if not isfinite(number) or (number == 0 and value != 0):
+        raise ValueError(f"{name} must fit in a finite float")
+    return number
 
 
 @dataclass(frozen=True)
@@ -44,6 +58,8 @@ class BacktestConfig:
 
     def __post_init__(self):
         object.__setattr__(self, "csv_dir", Path(self.csv_dir).resolve())
+        if isinstance(self.symbol_list, str):
+            raise ValueError("symbol_list must be a sequence of symbols, e.g. ('AB',)")
         symbols = tuple(self.symbol_list)
         if not symbols or len(set(symbols)) != len(symbols):
             raise ValueError("symbol_list must contain unique symbols")
@@ -62,21 +78,21 @@ class BacktestConfig:
         if self.start_date is not None and self.end_date is not None:
             if self.start_date > self.end_date:
                 raise ValueError("start_date must not exceed end_date")
-        for name in ("initial_capital", "periods_per_year", "max_position_weight"):
+        positive = ("initial_capital", "periods_per_year", "max_position_weight")
+        for name in (*positive, "commission_per_share", "minimum_commission", "slippage_bps",
+                     "heartbeat", "max_turnover"):
             value = getattr(self, name)
-            if not isfinite(value) or value <= 0:
+            if name == "max_turnover" and value is None:
+                continue
+            number = _config_float(name, value)
+            if name in positive and number <= 0:
                 raise ValueError(f"{name} must be finite and positive")
-        if self.max_turnover is not None:
-            limit = self.max_turnover
-            if isinstance(limit, bool) or not isinstance(limit, Real) or not 0 <= limit <= 1:
-                raise ValueError("max_turnover must be a fraction between zero and one")
-            object.__setattr__(self, "max_turnover", float(limit))
-        if self.max_position_weight > 1:
-            raise ValueError("cash-only v1 requires max_position_weight <= 1")
-        for name in ("commission_per_share", "minimum_commission", "slippage_bps", "heartbeat"):
-            value = getattr(self, name)
-            if not isfinite(value) or value < 0:
+            if number < 0:
                 raise ValueError(f"{name} must be finite and nonnegative")
+            # Check the supplied fraction before rounding it to the account precision.
+            if name in ("max_position_weight", "max_turnover") and value > 1:
+                raise ValueError(f"{name} must be at most one")
+            object.__setattr__(self, name, number)
         if self.slippage_bps >= 10_000:
             raise ValueError("slippage_bps must be less than 10000")
         for name in ("base_quantity", "lot_size", "warmup_bars"):
