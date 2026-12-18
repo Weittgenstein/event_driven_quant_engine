@@ -174,3 +174,12 @@ print(result.metadata)
   Python retains decimal dividend inputs until computing each credit.
   The native array stores a binary64 dividend per share. Check decisions
   near floating-point boundaries against an independent ledger.
+
+## N6
+
+Keep bar scheduling and exchange matching separate. In the [controlled
+venue comparison](replay_clocks.md), changing FIFO order moves two lots
+between sellers while preserving every bar, price level and trade size.
+Local snapshots, feed recovery and execution reports require separate clocks.
+The shared practices are deterministic ordering, point-in-time checks,
+explicit buffer ownership and independent ledger tests.
