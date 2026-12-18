@@ -87,9 +87,9 @@ check the event order.
 with optional `--snapshot`.
 The [five-session check](../backtesting.md#daily-stock-parity) uses cent prices,
 full funding, zero slippage and no actions. [Six historical fills](../validation.md#december-14) matched
-the [second ledger](../../tests/test_paired_orders.py). With slippage, an
-earlier fill can distort the [next position limit check](../backtesting.md#account-and-cost-assumptions)
-at the same open.
+the [second ledger](../../tests/test_paired_orders.py). Separate [synthetic tests](../../tests/test_target_execution.py)
+check the [position limit](../backtesting.md#account-and-cost-assumptions) after
+a buy or partial sale at the same open, including slippage and fees.
 
 ### Futures clearing and roll
 

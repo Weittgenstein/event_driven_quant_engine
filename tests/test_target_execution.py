@@ -51,6 +51,61 @@ def test_rotate_with_no_free_cash(make_config):
     assert result.metadata["counts"] == {"signals": 3, "orders": 3, "fills": 3}
 
 
+@pytest.mark.parametrize("bps,fee,b_open,accepted", [
+    (0, 0, 40, True),       # Exactly at the cap.
+    (100, 0, 39.8, False),  # A's slippage costs $3 before the B order.
+    (100, 0, 39.7, True),
+    (100, 1, 39.7, False),  # Both commissions count.
+])
+def test_same_open_buy_limit(make_config, bps, fee, b_open, accepted):
+    config = make_config(symbols=("A", "B"), opens=(30, 30), closes=(30, 31),
+                         initial_capital=1000, commission_per_share=0,
+                         minimum_commission=fee, slippage_bps=bps, max_position_weight=.4)
+    make_config(symbols=("B",), opens=(39, b_open), closes=(39, 35))
+    schedule = {1: [{"A": .3, "B": .4}]}
+    result = Backtest(config, strategy=Schedule, strat_params_dict={"schedule": schedule}).simulate_trading()
+
+    # Rebuild a hypothetical two-fill ledger at the open, then the actual close.
+    a_cost = 300 * (1 + bps / 10000) + fee
+    b_cost = 10 * b_open * (1 + bps / 10000) + fee
+    open_nav = 1000 - a_cost - b_cost + 300 + 10 * b_open
+    assert (10 * b_open <= .4 * open_nav) == accepted
+    assert result.orders.quantity.tolist() == [10, 10]
+    assert result.order_updates.status.tolist() == [
+        "SUBMITTED", "SUBMITTED", "FILLED", "FILLED" if accepted else "REJECTED",
+    ]
+    if not accepted:
+        assert result.orders.reason.iloc[-1] == "max_position_weight exceeded"
+    assert result.fills.symbol.tolist() == (["A", "B"] if accepted else ["A"])
+    b_shares = 10 if accepted else 0
+    cash = 1000 - a_cost - (b_cost if accepted else 0)
+    assert result.positions.iloc[-1][["A", "B"]].tolist() == [10, b_shares]
+    close = result.equity.iloc[-1]
+    assert close.reserved_cash == 0
+    assert close.commission == fee * (1 + accepted)
+    assert close.cash == pytest.approx(cash)
+    assert close.total == pytest.approx(cash + 310 + 35 * b_shares)
+
+
+def test_same_open_partial_sale_leaves_remaining_shares_at_open(make_config):
+    config = make_config(symbols=("A", "B"), opens=(30, 30, 30), initial_capital=1000,
+                         commission_per_share=0, minimum_commission=0, slippage_bps=100,
+                         max_position_weight=.4)
+    make_config(symbols=("B",), opens=(39, 39, 39.63))
+    schedule = {1: [{"A": .3}], 2: [{"A": .16, "B": .4}]}
+    result = Backtest(config, strategy=Schedule, strat_params_dict={"schedule": schedule}).simulate_trading()
+
+    # A's five remaining shares are worth $150 even though the sale pays $148.50.
+    cash = 1000 - 10 * 30.30 + 5 * 29.70 - 10 * 39.63 * 1.01
+    nav = cash + 5 * 30 + 10 * 39.63
+    assert .4 * (nav - 1.50) < 396.30 < .4 * nav
+    assert result.fills.direction.tolist() == ["BUY", "SELL", "BUY"]
+    assert result.fills.quantity.tolist() == [10, 5, 10]
+    assert result.positions.iloc[-1][["A", "B"]].tolist() == [5, 10]
+    assert result.equity.cash.iloc[-1] == pytest.approx(cash)
+    assert result.equity.total.iloc[-1] == pytest.approx(nav)
+
+
 @pytest.mark.parametrize("split", [False, True])
 def test_rotation_cannot_spend_missing_proceeds(make_config, split):
     engine = engine_for(make_config, ROTATE)

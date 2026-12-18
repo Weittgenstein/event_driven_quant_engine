@@ -234,7 +234,7 @@ class Portfolio:
         sign = 1 if fill.direction == "BUY" else -1
         self.current_holdings["cash"] -= sign * fill.fill_price * fill.quantity + fill.commission
         self.current_holdings["commission"] += fill.commission
-        self._marks[fill.symbol] = fill.fill_price
+        # Slippage affects cash. Keep the opening marks for every order at this open.
         self._revalue()
 
     def update_fill(self, event):

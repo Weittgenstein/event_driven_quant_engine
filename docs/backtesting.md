@@ -536,11 +536,15 @@ separate execution and funding policies.
   pending order per symbol is allowed. Cash and `max_position_weight` are checked
   again at the next open. A gap can reject the entire order. Processing order
   can affect which trades succeed when cash is scarce.
-- **Known limit for simultaneous orders.** A fill replaces the opening mark of
-  that security with its execution price. With slippage, this can distort the
-  equity used to check the next buy at the same open. Recompute weights from
-  opening prices, actual cash and positions before relying on this cap. The
-  [S5 work item](roadmap.md#project-consolidation) tracks the correction.
+- Each fill updates shares and cash at its execution price, including slippage
+  and commission. All available opening marks stay fixed during matching.
+  For each proposed buy, value the resulting position at its open and divide
+  by projected account equity at those marks, including the proposed costs.
+  For example, after a USD 3 loss to slippage on the first buy, a second
+  position worth USD 398 with USD 3.98 of slippage would weigh
+  `398 / (1000 - 3 - 3.98) = 40.08%`. A 40% cap rejects that order.
+  This check applies to the security being bought. Later costs or price
+  changes can move an existing position above the cap without forcing a sale.
 - Sells require existing holdings and sufficient resulting cash after fees and
   other reservations.
 - Commission is `max(minimum_commission, quantity * commission_per_share)`.
