@@ -5,6 +5,7 @@
 [QFE Infra](../README.md) 的 Python API 和 CLI 可独立运行。下文的 Lab 指
 [LLM1 本地研究工具](#本地研究工具)（`qfe_infra.lab`）。工具协议 `lab.v1`、
 MCP 服务名 `quant_lab` 和技能名 `quant-lab` 沿用原有标识。
+按任务查找[模型评估与独立复核](models/agents.md)，可分别核对运行时恢复、证据判读和模拟决策的结果。
 LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
 [LLM3](#llm3) 用自研 Quant Agent Harness（QAH）执行有界合成任务。[LLM9](#llm9)增加独立复核，[LLM10](#llm10)在合成账户中验证有界意图。
 [LLM11](#llm11)在专用本地模拟账户上演练单独授权、断线恢复与紧急停止。

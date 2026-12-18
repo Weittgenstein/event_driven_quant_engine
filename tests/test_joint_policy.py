@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -96,6 +97,33 @@ def test_last_realization_cannot_change_frozen_choices(run):
     for rule in ("structural", "empirical"):
         pd.testing.assert_frame_equal(updated.loc[rule].iloc[:-1], original.loc[rule].iloc[:-1])
         assert updated.loc[rule].error.iloc[-1] != original.loc[rule].error.iloc[-1]
+
+
+def test_documented_score_reconstruction(run, tmp_path):
+    from qfe_infra._reports import save_tables
+
+    summary, tables = run
+    folder = save_tables(tmp_path, {"policies": summary},
+                         {"policies_" + key: frame for key, frame in tables.items()})
+    guide = Path(__file__).resolve().parents[1] / "docs" / "research_evidence.md"
+    text = guide.read_text(encoding="utf-8")
+    code, = re.findall(r"^```python\n(.*?)^```$", text, re.M | re.S)
+    script = tmp_path / "check_scores.py"
+    script.write_text(code, encoding="utf-8")
+    cmd = [sys.executable, "-I", str(script), str(folder / "summary.json")]
+    output = subprocess.check_output(cmd, cwd=tmp_path, text=True)
+    rows = [line.strip(" |").split(" | ")[1:] for line in text.splitlines()
+            if line.startswith("| Synthetic | ")]
+    assert len(rows) == 2
+    assert output.splitlines() == [" ".join(row).lower() for row in rows]
+
+    # A missing realization must not silently drop out of a mean.
+    path = folder / "policies_sample.csv"
+    sample = pd.read_csv(path)
+    sample.loc[sample.index[-1], "interaction"] = np.nan
+    sample.to_csv(path, index=False)
+    result = subprocess.run(cmd, cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode != 0 and "AssertionError" in result.stderr
 
 
 @pytest.mark.parametrize("case", ["overlap", "duplicate", "rate", "fee"])

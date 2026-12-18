@@ -1,0 +1,60 @@
+# Model index
+
+[Research evidence](research_evidence.md) · [Commands by question](workflows.md) · [Setup](getting_started.md) · [Validation record](validation.md)
+
+Start with a quantity you want to explain, price or choose. Each entry links
+the assumptions and parameter choices to the implementation, a worked example,
+a check and the limits of the evidence. For the same economy viewed through
+three different objectives, start with [pricing and investor welfare](research_evidence.md#pricing-and-investor-welfare).
+
+## Find a model
+
+| Research question | Model families |
+| --- | --- |
+| What could be observed or identified? | [Macro releases, policy surprises, firm margins and demand](models/economics.md#dated-observations) · [Signals, panel econometrics and identification](models/empirical.md#signals-and-inference) |
+| How do private choices transmit shocks? | [Households, corporate investment, DSGE and HANK](models/economics.md#households-firms-and-policy) · [Structural estimation and forecast validation](models/economics.md#estimation-and-validation) |
+| Which risks command a price? | [Equilibrium pricing, flows and adverse selection](models/economics.md#equilibrium-prices-and-trading) · [Two-pass pricing, spanning and discount factors](models/empirical.md#pricing-excess-returns) |
+| What is a contingent payment worth? | [Diffusions, options, term structures and delivery](models/pricing.md#dynamics-and-claims) · [Premia, hedge accounts and structural scenarios](models/pricing.md#joint-studies) |
+| What should a price-taking investor do? | [Consumption, hedging, trading costs and liability risk](models/pricing.md#consumption-and-portfolio-choice) · [Allocation, volatility, borrowing and capacity](models/markets.md#portfolio-construction) |
+| What can be learned from past observations? | [Walk-forward ML and neural models](models/empirical.md#learning-from-dated-observations) · [Reinforcement learning and competition](models/empirical.md#learning-decisions) · [Factor discovery and multiple testing](models/empirical.md#evaluating-a-search) |
+| What actually reaches the ledger? | [Cash, futures, margin and orders](models/markets.md#trading-and-accounting) · [Ticks, queues and interacting traders](models/markets.md#market-microstructure) · [Paper accounts and supervision](models/markets.md#paper-operations) |
+| How is an LLM agent evaluated? | [Tools, memory and recovery](models/agents.md#tools-memory-and-recovery) · [Claims, generated factors and review](models/agents.md#claims-and-validation) · [Portfolio decisions and paper mandates](models/agents.md#allocation-and-supervised-paper-accounts) |
+
+## What changes when new data arrive?
+
+| Object | Example | What to keep or recompute |
+| --- | --- | --- |
+| Model definition | [Momentum](models/empirical.md#market-and-accounting-characteristics) fixes its return window and lag. | Apply it to the next eligible observation. Changing the window creates a new specification. A strategy chooses its own portfolio weights. |
+| Reference calibration and solution | [HANK](economics.md#ce5) supplies household parameters, markets and a policy rule for a benchmark economy. | Preserve the reference case. A new policy or preference calibration can require solving the equilibrium again and rechecking market clearing. |
+| Dated estimate | [Structural GDP forecasts](empirical_validation.md) use a training posterior and an AR fit. | Under the frozen protocol, filter each new release and retain the training weights and coefficients. A fresh estimate starts a separately dated comparison. |
+| Fitted predictor | [Walk-forward ML](ml.md) fits preprocessing and a predictor at each scheduled refit. | Use only labels mature at that cutoff. Retain the earlier pipeline and predictions. Load only trusted archives. |
+| Learned or prescribed policy | [Learning experiments](models/empirical.md#learning-decisions) compare learned behavior with a benchmark. | Preserve the training environment, seeds, reward definition, checkpoints and evaluation states. For a trading mandate, record a separate decision rule, limits and authority. |
+| Model weights and task state | [LLM evaluations](models/agents.md) vary the inference model and the runtime independently. | Supply weights or service access. Record model identity, permissions, prompt, budget, inputs and journal. Resuming work does not train the model. |
+
+The [ownership boundary](architecture.md#model-definitions-estimates-and-state)
+keeps implementations and reference calibrations in QFE Infra. Private data,
+dated fits, model weights, strategy choices and accounts belong to the user.
+A reported estimate carries the sample, measurement assumptions and uncertainty
+of that study. It has no automatic role in another economy or account.
+
+## Reproduce or extend a result
+
+1. Choose a question above. Open the linked study for its input schema and
+   [resource requirements](configuration.md). Use an activated checkout for
+   the [example commands](workflows.md). Source links point to the shared
+   [implementation](publishing.md#project-identity) behind `qfe_infra`.
+2. Start with the supplied example or its linked test. From the checkout
+   `python -m pytest -q tests/test_premia.py` runs the matched-payoff checks
+   in a [test environment](publishing.md#validation). The same pattern works
+   with other linked test files. Some components have a test fixture or Python
+   API in place of a standalone CLI.
+3. For an empirical replication, match archive digests, sample and observation
+   clocks before comparing outputs. For a new study, preserve your own input
+   versions and cutoffs, assumptions, estimator settings, seeds, code revision,
+   dependencies, failures and diagnostics. See the [experiment registry](experiments.md)
+   for factor trials and the [evidence guide](research_evidence.md#types-of-evidence)
+   for other workflows.
+4. Before passing a result downstream, align units, information dates, horizon,
+   asset identity and trading assumptions. A new [strategy](extensions.md)
+   also needs execution and accounting checks. Research, holdout access and
+   simulated orders have separate authorization.

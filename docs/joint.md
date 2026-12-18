@@ -66,6 +66,9 @@ r(1+.15T)，隐含波动率为 v√(1+.2T)，行权价方向平坦。
 
 ## 18C · 结构情景与同一投资者
 
+参见[三项指标的独立复算](research_evidence.md#recompute-the-three-scores)，直接从导出的样本、
+定价核及买入额重算定价误差、预测误差和消费等价。
+
 [policy_study](../src/quant_engine/joint/policy.py) 固定两个时间点。先在
 2021-12-31 23:59:59 UTC 以 [CE6](economics.md#ce6) 的平坦先验估计 RBC 冲击。
 采用 29 期模拟增长（种子 1804），或 2014Q3–2021Q3 实际 GDP 的首次可见数值。

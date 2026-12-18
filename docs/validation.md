@@ -8,6 +8,41 @@ Test counts belong to individual runs. A later run may cover different cases.
 
 ## Consolidation
 
+### S4 model index and evidence checks
+
+On 2026-12-18 the [model index](models.md) covered 67 entries across five
+guides. The production code was unchanged from `795ab8e`. A targeted run
+covering 93 test files, including every test file referenced by those guides,
+passed **1,175 tests** with zero skips in 279.15 s. After adding the index
+and report checks, **18 tests** passed with zero skips in
+`tests/test_documentation.py` and `tests/test_joint_policy.py`. These runs
+overlap. No full suite or PostgreSQL run was performed for S4.
+
+The offline runs used Python 3.12.3, NumPy 2.5.3, pandas 3.0.6, SciPy 1.18.1,
+statsmodels 0.14.6, Julia 1.13.0 and JSON.jl 1.12.2. We reused the
+[French ZIPs](empirical_pricing.md#离线复现) from vintage 202610 and the
+[GDP archive](empirical_validation.md#验证记录) with 350 vintage records and
+SHA-256 prefix `e9ba4403a270`. We made no provider requests and performed
+no new native client evaluations.
+
+- **Synthetic checks.** The [European benchmark](derivatives.md#reproduce-the-benchmark)
+  passed its acceptance checks. A separate normal CDF calculation matched
+  the analytic call at USD 10.45058357 to within USD 1e−12. The
+  [variance strip](joint.md#方差) differed from 0.22² by 6.235e−6.
+- **Two calibrations, simulated outcomes.** For [Phase 18C](research_evidence.md#pricing-and-investor-welfare)
+  the published script rebuilt four sets of pricing errors, gross return
+  errors and consumption equivalents to within 1e−10 from the CSVs.
+  The automated check also rejected a missing held-out realization.
+- **Historical inputs.** We reconstructed [industry pricing errors](research_evidence.md#size-and-value-on-held-out-industries)
+  from 29,645 scored asset-months and [GDP forecast losses and hypothetical utility](research_evidence.md#gdp-first-releases-and-a-hypothetical-decision)
+  from 25 first releases. The reported differences matched within 1e−12 in
+  their original units. Resampling the exported paths independently with
+  2,000 circular block draws reproduced both endpoints of all five paired
+  intervals within 1e−12. The seeds were 1806 for the two simulated return
+  comparisons, 2401 for industry pricing and 1402 for the two GDP comparisons.
+
+Other indexed findings retain the scope and dates of their original studies.
+
 ### S3 installation and examples
 
 On December 17–18 we tested the [installation guide](getting_started.md) from a clean

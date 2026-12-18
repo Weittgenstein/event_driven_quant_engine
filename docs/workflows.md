@@ -1,5 +1,9 @@
 # Research workflows
 
+Choose a command here. For model assumptions, parameter sources and tests,
+see the [model index](models.md). To check a reported comparison against
+its inputs and exported tables, see [research evidence](research_evidence.md).
+
 [Data and factor research](#data-and-factor-research) · [Estimation and asset pricing](#estimation-and-asset-pricing) · [Economic models and policy](#economic-models-and-policy) · [Learning and stochastic control](#learning-and-stochastic-control) · [Allocation and strategy operations](#allocation-and-strategy-operations) · [Execution and market simulation](#execution-and-market-simulation) · [LLM agents and research](#llm-agents-and-research) · [Account checks and paper trading](#account-checks-and-paper-trading)
 
 Run these commands from the [checkout](getting_started.md#install-from-a-checkout)

@@ -27,6 +27,10 @@ only reads a paper account and an existing order. Its tests used offline respons
 
 ### Model definitions, estimates and state
 
+The [model index](models.md) connects each family to its implementation
+and checks. See [what changes with new data](models.md#what-changes-when-new-data-arrive)
+before updating a calibration, fit or state.
+
 - **Definitions and reference calibrations ship with the methods.** The lookback
   and lag in [MOM_252_21](../src/quant_engine/factors/builtin.py) define the factor.
   Its portfolio weight belongs to a strategy. The [HANK benchmark](economics.md#ce5)
@@ -45,6 +49,9 @@ only reads a paper account and an existing order. Its tests used offline respons
   refit using only mature labels. Preserve earlier fits and decisions for replay.
 
 ### Independent checks across models
+
+The [worked comparison](research_evidence.md#pricing-and-investor-welfare)
+rebuilds three scores from the same exported paths and decisions.
 
 When combining models, state what was observed, estimated or assumed, when it
 was available, and which conclusion the next test can support. In

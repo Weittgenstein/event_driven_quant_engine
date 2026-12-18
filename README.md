@@ -5,7 +5,7 @@ empirical asset pricing and simulated trading. Trace a decision from the data
 available at the time through model estimation, portfolio weights, fills and cash.
 Use the Python API and CLI directly or grant an LLM agent access to specific tools.
 
-[Quickstart](#quickstart) · [Your own strategy](docs/extensions.md) · [Research workflows](docs/workflows.md) · [Configuration](docs/configuration.md) · [Roadmap](docs/roadmap.md)
+[Quickstart](#quickstart) · [Model index](docs/models.md) · [Research evidence](docs/research_evidence.md) · [Your own strategy](docs/extensions.md) · [Configuration](docs/configuration.md) · [Roadmap](docs/roadmap.md)
 
 **Does better asset pricing lead to better investment decisions?**
 In a [macro-finance experiment](docs/joint.md#18c--结构情景与同一投资者), an
@@ -13,7 +13,8 @@ equilibrium model priced a held-out asset more accurately than an empirical
 model under two calibrations. After trading costs, the empirical rule delivered
 higher investor welfare with synthetic inputs. The structural rule did better
 when calibrated using historical GDP releases. Both markets and accounts were
-simulated.
+simulated. [Recompute the pricing, forecast and welfare scores](docs/research_evidence.md#recompute-the-three-scores)
+from the exported decisions and payoffs.
 
 ## Quickstart
 
@@ -74,6 +75,10 @@ Open the printed HTML report, then inspect `summary.csv`, `realized.csv` and
 the [account ledgers](docs/risk.md) to see where results diverge.
 
 ## Research workflow
+
+Use the [model index](docs/models.md#find-a-model) to compare assumptions,
+parameter sources and tests. The [evidence guide](docs/research_evidence.md#historical-comparisons)
+shows how the data vintage and scoring calendar affect the conclusions.
 
 | Start with a question | Follow the evidence |
 | --- | --- |

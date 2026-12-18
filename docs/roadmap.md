@@ -28,13 +28,14 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### S4 — Model and research evidence index
+### S5 — Engineering reliability and compatibility
 
-Connect each model family to its implementation, assumptions, reference
-calibrations or fitted estimates, and reproducible examples. Link reported
-results to their data, validation checks and limitations. Distinguish synthetic
-benchmarks, historical replays and live provider checks. Flag gaps in coverage
-and state which inputs a user must supply.
+Start with the [same-open position limit](backtesting.md#account-and-cost-assumptions).
+Reproduce the multi-security slippage case. Test subsequent purchases against
+opening marks, cash after actual proceeds, costs and fees, and updated shares.
+Reconcile positions, cash and equity independently and cover zero slippage.
+Then check mission permissions and recovery across task types, configuration,
+public interfaces, external projects and replay of earlier results.
 
 ## Project consolidation
 
@@ -44,8 +45,8 @@ and state which inputs a user must supply.
 | S2 | Adopt QFE Infra and define [self-hosting, model ownership and independent checks](architecture.md#infrastructure-and-user-projects) | Complete |
 | S2.5 | [Migrate the distribution and entry points](publishing.md#project-identity) to `qfe-infra`, `qfe_infra` and `qfe` while preserving historical imports and replay | Complete |
 | S3 | Document [installation](getting_started.md), [resources](configuration.md), [extensions](extensions.md) and [workflow commands](workflows.md) | Complete |
-| S4 | Index models, calibrations, research results, reproduction steps and limits | Next |
-| S5 | Fix position limits across fills at the same open and check mission permissions. Verify configuration, public interfaces, external projects and replay. | Planned |
+| S4 | Index [models and calibrations](models.md), [research results, reproduction steps and limits](research_evidence.md) | Complete |
+| S5 | Fix position limits across fills at the same open and check mission permissions. Verify configuration, public interfaces, external projects and replay. | Next |
 | S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | Planned |
 
 ### LLM2 — Outstanding native client verification
