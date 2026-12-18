@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "qfe-infra"
 version = "0.1.0"
 description = "QFE Infra connects quantitative finance and economics through executable models, empirical research and simulated trading"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.2"]
 
@@ -29,6 +30,9 @@ mcp = ["pyarrow>=16", "pydantic>=2.11,<3", "mcp>=2.3,<3"]
 test = ["pytest>=8", "scipy>=1.10", "mcp>=2.3,<3", "pydantic>=2.11,<3", "pyarrow>=16", "exchange-calendars>=4.11,<5"]
 database = ["psycopg[binary]>=3.2,<4", "tzdata>=2024.1", "exchange-calendars>=4.11,<5"]
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.package-data]
 "qfe_infra" = ["DEMO.csv"]
 "quant_engine.lab" = ["skills/*/SKILL.md"]
@@ -37,6 +41,7 @@ database = ["psycopg[binary]>=3.2,<4", "tzdata>=2024.1", "exchange-calendars>=4.
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["qfe_infra", "qfe_infra.*", "quant_engine", "quant_engine.*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

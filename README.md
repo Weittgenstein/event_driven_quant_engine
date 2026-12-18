@@ -114,5 +114,6 @@ separate permissions. All orders stay in simulation.
 
 The replay architecture grew out of *Successful Algorithmic Trading*. The book's
 reference material is excluded from this repository and is unnecessary to run the code.
-The project aims for an open-source release. A project-wide license and the
-[source and redistribution review](docs/publishing.md) are still pending.
+The project aims for an open-source release. No project-wide license has been
+selected. The [source notice](NOTICE.md) and [release checklist](docs/publishing.md#scope-and-provenance)
+identify the permissions and attribution questions that remain open.
