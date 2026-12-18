@@ -40,3 +40,33 @@ One additional historical profile spent 240 ms in bar publication and
 copied whole pandas rows. Optimize that path before attributing any speedup
 to native execution. The digest covers CSV serializations of nine result
 tables under these dependencies. These are replay checks on selected inputs.
+
+## N2
+
+Build from source on Linux using CMake 3.20+ and a C++20 compiler.
+
+```bash
+cmake -S native -B build/n -DCMAKE_BUILD_TYPE=Release
+cmake --build build/n --parallel
+ctest --test-dir build/n --output-on-failure
+```
+
+[ABI v1](../native/replay.h) uses synchronous row-major NumPy buffers in
+native byte order. UTC nanoseconds have shape `(sessions,)`. Quotes, cash
+dividends and reduced split fractions have shape `(sessions, symbols)`.
+Signed share instructions have shape `(accounts, sessions, symbols)`.
+The Python binding checks alignment, shape and dtype before passing addresses.
+The C++ side checks sizes, values and time order. Direct C callers must supply
+the stated lengths and keep the arrays alive and unmodified during each call.
+
+Load only a trusted local build. The Linux loader uses a private temporary
+copy to bind the reported SHA-256 to the loaded bytes even after an in-place
+rebuild. The default Python workflow does not load or build a library.
+The source package includes both C++ kernels. Wheels contain Python bindings
+and require a separate library for optional acceleration.
+
+GCC 13.3 Release on the N1 machine with fast math and contraction disabled
+took 8.16 µs per validation at one session and 25.21 µs at 300 sessions
+(12 symbols, 16 accounts, constant prices, no actions or orders, median
+of seven groups of 500 calls including Python layout checks). Batch the
+whole horizon to amortize interface costs. These timings exclude simulation.

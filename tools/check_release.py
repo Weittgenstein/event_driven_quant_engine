@@ -23,7 +23,7 @@ SOURCE = re.compile(
     r"AGENTS\.md|README\.md|NOTICE\.md|MANIFEST\.in|pyproject\.toml|\.env\.example|\.gitignore"
     r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py|tools/check_release\.py"
     r"|examples/data/(?:DEMO\.csv|(?:futures|instruments)\.json)"
-    r"|native/(?:CMakeLists\.txt|check_ticks\.cpp|ticks\.(?:cpp|h))"
+    r"|native/(?:CMakeLists\.txt|check_(?:ticks|replay)\.cpp|(?:ticks|replay)\.(?:cpp|h))"
     r"|src/(?:quant_engine|qfe_infra)/(?:\w+/)*\w+\.py|src/qfe_infra/DEMO\.csv"
     r"|src/quant_engine/(?:datasets/migrations/\w+\.sql|lab/skills/quant-lab/SKILL\.md"
     r"|economics/julia/(?:\w+\.jl|(?:Project|Manifest)\.toml))"
