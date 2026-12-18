@@ -68,6 +68,7 @@ of the replay interfaces and the scope of the replacement.
 | S5 | Fix [position limits across fills](backtesting.md#opening-position-limits). Check [mission permissions and recovery](llm_agents.md#llm5), configuration, public interfaces, external projects and [earlier results](publishing.md#replaying-earlier-results). | [Complete](validation.md#s5-engineering-reliability-and-compatibility) |
 | S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | [Initial audit complete](validation.md#s6-source-and-distribution-checks) |
 | Open-source preparation | Adopt Apache-2.0, DCO sign-off and software citation. Verify the [candidate](publishing.md#release-candidate) and provide a [first evaluation](getting_started.md#evaluate-a-candidate). | [Verified locally](validation.md#open-source-candidate) at `0.2.0rc1`. Public release is a separate decision. |
+| Installation and release checks | Separate [installation, research and contribution paths](../README.md). Check version consistency, produce notes and checksums, and verify clean wheel installs on Python 3.11–3.13. | [Verified locally](validation.md#distribution-workflow). The [workflow](publishing.md#automated-verification) only checks builds. TestPyPI and public releases remain pending. |
 
 ## Execution sequence
 
@@ -432,7 +433,7 @@ to verify a new checkout.
 
 ### Implemented additions (Unreleased)
 
-These additions are included in the local candidate for the first QFE Infra release.
+These additions are included in the source candidate for the first QFE Infra release.
 
 - Optional PostgreSQL 16 storage with versioned schema migrations.
 - Validated raw daily OHLCV, exact-decimal ingestion, transactional writes,

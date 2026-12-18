@@ -6,6 +6,49 @@ These entries record local tests and independent checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
 
+## Distribution workflow
+
+On December 18, 2026 the [new installation paths](../README.md) in
+`56dfb6c` were checked against the public `main` snapshot at `481dc40`.
+Installing the GitHub ZIP from outside the checkout reproduced the single
+DEMO fill at USD 103 and final equity of USD 100,798.70 through both
+the CLI and Python API. A separate clone with the research, ML and risk
+extras reproduced all six synthetic accounts with 118 observations each.
+Security-level P&Ls reconciled to equity changes within USD 7e−11.
+
+The contributor check initially failed two import tests with only the
+`test` extra. The machine learning alias imports scikit-learn. Installing
+`.[ml,test]` in a new environment fixed both failures. At `0cb4cb9` all
+66 tests listed in the README passed in a fresh editable installation.
+
+**Release verification at `0cb4cb9`.** Each row used a separate shallow
+clone on Linux and ran the shell steps from the [workflow](../.github/workflows/verify.yml)
+using local dependency wheels. Each run installed the resulting wheel in
+a second environment outside the checkout. The 56 tests include packaging,
+workflow configuration and DCO checks. The runs cover overlapping cases.
+
+| Python | setuptools | NumPy / pandas | Targeted tests | Clean install and replay |
+| --- | --- | --- | --- | --- |
+| 3.11.18 | 79.0.1 | 2.4.6 / 3.1.2 | 56 passed | Passed |
+| 3.12.3 | 84.2.1 | 2.5.5 / 3.1.2 | 56 passed | Passed |
+| 3.13.15 | 84.2.1 | 2.5.5 / 3.1.2 | 56 passed | Passed |
+
+Each source archive had 673 tracked files and eight generated entries.
+Each wheel had 280 files. Direct and source archive builds matched byte
+for byte within each toolchain. Across these builds only WHEEL and RECORD
+contents differed. All four checksums, both Twine 7.0.0 strict checks and
+`pip check` passed in each row. The API, console command and both module
+names returned the same DEMO metrics. The unpacked 3.12 source distribution
+also passed all 56 tests.
+
+The builder rejected an expected final version of `0.2.0` for the candidate
+and refused to overwrite an existing output directory. The workflow passed
+actionlint 1.7.12. A local PR simulation checked the contributor tip using
+the target's script, accepting the signed-off history and rejecting a
+missing sign-off. No hosted workflow, package upload or tag creation took
+place. These targeted checks cover distribution changes. The last full
+engine regression is recorded [below](#open-source-candidate).
+
 ## Open-source candidate
 
 The December 18, 2026 checks cover the local `0.2.0rc1` candidate, including
