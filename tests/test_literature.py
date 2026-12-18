@@ -15,7 +15,7 @@ pytest.importorskip("pyarrow")
 from quant_engine import literature as lit
 from quant_engine.evidence_memory import EvidenceMemory
 from quant_engine.experiments import Registry
-from quant_engine.experiments.archive import digest
+from quant_engine.experiments.archive import canonical, digest
 from quant_engine.qah import Decision
 
 
@@ -34,7 +34,18 @@ def test_two_abstracts_and_independent_evidence_check(archive):
     assert paper["doi"] == "10.2307/2937816" and paper["locator"] == "Abstract, sentence 3"
     assert rival["doi"] == "10.1093/rfs/3.2.175"
     assert rival["issue_date"] == "1990-04-01" and rival["publisher_date"] == "2015-04-30"
-    assert "lead" in rival["excerpt"] and "reversals" in paper["excerpt"]
+    assert rival["locator"] == "Abstract, sentences 1 and 3"
+    assert "lead-lag" in rival["summary"] and "reversed" in paper["summary"]
+    # Editing the summaries, locators or clocks creates a new evidence edition.
+    assert [entry["ref"] for entry in sources] == [
+        "dd062fd98883cd85f2946199c2dc3ee54291543c87774231fe8089d8bf50de5c",
+        "236f32e1bd8eda4c3c323403c5afb6ddc10df6e6acfeba0dd10fd1185696d3d4",
+    ]
+    for entry in sources:
+        card = entry["paper"]
+        assert card["version"] == "literature.card.v2" and card["excerpt"] == ""
+        assert entry["source_sha256"] == digest(card)
+        assert reader.resolve(entry["ref"])[1] == canonical(card).encode()
     assert sources[1]["record"]["finding"] == "inconclusive"
     assert lit.citations(lit.archive(memory)) == sources
     for update in (dict(as_of=lit.STAMP-timedelta(seconds=1)),
@@ -43,6 +54,28 @@ def test_two_abstracts_and_independent_evidence_check(archive):
         assert len(earlier.recall(lit.TOPIC).items) < 2
         with pytest.raises(ValueError):
             lit.propose(earlier, lit.Rule())
+
+
+def test_unversioned_cards_and_prior_proposals_cannot_be_reused(archive, tmp_path):
+    _, reader, db = archive
+    other = EvidenceMemory(tmp_path/"unversioned.db")
+    for paper in lit.PAPERS:
+        record, raw = paper.publication()
+        card = json.loads(raw)
+        del card["version"]
+        other.record(record, source=canonical(card).encode())
+    with pytest.raises(ValueError, match="context"):
+        lit.propose(other.reader(lit.GRANT), lit.Rule())
+
+    # Independently substitute the v1 plan digest or its primary citation.
+    result = lit.propose(reader, lit.Rule())
+    old_plan = "9490c5397bbeec0b43079c4dba6cedacde0938f46ef12ae1ba4f6b3e1ef2888c"
+    old_ref = "17e2c9c68f8243856af1c2102ddfb2673e78a2569c98520ce0c7860b2de4b1d7"
+    for stale in (dict(result, plan_sha256=old_plan),
+                  dict(result, proposal=dict(result["proposal"], finding=old_ref))):
+        with pytest.raises(ValueError, match="Unverified"):
+            lit.register(db, reader, stale, allow_declaration=True)
+    assert db.catalog() == []
 
 
 def test_substituted_locator_in_consistent_archive_cannot_reach_planner(tmp_path):
@@ -204,6 +237,8 @@ def test_cli_reproduces_one_unscored_fixed_family_and_resumes_receipt(tmp_path):
     path = Path(result.strip())
     report = json.loads(path.read_text())
     manifest = json.loads(path.with_name("manifest.json").read_text())
+    assert manifest["version"] == "literature.comparison.v2"
+    assert manifest["plan"]["version"] == "literature.v2"
     assert report["manifest_sha256"] == digest(manifest)
     assert len(report["results"]) == 2 and not report["unavailable"]
     first, second = report["results"]

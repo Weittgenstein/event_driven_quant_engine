@@ -23,7 +23,7 @@ from .research.demo import demo
 
 
 TOPIC = "weekly_equity_reversal"
-STAMP = datetime(2026, 12, 15, 2, 22, tzinfo=timezone.utc)
+STAMP = datetime(2026, 12, 18, 7, 24, tzinfo=timezone.utc)
 CUTOFF = datetime(2021, 1, 3, 23, 59, tzinfo=timezone.utc)
 SEED = 1414
 TRIALS = (FactorTrial("REV_5", 5, "rank", None), FactorTrial("MOM_20", 5, "rank", None))
@@ -39,11 +39,12 @@ class Paper:
     issue: str
     doi: str
     locator: str
-    excerpt: str
+    excerpt: str  # Retained for callers of the original API. Both v2 cards leave it empty.
     summary: str
     issue_date: str
     publisher_date: str
     finding: str
+    version: str = "literature.card.v2"
 
     def publication(self):
         published = datetime.fromisoformat(self.publisher_date).replace(tzinfo=timezone.utc)
@@ -54,19 +55,19 @@ class Paper:
         return record, canonical(asdict(self)).encode()
 
 
-# Short, manually checked excerpts. No retrieved prose is executed or put in a model prompt.
+# Project summaries of the cited findings. Only the summaries enter model prompts.
 PAPERS = (
     Paper("lehmann", "Bruce N. Lehmann", "Fads, Martingales, and Market Efficiency",
-          "Quarterly Journal of Economics 105(1), 1–28", "10.2307/2937816", "Abstract, sentence 3",
-          "the “winners” and “losers” one week experience sizeable return reversals the next week",
-          "One week's winners and losers reversed the next week.",
+          "Quarterly Journal of Economics 105(1), 1–28", "10.2307/2937816", "Abstract, sentence 3", "",
+          "On average, the relative performance of the top and bottom stocks in a given week "
+          "reversed in the following week.",
           "1990-02-01", "1990-02-01", "support"),
     Paper("lo_mackinlay", "Andrew W. Lo and A. Craig MacKinlay",
           "When Are Contrarian Profits Due to Stock Market Overreaction?",
           "Review of Financial Studies 3(2), 175–205", "10.1093/rfs/3.2.175",
-          "Abstract, sentences 1 and 3 (excerpt from 3)",
-          "the returns of large stocks lead those of smaller stocks",
-          "Large stocks lead smaller stocks. Contrarian profits need not prove overreaction.",
+          "Abstract, sentences 1 and 3", "",
+          "Small-cap returns tended to lag large-cap returns. This lead-lag pattern can reward "
+          "contrarian trades even without overreaction.",
           "1990-04-01", "2015-04-30", "inconclusive"),
 )
 GRANT = Grant(reader="weekly_hypothesis", sources=tuple("read_"+p.source for p in PAPERS),
@@ -215,7 +216,7 @@ def propose(reader, planner, *, reverse=False):
 
 def _plan(sources):
     return dict(
-        version="literature.v1", evidence=GRANT.model_dump(mode="json"), citations=sources,
+        version="literature.v2", evidence=GRANT.model_dump(mode="json"), citations=sources,
         hypothesis=HYPOTHESIS, proposal=_expected(sources),
         sample=dict(generator="research.demo", seed=SEED, count=12, periods=600, start="2021-01-04",
                     train_end="2021-12-03", validation_end="2022-11-04", end="2023-04-21"),
@@ -364,7 +365,7 @@ def study(root, *, models=(), allow_declaration=False):
     files = [Path(path) for path in models]
     identities = [checksum(path) if path.is_file() else None for path in files]
     plan = _plan(sources)
-    manifest = dict(version="literature.comparison.v1", revision=revision(), plan=plan,
+    manifest = dict(version="literature.comparison.v2", revision=revision(), plan=plan,
                     input_sha256=_expected_input(plan, _panel(plan))["input_sha256"],
                     budget=dict(steps=len(QUESTIONS), tokens=TOKENS, prompt_bytes=CONTEXT, seconds=SECONDS),
                     prompts=[[digest(_prompt(v)[0]) for v in _views(sources, layout)] for layout in (False, True)],

@@ -80,6 +80,10 @@ audit = audit_universe(panel, as_of="2024-02-26")
 仅在这个窗口内用其代码作为稳定 ID。这是按本地已有行情选取的子样本，存在存续偏差。
 不覆盖完整 DJIA、同期全部退出者、指数权重、停牌史或退市收益。
 
+示例代码根据下列公开资料手工记录了三条代码映射、三条期初成员状态和一次入池事件。
+复现实验时需自行提供获准使用的行情快照。项目许可不授予第三方行情、指数数据库或原始
+文件的再分发权。
+
 - 用 [S&P DJI 历史成分图](https://www.spglobal.com/spdji/en/documents/additional-material/spdji-the-changing-dow-jones-industrial-average.pdf)
   核查 AAPL、MSFT 的既有成员身份。期初依据为
   [Hennessy Funds 2021-11-01 补充资料 B-10 至 B-11](https://www.sec.gov/Archives/edgar/data/891944/000089853121000486/hft_sai-497e.htm)

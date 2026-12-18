@@ -5,6 +5,9 @@
 
 ## A · Tiingo
 
+`--live` 会将响应和数据行写入持久存储。运行前核对[账户授权与存储限制](tiingo.md#licensing-and-verification)。
+不具备相应权限时使用默认的合成数据验证。
+
 在仓库根目录设置[隔离数据库](datasets.md#tests-and-current-limitations)的连接变量及
 `QUANT_TEST_DB_NAME`。验证脚本会迁移该测试库，不要指向研究库。
 

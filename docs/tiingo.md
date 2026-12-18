@@ -3,6 +3,8 @@
 The Tiingo adapter downloads US-listed tickers sequentially, preserves the
 original successful HTTP response bodies, validates raw OHLCV, and imports prices
 and reported dividends and splits into PostgreSQL. It does not modify the backtest loop.
+Before using a token, check that your [data license](#licensing-and-verification)
+allows persistent storage of the responses, database rows and derived results.
 
 ## Prerequisites and credentials
 
@@ -209,10 +211,17 @@ automatic revisions/upserts are not implemented.
 
 ## Licensing and verification
 
-Tiingo data is subject to your account's license. Do not publish real response
-bodies, snapshots, or credentials to GitHub; the default `market_data/` directory
-is ignored. If overriding archive/output paths, ensure those paths are also ignored.
-Tests use entirely synthetic response bodies, not downloaded licensed data.
+The QFE Infra license grants no rights to Tiingo data. Check the
+[Tiingo Terms of Use](https://www.tiingo.com/tos/) (§§ 1.6 and 7.3) and your
+account agreement. Under the December 3, 2026 terms, Starter and Trial plans
+prohibit persistent storage of data and derived results. This adapter writes
+both to disk. Other plans also have limits on retention, organizational use
+and redistribution. Check those limits before reusing an archive or sharing a
+report, especially if the underlying quotes can be recovered from the results.
+
+Keep response bodies, snapshots and credentials out of Git. The default
+`market_data/` directory is ignored. If overriding archive or output paths,
+ensure those paths are also ignored. Tests use synthetic response bodies.
 
 Automated tests exercise fake HTTP responses and a separate PostgreSQL integration
 database. Successful tests do **not** verify a particular account's token, subscription
@@ -233,14 +242,18 @@ snapshot=$(.venv/bin/python -m qfe_infra.datasets export --vendor TIINGO --excha
 .venv/bin/python examples/verify_aapl.py "$snapshot"
 ```
 
-The script checks the CSV hash, all 21 sessions, one entry, both event dates,
-daily cash, share counts, marked equity and cumulative return. It writes
-`reconciliation.json` alongside the backtest results. The reference ledger
-assumes $100,000 starting cash, 100 shares bought at $436.53 on August 4,
-a $1.30 fee, $82 credited on August 7 and 400 shares after the August 31 split.
-At $129.04 per share the expected final equity is $108,043.70.
-Intermediate market prices come from the snapshot itself. This check validates
-accounting and does not independently certify every quote.
+The script checks the CSV hash and all 21 sessions. A separate `Decimal` ledger
+starts with USD 100,000, buys 100 shares at the August 4 raw open, charges
+USD 1.30 and marks the position at each raw close. It reads prices directly
+from the verified CSV. The script checks the fill, corporate actions, daily
+cash and shares, marked equity, final equity and cumulative return. It writes
+`reconciliation.json` alongside the backtest results. This verifies accounting
+conditional on the supplied prices. The hash alone cannot establish their accuracy.
+
+The ledger credits USD 0.82 per share on August 7 under the replay's ex-date
+convention. [Apple's announcement](https://www.apple.com/newsroom/2020/07/apple-reports-third-quarter-results/)
+gives August 13 as the payment date and confirms the four-for-one split.
+The position holds 400 shares when split-adjusted trading begins on August 31.
 
 The initial offline check used the five-session Tiingo example in
 [Figure 25](https://jfedweb.org/issues/AFE/open/AFE2022.pdf#page=94)
