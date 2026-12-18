@@ -68,20 +68,38 @@ database and input and result tables. Inspect the copy with
 
 ## Scope and provenance
 
-- Review redistribution permissions for the book reference material and adapted
-  code before making the repository public. No project-wide license is selected yet.
-- Keep local `code_reference/` material out of the initial upload until that review
-  is complete. The engine and tests do not require it.
-- Retain required third-party copyright notices. Do not apply a blanket license
-  without establishing the rights to the included material.
-- For [reused libraries](architecture.md#library-reuse), distinguish a dependency
-  from source or examples distributed with the project. Record the upstream
-  version, license and any local modifications to redistributed material.
+**Local evaluation only.** The [source notice](../NOTICE.md) travels with both
+distributions. No project-wide license has been selected. The checks below
+establish what is present in a build. Redistribution remains unresolved.
+
+| Material | Evidence and scope | Disposition for a public release |
+| --- | --- | --- |
+| Original daily engine | The root commit `f500387` identifies the book reference and explicitly leaves permissions open. [Migration notes](migration.md#changes-from-the-reference-implementation) describe the retained API and changed behavior. The [publisher](https://www.quantstart.com/successful-algorithmic-trading-ebook/) offers a separate code package. | Keep companion files excluded. Identify the edition, compare the original code with the initial and current implementations and establish terms for any retained material. |
+| Literature evidence | `c6128b2` introduced two [abstract excerpts](literature.md#文献与版本) in the Python package. Source locators and summaries are separate fields. | Confirm the basis for reuse and applicable credit lines. If replacing excerpts with summaries, version the cards and revalidate stored digests and references. |
+| Market facts and results | `7744d2c` introduced [three securities' histories](historical_universe.md#真实样本的依据和边界). The source tree includes [AAPL verification values](tiingo.md#august-2020-aapl-reconciliation) and [study summaries](research_evidence.md). | Check the relevant data terms for these specific extracts and outputs. Exclude provider archives, account journals and research snapshots. |
+| Synthetic fixtures | The ten DEMO bars date to `f500387`. The packaged copy arrived in `970f52d`. The instrument and futures JSON examples label their inputs synthetic. | Include the reviewed examples and test fixtures. Review new files individually. |
+| Numerical references and native code | [QuantEcon comparisons](economics.md#ce2) reproduce parameters and numerical benchmarks. The C++20 [tick module](../native/CMakeLists.txt) uses project headers and the standard library. | Retain method citations. No upstream source tree was identified in these components. Check any future copied source and required notices separately. |
+
+The first review covers the modules named in the notice, the initial
+`examples/run_backtest.py` and `examples/run_grid_search.py` and related tests.
+Compare the versions with `git diff f500387 HEAD -- src/quant_engine examples tests`.
+Record the upstream version, applicable terms, required notices and modifications
+for each reused file. Record which paths can be distributed, which need changes
+and which must stay private. Resolve scope before choosing the project license.
+
+[Python dependencies](../pyproject.toml) are installed separately. The
+[Julia manifest](../src/quant_engine/economics/julia/Manifest.toml) includes
+22 entries. The five external packages pinned by tree hash are JSON 1.12.2,
+Parsers 3.0.0, PrecompileTools 1.3.4, Preferences 1.6.1 and StructUtils 2.11.1.
+Their installed license files contain MIT terms. The distributions contain
+the manifest and project Julia sources. Bundling dependency source, wheels,
+native libraries or a Julia depot would require a separate inventory.
 
 ## Files to review
 
 - Include `src/qfe_infra/`, `src/quant_engine/`, `native/`, `tests/`, `examples/`, `docs/`, `README.md`,
-  `AGENTS.md`, `pyproject.toml`, and `.gitignore`.
+  `AGENTS.md`, `pyproject.toml`, `.gitignore`, `NOTICE.md`, `MANIFEST.in`
+  and `tools/check_release.py` in the source distribution.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
   metadata, caches, credentials, and ordinary run outputs.
@@ -104,6 +122,38 @@ database and input and result tables. Inspect the copy with
   records out of Git. Review synthetic fixtures and redacted traces separately.
   Check client configuration, credentials and data permissions before sharing
   any research input with an external model service.
+
+## Check a local build
+
+Use a trusted checkout with Git and a Python environment containing the
+build backend. The [recorded checks](validation.md#s6-source-and-distribution-checks)
+used setuptools 78.1.0 and 84.2.1. The existing Git tag `v0.1.0` refers to the
+original `personal-quant-engine` root commit. The current local distribution
+also uses version 0.1.0. Identify builds by commit and digest and choose a
+distinct version before a release.
+
+Run from the checkout after committing all intended source changes.
+The [checker](../tools/check_release.py) uses the tracked snapshot at
+`HEAD` and ignores staged, unstaged and untracked changes. Use a fresh path.
+
+```bash
+work=$(mktemp -d)
+python tools/check_release.py "$work/dist" > "$work/build.json"
+cat "$work/build.json"
+python -m venv "$work/installed"
+"$work/installed/bin/python" -m pip install "$work"/dist/*.whl
+"$work/installed/bin/python" -m pip check
+(cd "$work" && installed/bin/qfe demo)
+```
+
+The checker rejects unrecognized paths and compares every tracked file
+with the source distribution. It compares package bytes, metadata, the
+notice and wheel RECORD hashes, then requires byte-identical wheels from
+the snapshot and the unpacked source distribution under one toolchain.
+It uses the commit timestamp for `SOURCE_DATE_EPOCH`. Source archive hashes
+can change on rebuild. The JSON identifies the particular files checked.
+Review contents separately for sensitive material and applicable terms.
+The command creates no tag and performs no upload.
 
 ## Validation
 

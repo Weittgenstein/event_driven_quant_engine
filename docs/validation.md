@@ -8,6 +8,72 @@ Test counts belong to individual runs. A later run may cover different cases.
 
 ## Consolidation
 
+### S6 source and distribution checks
+
+**Scope.** The December 18, 2026 audit covered the 225 commits reachable
+at `167c0ea`, the local tag, 643 historical paths and 1,613 distinct file
+objects. The current tree at that revision had 642 tracked files. Git history
+contains the [book migration](migration.md) and no companion archive or
+project license. The [source inventory](publishing.md#scope-and-provenance)
+lists material whose redistribution remains unresolved.
+
+All scanned file objects were UTF-8 text. Path and content checks included
+provider configuration, password-bearing URLs, key and token patterns,
+archives, private datasets and model files. Candidate review found no
+confirmed credentials. Six documentation paths contained personal home
+directory paths in 44 older file objects. Those paths were absent at the
+tip and in the inspected distributions. Publishing existing Git history
+would expose them. The review excluded unreachable objects, remote-only
+history and ignored local files. Pattern checks can miss secrets.
+
+**Packages.** Before S6 the source distribution omitted the shared pytest
+fixture, examples, documentation and native source. At `1861985` the
+[build check](publishing.md#check-a-local-build) verified 646 tracked files
+and eight generated files in the source distribution. The wheel had 270
+package files and six metadata files including the [notice](../NOTICE.md).
+All 270 package files matched the committed sources. The installed metadata
+matched all 11 optional dependency groups and 40 requirement entries in
+`pyproject.toml` including the two base requirements. The Python implementation
+digest remained `94fe7fdc2fed…` from S5.
+
+| Linux / WSL build | Base installation | Wheel SHA-256 prefix |
+| --- | --- | --- |
+| CPython 3.12.3, setuptools 78.1.0 | NumPy 2.5.3, pandas 3.0.6 | `0c2dd884ce3c` |
+| CPython 3.13.15, setuptools 84.2.1 | NumPy 2.5.5, pandas 3.0.5 | `a79cf61d44b0` |
+
+Direct and source-distribution wheels matched byte for byte within each
+toolchain. Across toolchains only the contents of WHEEL and RECORD differed.
+An isolated pip wheel build from the 3.12 source archive with the same
+timestamp matched the first wheel. Archive hashes identify individual builds.
+
+**Fresh installations.** Local cached dependencies supplied four separate
+environments. Editable and wheel installs on 3.12, a wheel install on 3.13
+and a 3.12 install from the source archive with research, ML, risk,
+econometrics, database and test extras passed `pip check`. Outside the
+checkout, both module names and the console command reproduced DEMO equity
+of USD 100,798.70. All six CSV files matched. The [external strategy](extensions.md)
+finished at USD 10,027.40. In the unpacked source tree, 100 targeted tests
+passed with zero skips using the new scientific environment.
+
+- The [six-account example](../README.md#six-account-study) ran on synthetic
+  inputs with 118 observations per account. The sum of the 30 security-level
+  P&L entries for each account matched its equity change within USD 6.37e−11.
+- The [Julia demand check](economics.md#ce1) used a fresh depot populated
+  from cached package sources, Julia 1.13.0, JSON 1.12.2 and linearmodels 7.1.
+  With 2,016 synthetic observations the slope differed by 6.27e−14 or less
+  between Python and Julia. CMake 3.28.3 and GCC 13.3.0 built the unpacked
+  C++20 source and the standalone CTest passed.
+
+**Full regression.** The checkout's Python 3.12.3 development environment
+passed **2,219 tests** in 454.09 s with zero skips. This includes 15 new
+distribution checks and 17 integration tests on a dedicated disposable
+PostgreSQL 16.16 instance listening only on a temporary Unix socket. The
+targeted runs above overlap with the full suite.
+
+These local checks exclude Python 3.11, other operating systems, fresh
+network downloads and native LLM client validation. No release was tagged
+or published.
+
 ### S5 engineering reliability and compatibility
 
 On December 18, 2026 we compared `1fee259` with the S5 implementation

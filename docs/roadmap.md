@@ -28,12 +28,13 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### S6 — Source provenance and release checks
+### Public release decision — reference code
 
-Start with the [source and licensing review](publishing.md#scope-and-provenance).
-Identify the origin of redistributed code and examples, applicable terms,
-required notices and unresolved permissions. Record what can be included
-before checking clean installs, regression results and release artifacts.
+The first unresolved item is the [book-derived daily engine](publishing.md#scope-and-provenance).
+Identify the edition and terms for the original code, compare the relevant
+files and document which material can be redistributed or needs replacement.
+The [local build checks](validation.md#s6-source-and-distribution-checks)
+leave publication, licensing and any change to Git history undecided.
 
 ## Project consolidation
 
@@ -45,7 +46,7 @@ before checking clean installs, regression results and release artifacts.
 | S3 | Document [installation](getting_started.md), [resources](configuration.md), [extensions](extensions.md) and [workflow commands](workflows.md) | Complete |
 | S4 | Index [models and calibrations](models.md), [research results, reproduction steps and limits](research_evidence.md) | Complete |
 | S5 | Fix [position limits across fills](backtesting.md#opening-position-limits). Check [mission permissions and recovery](llm_agents.md#llm5), configuration, public interfaces, external projects and [earlier results](publishing.md#replaying-earlier-results). | [Complete](validation.md#s5-engineering-reliability-and-compatibility) |
-| S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | Next |
+| S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | [Checks complete](validation.md#s6-source-and-distribution-checks), public release on hold |
 
 ### LLM2 — Outstanding native client verification
 
