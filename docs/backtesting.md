@@ -64,7 +64,7 @@ docs/               Data guides, migration guide, roadmap, publication checklist
 ```
 
 Suggested reading order: `examples/run_backtest.py` -> `Backtest.__init__()` ->
-`_generate_trading_instances()` -> `_run_backtest()` -> `_handle_market()` ->
+`_run_backtest()` -> `_handle_market()` ->
 `Portfolio.update_signal()` -> `SimulatedExecutionHandler.on_market()` ->
 `Portfolio.update_fill()` -> `_output_performance()`.
 

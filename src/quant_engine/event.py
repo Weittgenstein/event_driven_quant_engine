@@ -1,4 +1,4 @@
-"""The original four event types. OrderUpdate is a direct notification, not an event."""
+"""Immutable bar replay messages and account notifications."""
 
 from dataclasses import dataclass
 from decimal import Decimal

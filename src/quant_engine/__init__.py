@@ -1,4 +1,4 @@
-"""Book-style event-driven architecture with explicit backtest semantics."""
+"""Bar replay, account configuration and reproducible backtest results."""
 
 from .backtest import Backtest
 from .config import BacktestConfig

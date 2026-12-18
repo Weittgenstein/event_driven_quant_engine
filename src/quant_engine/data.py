@@ -1,6 +1,7 @@
-"""CSV adapters expose only replayed bars through the book's get_latest_* API."""
+"""Align source columns once and publish one session at a time."""
 
 from abc import ABC, abstractmethod
+from bisect import bisect_left, bisect_right
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from io import BytesIO
@@ -95,13 +96,12 @@ class HistoricCSVDataHandler(DataHandler):
         self.events = events
         self.config = config
         self.symbol_list = config.symbol_list
-        self.latest_symbol_data = {s: [] for s in self.symbol_list}
         self.continue_backtest = True
-        self.bar_index = 0
+        self._published = 0
         self.current_datetime = None
         self.trading_enabled = False
         self.metadata = {"alignment": config.alignment, "sources": {}}
-        self._open_convert_csv_files()
+        self._prepare({s: self._read_symbol(s) for s in self.symbol_list})
 
     def _read_symbol(self, symbol):
         path = self.config.csv_dir / f"{symbol}.csv"
@@ -113,14 +113,14 @@ class HistoricCSVDataHandler(DataHandler):
         }
         return frame
 
-    def _open_convert_csv_files(self):
-        frames = {s: self._read_symbol(s) for s in self.symbol_list}
-        timeline = frames[self.symbol_list[0]].index
+    def _calendar(self, frames):
+        axes = iter(frame.index for frame in frames.values())
+        timeline = next(axes)
         if self.config.alignment == "union":
-            for frame in frames.values():
-                if not frame.index.equals(frame.index.normalize()):
-                    raise ValueError("union requires daily UTC-midnight labels")
-                timeline = timeline.union(frame.index)
+            for axis in axes:
+                timeline = timeline.union(axis)
+            if not timeline.equals(timeline.normalize()):
+                raise ValueError("union requires daily UTC-midnight labels")
             if self.config.sessions is not None:
                 calendar = pd.DatetimeIndex(self.config.sessions, name="datetime")
                 if len(timeline.difference(calendar)):
@@ -128,95 +128,119 @@ class HistoricCSVDataHandler(DataHandler):
                 end = self.config.end_date
                 timeline = calendar if end is None else calendar[calendar <= end]
         else:
-            for frame in list(frames.values())[1:]:
-                if self.config.alignment == "strict" and not timeline.equals(frame.index):
+            for axis in axes:
+                if self.config.alignment == "strict" and not timeline.equals(axis):
                     raise ValueError("strict alignment requires identical timestamps")
-                timeline = timeline.intersection(frame.index)
-        timeline = timeline.sort_values()
-        if self.config.start_date is None:
-            first = self.config.warmup_bars
-        else:
-            first = int(timeline.searchsorted(self.config.start_date))
-        if first >= len(timeline):
+                timeline = timeline.intersection(axis)
+        return timeline.sort_values()
+
+    def _prepare(self, frames):
+        calendar = self._calendar(frames)
+        warmup = self.config.warmup_bars
+        start = self.config.start_date
+        first = warmup if start is None else int(calendar.searchsorted(start))
+        if first >= len(calendar):
             raise ValueError("no trading bars in requested date range")
-        if first < self.config.warmup_bars:
+        if first < warmup:
             raise ValueError("not enough bars before start_date for warmup")
-        self.first_trading_datetime = timeline[first]
-        replay_timeline = timeline[max(0, first - self.config.warmup_bars):]
+        self.first_trading_datetime = calendar[first]
+        offset = first - warmup
+        self._timeline = calendar[offset:]
         if self.config.alignment == "union":
             from .universe.membership import universe_masks
 
-            observed = pd.DataFrame({s: timeline.isin(f.index) for s, f in frames.items()},
-                                    index=timeline)
-            changes = self.config.universe_changes
-            self._open_masks = universe_masks(observed, changes, at_open=True)
-            self._close_masks = universe_masks(observed, changes)
+            # Membership may predate both the first trade and the warmup window.
+            observed = pd.DataFrame({s: calendar.isin(f.index) for s, f in frames.items()},
+                                    index=calendar)
+
+            def masks(at_open):
+                state = universe_masks(observed, self.config.universe_changes, at_open=at_open)
+                return tuple(mask.to_numpy()[offset:] for mask in state)
+
+            self._open_masks = masks(True)
+            self._close_masks = masks(False)
             self.session_records = []
-        self._trading_times = timeline[first:]
-        self._timeline = iter(replay_timeline)
-        self.symbol_data = {}
+
+        self._actions = {}
+        self._action_indices = {}
+        self._frames = {}
+        self._columns = {}
+        self._present = {}
         for symbol, frame in frames.items():
-            aligned = frame.reindex(replay_timeline).copy()
+            aligned = frame.reindex(self._timeline).copy()
             if "div_cash" in frame:
-                events = frame.index[(frame.div_cash != 0) | (frame.split_factor != 1)]
-                lost = events[events >= replay_timeline[0]].difference(replay_timeline)
-                if len(lost):
-                    raise ValueError(f"{symbol}: alignment drops corporate action on {lost[0]}")
+                self._index_actions(symbol, frame)
                 value = aligned.close * aligned.split_factor.astype(float) + aligned.div_cash.astype(float)
                 aligned["returns"] = value / aligned.close.shift() - 1
             else:
-                aligned["returns"] = aligned["close"].pct_change(fill_method=None)
-            self.symbol_data[symbol] = aligned.iterrows()
-            self.metadata["sources"][symbol]["rows_in_replay"] = int(aligned.close.count())
+                aligned["returns"] = aligned.close.pct_change(fill_method=None)
+            self._frames[symbol] = aligned
+            self._columns[symbol] = {field: series.to_numpy() for field, series in aligned.items()}
+            self._present[symbol] = aligned.close.notna().to_numpy()
+            source = self.metadata["sources"].setdefault(symbol, {})
+            source["rows_in_replay"] = int(self._present[symbol].sum())
         self.metadata.update({
-            "warmup_bars": self.config.warmup_bars,
-            "trading_bars": len(self._trading_times),
+            "warmup_bars": warmup,
+            "trading_bars": len(calendar) - first,
             "first_trading_datetime": self.first_trading_datetime.isoformat(),
-            "last_trading_datetime": self._trading_times[-1].isoformat(),
+            "last_trading_datetime": calendar[-1].isoformat(),
             "price_basis": "raw OHLC; adj_close is never substituted for execution prices",
         })
 
+    def _index_actions(self, symbol, frame):
+        dates = frame.index[(frame.div_cash != 0) | (frame.split_factor != 1)]
+        dates = dates[dates >= self._timeline[0]].sort_values()
+        indices = self._timeline.get_indexer(dates).tolist()
+        for index, date in zip(indices, dates):
+            if index == -1:
+                raise ValueError(f"{symbol}: alignment drops corporate action on {date}")
+            self._actions.setdefault(index, {})[symbol] = (
+                frame.at[date, "div_cash"], frame.at[date, "split_factor"]
+            )
+        self._action_indices[symbol] = indices
+
+    @property
+    def bar_index(self):
+        """Number of published sessions, including warmup."""
+        return self._published
+
+    @property
+    def latest_symbol_data(self):
+        """Compatibility snapshot. Materialize only the published prefix on request."""
+        return {s: self.get_latest_bars(s, max(1, self._published)) for s in self.symbol_list}
+
     def update_bars(self):
-        if not self.continue_backtest:
-            return False
-        stamp = next(self._timeline, None)
-        if stamp is None:
+        index = self._published
+        if not self.continue_backtest or index == len(self._timeline):
             self.continue_backtest = False
             return False
-        self.current_actions = {}
-        self.observed = set()
-        for symbol in self.symbol_list:
-            bar = next(self.symbol_data[symbol])
-            self.latest_symbol_data[symbol].append(bar)
-            row = bar[1]
-            if pd.isna(row.close):
-                continue
-            self.observed.add(symbol)
-            if "div_cash" in row and (row.div_cash or row.split_factor != 1):
-                self.current_actions[symbol] = (row.div_cash, row.split_factor)
-        self.bar_index += 1
-        self.current_datetime = stamp
-        self.trading_enabled = stamp >= self.first_trading_datetime
+        self.current_datetime = self._timeline[index]
+        self.current_actions = self._actions.get(index, {}).copy()
+        self.observed = {s for s, mask in self._present.items() if mask[index]}
+        self.trading_enabled = index >= self.config.warmup_bars
+        self._published = index + 1
         if self.config.alignment == "union":
-            self._open_state = self._states_at(self._open_masks, stamp)
-            self._close_state = self._states_at(self._close_masks, stamp)
+            self._open_state = self._states_at(self._open_masks, index)
+            self._close_state = self._states_at(self._close_masks, index)
             if self.trading_enabled:
-                for symbol in self.symbol_list:
-                    member, suspended, delisted = self._close_state[symbol]
-                    self.session_records.append(dict(
-                        datetime=stamp, symbol=symbol, observed=symbol in self.observed,
-                        member=member, suspended=suspended, delisted=delisted,
-                        open_buy_block=self.open_blocker(symbol, "BUY"),
-                        open_sell_block=self.open_blocker(symbol, "SELL"),
-                        close_buy_block=self.close_blocker(symbol, "BUY"),
-                        close_sell_block=self.close_blocker(symbol, "SELL"),
-                    ))
-        self.events.put(MarketEvent(stamp))
+                self._record_session()
+        self.events.put(MarketEvent(self.current_datetime))
         return True
 
-    def _states_at(self, masks, stamp):
-        rows = (mask.loc[stamp].tolist() for mask in masks)
+    def _states_at(self, masks, index):
+        rows = (mask[index].tolist() for mask in masks)
         return dict(zip(self.symbol_list, zip(*rows)))
+
+    def _record_session(self):
+        for symbol, (member, suspended, delisted) in self._close_state.items():
+            self.session_records.append(dict(
+                datetime=self.current_datetime, symbol=symbol, observed=symbol in self.observed,
+                member=member, suspended=suspended, delisted=delisted,
+                open_buy_block=self.open_blocker(symbol, "BUY"),
+                open_sell_block=self.open_blocker(symbol, "SELL"),
+                close_buy_block=self.close_blocker(symbol, "BUY"),
+                close_sell_block=self.close_blocker(symbol, "SELL"),
+            ))
 
     @staticmethod
     def _state_blocker(state, direction):
@@ -243,44 +267,62 @@ class HistoricCSVDataHandler(DataHandler):
                 return reason
         if symbol not in self.observed:
             return "missing closing bar"
-        if self.config.alignment == "union" and self.latest_symbol_data[symbol][-1][1].volume == 0:
+        if self.config.alignment == "union" and self._columns[symbol]["volume"][self._published - 1] == 0:
             return "zero volume at close"
         return ""
 
-    def get_latest_bars(self, symbol, N=1):
+    def _window(self, N):
         if type(N) is not int or N <= 0:
             raise ValueError("N must be a positive integer")
-        # Copy Series so consumers cannot accidentally mutate the shared feed.
-        return [(t, row.copy()) for t, row in self.latest_symbol_data[symbol][-N:]]
+        return slice(max(0, self._published - N), self._published)
+
+    def _latest(self, symbol):
+        if symbol not in self._columns:
+            raise KeyError(symbol)
+        if not self._published:
+            raise ValueError(f"no published bars for {symbol}")
+        return self._published - 1
+
+    def get_latest_bars(self, symbol, N=1):
+        window = self._window(N)
+        frame = self._frames[symbol]
+        return [(self._timeline[i], frame.iloc[i].copy()) for i in range(window.start, window.stop)]
 
     def get_latest_bar(self, symbol):
-        bars = self.get_latest_bars(symbol)
-        if not bars:
-            raise ValueError(f"no published bars for {symbol}")
-        return bars[-1]
+        index = self._latest(symbol)
+        return self._timeline[index], self._frames[symbol].iloc[index].copy()
 
     def get_latest_bar_datetime(self, symbol):
-        return self.get_latest_bar(symbol)[0]
+        return self._timeline[self._latest(symbol)]
 
     def get_latest_bar_value(self, symbol, val_type):
-        return float(self.get_latest_bar(symbol)[1][val_type])
-
-    def get_adjusted_closes(self, symbol, N):
-        """Rebase only published closes to the latest share and dividend basis."""
-        bars = self.get_latest_bars(symbol, N)
-        prices = np.asarray([row.close for _, row in bars], dtype=float)
-        if bars and "div_cash" in bars[-1][1]:
-            scale = 1.0
-            for i in range(len(bars) - 1, 0, -1):
-                row = bars[i][1]
-                if pd.isna(row.close):
-                    continue
-                scale /= float(row.split_factor) + float(row.div_cash) / float(row.close)
-                prices[i - 1] *= scale
-        return prices
+        index = self._latest(symbol)
+        return float(self._columns[symbol][val_type][index])
 
     def get_latest_bars_values(self, symbol, val_type, N=1):
-        return np.asarray([row[val_type] for _, row in self.get_latest_bars(symbol, N)], dtype=float)
+        window = self._window(N)
+        return self._columns[symbol][val_type][window].astype(float, copy=True)
+
+    def get_adjusted_closes(self, symbol, N):
+        """Apply published actions in reverse order, preserving gaps as NaN."""
+        window = self._window(N)
+        raw = self._columns[symbol]["close"]
+        prices = raw[window].astype(float, copy=True)
+        indices = self._action_indices.get(symbol, ())
+        left = bisect_right(indices, window.start)
+        right = bisect_left(indices, window.stop)
+        scale = 1.0
+        end = len(prices)
+        for index in reversed(indices[left:right]):
+            # The action affects every prior observation, even across missing bars.
+            pos = index - window.start
+            prices[pos:end] *= scale
+            cash, factor = self._actions[index][symbol]
+            scale /= float(factor) + float(cash) / float(raw[index])
+            end = pos
+        if scale != 1.0:
+            prices[:end] *= scale
+        return prices
 
 
 class HistoricCSVDataHandlerHFT(HistoricCSVDataHandler):

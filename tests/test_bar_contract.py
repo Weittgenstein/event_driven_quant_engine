@@ -84,3 +84,31 @@ def test_injected_execution_observes_each_fill_before_resuming(make_config):
     result = Backtest(config, execution_handler=InspectExecution).simulate_trading()
     assert states == [("FILLED", 879, 999, 101), ("FILLED", 758, 998, 0)]
     assert result.metrics["final_equity"] == 1058
+
+
+def test_strategy_cannot_interleave_a_second_session(make_config):
+    import pytest
+    from qfe_infra.event import MarketEvent
+
+    class Reenter(Strategy):
+        def calculate_signals(self, event):
+            self.events.put(MarketEvent(event.datetime))
+
+    with pytest.raises(ValueError, match="Expected SIGNAL"):
+        Backtest(make_config(), strategy=Reenter).simulate_trading()
+
+
+def test_notification_cannot_replace_a_queued_signal(make_config):
+    import pytest
+
+    class Swap(Strategy):
+        def calculate_signals(self, event):
+            self.emit_signal("A", "LONG")
+            self.emit_signal("B", "LONG")
+
+        def on_order_update(self, update):
+            self.events.get_nowait()
+            self.emit_signal("A", "EXIT")
+
+    with pytest.raises(ValueError, match="must not consume"):
+        Backtest(make_config(symbols=("A", "B")), strategy=Swap).simulate_trading()

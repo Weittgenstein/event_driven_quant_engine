@@ -70,3 +70,32 @@ took 8.16 µs per validation at one session and 25.21 µs at 300 sessions
 (12 symbols, 16 accounts, constant prices, no actions or orders, median
 of seven groups of 500 calls including Python layout checks). Batch the
 whole horizon to amortize interface costs. These timings exclude simulation.
+
+## N3
+
+The [CSV adapter](../src/quant_engine/data.py) prepares columns on the
+aligned calendar and publishes one prefix at a time. Scalar reads index a
+column directly. Windows and returned rows are independent copies.
+`latest_symbol_data` materializes a snapshot on request. The undocumented
+`symbol_data` iterator over future rows was removed. Python extensions
+remain trusted code with access to their own process and files.
+
+The [session driver](../src/quant_engine/backtest.py) consumes the market
+event, applies opening actions, books each execution before resuming the
+matcher, and drains fixed batches of signals then orders at the close.
+Notifications cannot add or remove queue items. A strategy cannot inject
+a nested market event. The close snapshot follows order submission.
+The HFT CSV adapter still uses the same phases for intraday bars.
+
+The two N1 ledger digests matched in full under the same environment and
+nine-repeat protocol. No native library participated.
+
+| Input | Init ms | Loop ms | Report ms | Total ms | Total p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Synthetic | 42.40 | 33.85 | 6.13 | 82.19 | 99.76 |
+| Historical | 22.32 | 42.37 | 7.66 | 72.61 | 95.59 |
+
+One intentional correction concerns gaps in a union calendar. A published
+split or dividend now adjusts every earlier observed close in the requested
+window, including the observation immediately before a missing session.
+The missing price stays missing. See the [gap and cutoff tests](../tests/test_bar_cursor.py).

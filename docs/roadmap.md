@@ -28,9 +28,9 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### N3 — Indexed replay and session phases
+### N4 — Execution and cash ledger
 
-Replace row publication and queue dispatch, then compare both N1 ledgers.
+Check the Python and C++ accounts against independent funding and fill calculations.
 
 ## Native simulation and trading core
 
@@ -44,7 +44,7 @@ Python callbacks, allocation and other account models available separately.
 | --- | --- | --- | --- |
 | N1 | Identify expensive operations and freeze the replay contract | Profile initialization, replay and reporting on synthetic and local historical bars. Pin timing, callback order, ledger and replacement boundaries with executable checks against S6. | [Complete](native_replay.md#n1) |
 | N2 | Establish the C++20 and Python boundary | Build an optional versioned C ABI with explicit sizes and ownership. Exercise contiguous arrays, invalid inputs, ABI mismatch and absence of a compiler or library on the default path. Record a prototype benchmark. | [Complete](native_replay.md#n2) |
-| N3 | Replace bar publication and event scheduling | Use indexed columns and deterministic session phases. Verify warmup, UTC alignment, missing observations, corporate actions, prefix isolation, notifications and final cancellation. Compare optimized Python with N1. | Planned |
+| N3 | Replace bar publication and event scheduling | Use indexed columns and deterministic session phases. Verify warmup, UTC alignment, missing observations, corporate actions, prefix isolation, notifications and final cancellation. Compare optimized Python with N1. | [Complete](native_replay.md#n3) |
 | N4 | Implement order handling and the cash ledger | Check close reservations, next-open gaps, sequential risk at common marks, lots, fees, splits, dividends and terminal reasons. Compare C++ orders, fills, holdings, cash and NAV with Python and independent arithmetic. | Planned |
 | N5 | Support Python strategies and batched accounts | Run existing injected strategies unchanged. Expose an explicit backend for independent accounts sharing aligned bars. Verify batch versus separate runs, isolation, reproducible backend identity and rejection of unsupported semantics. | Planned |
 | N6 | Evaluate reuse in high-frequency simulation | Test ordering and missing-data boundaries against tick and book fixtures. Document what can be shared and what requires exchange clocks, depth, latency and separate allocation rules. | Planned |
