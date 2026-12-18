@@ -136,6 +136,7 @@ Use `.[tools,research,risk]`. The paper flags authorize local simulations. Revie
 
 | Question | Command | Guide |
 | --- | --- | --- |
+| Do buy limits hold after earlier fills at the same open? | `python -m examples.open_limits` | [Decimal cross-check](backtesting.md#opening-position-limits) |
 | Can I compare historical balances across all three engines? | `python examples/account_integrity.py --help` | [Three-way replay](account_integrity.md) |
 | How do I replace a task without closing its account? | `python -m qfe_infra.paper.manage --help` | [Persistent accounts](paper_accounts.md) |
 | Will an autonomous worker repeat an order after reconnecting? | `python examples/paper_missions.py --paper-account drill` | [Paper mission comparison](llm_agents.md#llm11) |

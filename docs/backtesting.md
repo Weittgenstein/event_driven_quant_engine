@@ -410,6 +410,22 @@ round a fractional-cent source quote silently. The example checks each fill,
 cumulative commission, positions, reservations, cash and NAV, including both
 independent audits. The original simulator retains corporate-action handling.
 
+### Opening position limits
+
+Run `.venv/bin/python -m examples.open_limits` to check a synthetic three-stock
+portfolio at zero and 50 basis points of slippage. Add `--snapshot PATH` for
+a [raw USD snapshot](datasets.md#csv-snapshot-contract) with three fully
+observed stocks. Include dividends and splits where applicable.
+
+The [check](../examples/open_limits.py) rotates targets of 39.5%, 39.5%
+and 10% across the sorted symbols every fifth close, starting at the first
+close. The cap is 40%. An independent Decimal ledger checks each proposed
+buy against the opening marks, then follows the recorded fills to reconcile
+daily shares, cash and equity. This isolates each decision even if an
+incorrect rejection changes later orders. The exercise requires a funded
+order stream. It allows weight rejections and split cancellations, and
+stops on other constraints. See the [historical comparison](validation.md#s5-engineering-reliability-and-compatibility).
+
 ## Result files
 
 Each save creates a unique directory containing `equity.csv`, `positions.csv`,

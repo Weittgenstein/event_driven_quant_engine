@@ -8,6 +8,65 @@ Test counts belong to individual runs. A later run may cover different cases.
 
 ## Consolidation
 
+### S5 engineering reliability and compatibility
+
+On December 18, 2026 we compared `1fee259` with the S5 implementation
+through `4ff618f`. Local wheels used Python 3.12.3 with the same development
+dependencies, including NumPy 2.5.3, pandas 3.0.6 and PyArrow 26.0.1.
+
+**Opening position limits.** Three of the five new [synthetic cases](../tests/test_target_execution.py)
+failed before `f527f01`. Earlier buys could let an overweight purchase through.
+A partial sale could cause an eligible buy to fail. The corrected account
+passed all five, including the zero-slippage boundary.
+
+The [Decimal check](backtesting.md#opening-position-limits) passed on 120
+synthetic sessions and a local three-stock snapshot of AAPL, AMZN and MSFT
+from 2022-01-03 through 2024-12-31. It covered 753 historical sessions,
+including dividends and a split. The format 2 manifest SHA-256 starts with
+`8ca2cca83833`. Both runs began with USD 100,000 and charged USD 0.013 per
+share with a USD 1.30 minimum.
+
+| Slippage | Buy checks | After a fill at that open | Fills | Weight rejections | Split cancellations | Largest daily cash or NAV error (USD) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 bp | 221 | 220 | 422 | 8 | 0 | 5.83e−11 or less |
+| 50 bp | 213 | 211 | 416 | 9 | 1 | 4.52e−10 or less |
+
+Every S5 buy decision and daily share count matched. At 50 bp the same check
+on `1fee259` found two incorrect rejections, AMZN on 2023-01-03 and AAPL on
+2023-05-19. That path had 410 fills. At zero slippage both versions passed.
+These are simulated orders on selected stocks. The check takes submitted
+quantities as given and makes no claim about performance or execution quality.
+
+**Installed interfaces and earlier results.** Outside the checkout, all 243
+implementation submodules shared object identity across the two import names.
+Eight pairs of CLI help screens matched after normalizing names. The DEMO
+metrics and six CSV files matched the previous wheel. Both import names ran
+the [external strategy](extensions.md) to USD 10,027.40. Invalid configuration
+and missing files returned code 2 in both daily module CLIs.
+
+- The [replay check](publishing.md#replaying-earlier-results) used synthetic
+  seed 7, MOM_20, REV_5 and MOM_252_21 at horizons 1 and 5. S5 read the
+  earlier declaration and 12 attempts, then rejected a replay under changed
+  source without adding an attempt. The original wheel reproduced all six
+  trials, including two expected failures. A fresh declaration under S5
+  matched the input digest and all six outcome hashes.
+- A trusted synthetic Ridge archive created with the original wheel passed
+  [forecast verification](../src/quant_engine/ml/archive.py) under S5.
+  All 30 predictions across three folds matched with scikit-learn 1.10.0
+  and Joblib 1.6.0.
+- The [mission checks](llm_agents.md#llm5) covered permissions, failed
+  inference costs and recovery. A paused legacy mission survived a denied
+  source change and completed in its original environment. A separate
+  external Python adapter started a research task under `quant_engine`.
+  An altered configuration could not advance it. The original configuration
+  resumed it in a fresh process under `qfe_infra` and completed the replay
+  with the holdout sealed.
+- In a new mission, replacing the GGUF after the first step was denied and
+  the status was unchanged. Reattaching the original model (SHA-256
+  prefix `2e8040ceae78`, llama-cpp-python 0.3.38) completed the synthetic
+  replay in seven decisions, six tool calls, twelve attempts and 1,872
+  reported tokens. This local run leaves native client verification open.
+
 ### S4 model index and evidence checks
 
 On 2026-12-18 the [model index](models.md) covered 67 entries across five
