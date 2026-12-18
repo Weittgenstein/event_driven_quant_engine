@@ -4,6 +4,7 @@ from dataclasses import dataclass, fields
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 import numpy as np
 
@@ -94,12 +95,25 @@ class _Output(ct.Structure):
     ]
 
 
+# ctypes keeps the image mapped after its wrapper is collected. Share one
+# validated handle per build, including across simultaneous batch constructors.
+_images = {}
+_load_lock = Lock()
+
+
 class NativeReplay:
     """Load only an explicitly selected trusted, self-contained shared library."""
 
     def __init__(self, library):
         payload = Path(library).read_bytes()
         self.sha256 = sha256(payload).hexdigest()
+        with _load_lock:
+            if self.sha256 not in _images:
+                _images[self.sha256] = self._load(payload)
+            self._library = _images[self.sha256]
+
+    @staticmethod
+    def _load(payload):
         # dlopen may reuse an earlier image if a library was rebuilt in place.
         # Load the exact bytes fingerprinted above from a unique path on Linux.
         with TemporaryDirectory() as directory:
@@ -117,7 +131,7 @@ class NativeReplay:
             lib.qfe_replay.restype = ct.c_int
         except AttributeError as exc:
             raise ValueError("Missing native replay ABI") from exc
-        self._library = lib
+        return lib
 
     def validate(self, inputs):
         layout = inputs.layout()

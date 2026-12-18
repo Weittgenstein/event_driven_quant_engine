@@ -60,3 +60,21 @@ def test_invalid_values(replay_library, inputs):
 def test_masked_quotes_cannot_be_reinterpreted_as_observations(inputs):
     with pytest.raises(ValueError, match="open"):
         replace(inputs, open=np.ma.array(inputs.open, mask=True)).layout()
+
+
+def test_binary_identity_survives_in_place_rebuild(replay_library, tmp_path, inputs):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "current.so"
+    # A harmless ELF trailer gives this build its own fresh digest.
+    path.write_bytes(replay_library.read_bytes() + b"build-1")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        copies = list(pool.map(NativeReplay, [path] * 10))
+    original = copies[0]
+    assert all(wrapper._library is original._library for wrapper in copies)
+    path.write_bytes(replay_library.read_bytes() + b"build-2")
+    rebuilt = NativeReplay(path)
+    assert original.sha256 != rebuilt.sha256
+    assert original._library is not rebuilt._library
+    original.validate(inputs)
+    rebuilt.validate(inputs)
