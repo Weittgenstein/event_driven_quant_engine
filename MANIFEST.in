@@ -1,4 +1,4 @@
-include .env.example .gitignore AGENTS.md LICENSE NOTICE.md CITATION.cff CONTRIBUTING.md SECURITY.md
+include .env.example .gitignore AGENTS.md LICENSE NOTICE.md CITATION.cff CONTRIBUTING.md SECURITY.md CHANGELOG.md
 recursive-include docs *.md
 include examples/*.py
 include examples/data/DEMO.csv examples/data/futures.json examples/data/instruments.json

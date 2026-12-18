@@ -5,27 +5,24 @@ empirical asset pricing and simulated trading. Trace a decision from the data
 available at the time through model estimation, portfolio weights, fills and cash.
 Use the Python API and CLI directly or grant an LLM agent access to specific tools.
 
-[Quickstart](#quickstart) · [Model index](docs/models.md) · [Research evidence](docs/research_evidence.md) · [Your own strategy](docs/extensions.md) · [Configuration](docs/configuration.md) · [Roadmap](docs/roadmap.md)
-
-**Does better asset pricing lead to better investment decisions?**
-In a [macro-finance experiment](docs/joint.md#18c--结构情景与同一投资者), an
-equilibrium model priced a held-out asset more accurately than an empirical
-model under two calibrations. After trading costs, the empirical rule delivered
-higher investor welfare with synthetic inputs. The structural rule did better
-when calibrated using historical GDP releases. Both markets and accounts were
-simulated. [Recompute the pricing, forecast and welfare scores](docs/research_evidence.md#recompute-the-three-scores)
-from the exported decisions and payoffs.
+| Goal | Start here | What you need |
+| --- | --- | --- |
+| Run a backtest or build your own project | [Quickstart](#quickstart) · [Python API](#python-api) | Python 3.11+ |
+| Reproduce a study | [Six-account study](#six-account-study) · [Research workflow](#research-workflow) | Source tree with examples and study dependencies |
+| Develop QFE Infra | [Contributing](#contributing) | Git checkout, editable install and tests |
 
 ## Quickstart
 
-Use Bash and Python 3.11+ from a clean checkout. The base installation needs
-NumPy and pandas. The demo runs offline on a CPU without credentials, a database,
-Julia or an LLM.
+In a new project directory, use Bash to install the public `main` branch
+directly from GitHub. This installs the CLI, Python API, NumPy and pandas.
+The demo runs offline on a CPU without Git, credentials, a database, Julia
+or an LLM.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install https://github.com/Weittgenstein/qfe-infra/archive/refs/heads/main.zip
+python -m pip check
 qfe demo --output-dir outputs
 ```
 
@@ -34,32 +31,47 @@ The [ten-bar example](examples/data/DEMO.csv) starts with USD 100,000 in cash.
 The strategy buys 100 shares at the second open of 103 and pays USD 1.30 in
 commission. The last close of 111 gives a gain of USD 798.70 after costs.
 
+`main` changes over time. For a repeatable installation, [pin a commit](docs/getting_started.md#install-a-specific-revision)
+or [install a wheel](docs/getting_started.md#install-a-wheel-in-a-separate-project).
+See the [release notes](CHANGELOG.md) for version history.
+
 ### Python API
 
-From the checkout, run the same replay with an explicit data directory.
+Run the same replay in your project using the installed demo bars.
 
 ```python
+from importlib.resources import as_file, files
+
 from qfe_infra import Backtest, BacktestConfig
 
-config = BacktestConfig(csv_dir="examples/data", symbol_list=("DEMO",))
-result = Backtest(config).simulate_trading()
+with as_file(files("qfe_infra").joinpath("DEMO.csv")) as bars:
+    config = BacktestConfig(csv_dir=bars.parent, symbol_list=("DEMO",))
+    result = Backtest(config).simulate_trading()
+
 print(result.fills[["timeindex", "symbol", "quantity", "fill_price"]])
 print(result.metrics["final_equity"])
 ```
 
-For a separate project, [install a wheel](docs/getting_started.md#install-a-wheel-in-a-separate-project)
-and [write a strategy](docs/extensions.md). QFE Infra was formerly called
+Next, [write a strategy](docs/extensions.md) or [use your own data](docs/configuration.md#use-your-own-data).
+Keep private inputs and fitted models in your own project. QFE Infra was formerly called
 Quant Research Lab. See the [migration guide](docs/publishing.md#project-identity)
 for the `qfe-infra` distribution and compatible `quant_engine` entry points.
 
 ## Six-account study
 
 How much of a result comes from the forecast and how much from the allocation
-rule? In the activated checkout, run six accounts over the same dates with the
-same trading costs.
+rule? Run six accounts over the same dates with the same trading costs.
+The study uses scripts in `examples/`. Start in a fresh shell and record the
+commit printed by Git alongside your results.
 
 ```bash
-python -m pip install -e ".[research,ml,risk]"
+git clone https://github.com/Weittgenstein/qfe-infra.git
+cd qfe-infra
+git rev-parse HEAD
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install ".[research,ml,risk]"
+python -m pip check
 python examples/compare_models.py --demo-statements --risk \
     --max-sector .35 --max-volatility .20 --output-dir outputs/risk
 ```
@@ -75,6 +87,15 @@ Open the printed HTML report, then inspect `summary.csv`, `realized.csv` and
 the [account ledgers](docs/risk.md) to see where results diverge.
 
 ## Research workflow
+
+**Does better asset pricing lead to better investment decisions?**
+In a [macro-finance experiment](docs/joint.md#18c--结构情景与同一投资者), an
+equilibrium model priced a held-out asset more accurately than an empirical
+model under two calibrations. After trading costs, the empirical rule delivered
+higher investor welfare with synthetic inputs. The structural rule did better
+when calibrated using historical GDP releases. Both markets and accounts were
+simulated. [Recompute the pricing, forecast and welfare scores](docs/research_evidence.md#recompute-the-three-scores)
+from the exported decisions and payoffs.
 
 Use the [model index](docs/models.md#find-a-model) to compare assumptions,
 parameter sources and tests. The [evidence guide](docs/research_evidence.md#historical-comparisons)
@@ -127,6 +148,20 @@ separately.
 
 ## Contributing
 
-Try the [evaluation guide](docs/getting_started.md#evaluate-a-candidate)
-and share a reproducible example. Read the [contribution guide](CONTRIBUTING.md)
-for testing and DCO sign-off. Report vulnerabilities [privately](SECURITY.md).
+To change the implementation, start from a fresh clone of the repository
+or your fork. The interface tests exercise both import names, including the
+machine learning module, so install the `ml` and `test` extras together.
+
+```bash
+git clone https://github.com/Weittgenstein/qfe-infra.git
+cd qfe-infra
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[ml,test]"
+python -m pip check
+python -m pytest -q tests/test_qfe_infra.py tests/test_release.py tests/test_dco.py
+```
+
+Read the [contribution guide](CONTRIBUTING.md) for focused tests, pull requests
+and DCO sign-off. You can also [report a reproducible problem](CONTRIBUTING.md#report-a-problem).
+Report vulnerabilities [privately](SECURITY.md).

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LICENSE_FILES = ("LICENSE", "NOTICE.md")
 RELEASE_FILES = (*LICENSE_FILES, "CITATION.cff", "CONTRIBUTING.md", "SECURITY.md", "tools/check_dco.py")
 SOURCE = re.compile(
-    r"(?:AGENTS|README|NOTICE|CONTRIBUTING|SECURITY)\.md|LICENSE|CITATION\.cff"
+    r"(?:AGENTS|README|NOTICE|CONTRIBUTING|SECURITY|CHANGELOG)\.md|LICENSE|CITATION\.cff"
     r"|MANIFEST\.in|pyproject\.toml|\.env\.example|\.gitignore"
     r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py|tools/check_(?:release|dco)\.py"
     r"|examples/data/(?:DEMO\.csv|(?:futures|instruments)\.json)"

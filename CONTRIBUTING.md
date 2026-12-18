@@ -21,16 +21,19 @@ copied or adapted code with its license and any required notices.
 
 ## Develop and verify
 
-1. Start a branch from the target revision. Set up a [checkout](docs/getting_started.md)
-   and install the extras your change needs. For example, use
-   `python -m pip install -e ".[test]"` for the checks below.
+1. Follow the [editable installation and initial tests](README.md#contributing).
+   If you plan to submit changes from a fork, clone your fork and use the
+   upstream repository as the pull request target. Create a topic branch
+   from the target revision and install any [additional dependencies](docs/configuration.md#choose-resources-by-task)
+   your change needs.
 2. Add a focused test or a reproducible documentation example. Compare
    model results with an independent formula, reference implementation or
    ledger. Preserve timing, units and the distinction between forecasts,
    pricing and investment decisions. Label synthetic and historical results.
-3. Run the relevant tests. For a change to the installed interface, try
-   `python -m pytest -q tests/test_qfe_infra.py tests/test_release.py` and
-   `qfe demo`. The expected final equity is 100798.70. Follow the
+3. Run the relevant tests. For a change to the installed interface, run
+   `qfe demo` and [check its ledger](docs/getting_started.md#verify-a-replay).
+   For changes that affect users, update the [release notes](CHANGELOG.md)
+   with compatibility or migration details where applicable. Follow the
    [full validation guide](docs/publishing.md#validation) for wider changes.
    Database tests require a disposable `quant_test_*` database.
 4. Review the staged diff and run `git diff --cached --check`. In your
@@ -52,6 +55,10 @@ certification, check your Git author and committer identity and use
 history. Configure a suitable public address before committing. Sign only
 for yourself. A sign-off records your certification. It does not transfer
 copyright or cryptographically verify your identity.
+
+For a clone of the upstream repository the usual target is `origin/main`.
+If `origin` is your fork, use the current upstream target branch in the
+last command, such as `upstream/main`.
 
 ```bash
 git diff --cached --check
