@@ -19,9 +19,12 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+LICENSE_FILES = ("LICENSE", "NOTICE.md")
+RELEASE_FILES = (*LICENSE_FILES, "CITATION.cff", "CONTRIBUTING.md", "SECURITY.md", "tools/check_dco.py")
 SOURCE = re.compile(
-    r"AGENTS\.md|README\.md|NOTICE\.md|MANIFEST\.in|pyproject\.toml|\.env\.example|\.gitignore"
-    r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py|tools/check_release\.py"
+    r"(?:AGENTS|README|NOTICE|CONTRIBUTING|SECURITY)\.md|LICENSE|CITATION\.cff"
+    r"|MANIFEST\.in|pyproject\.toml|\.env\.example|\.gitignore"
+    r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py|tools/check_(?:release|dco)\.py"
     r"|examples/data/(?:DEMO\.csv|(?:futures|instruments)\.json)"
     r"|native/(?:CMakeLists\.txt|check_(?:ticks|replay)\.cpp|(?:ticks|replay)\.(?:cpp|h))"
     r"|src/(?:quant_engine|qfe_infra)/(?:\w+/)*\w+\.py|src/qfe_infra/DEMO\.csv"
@@ -54,6 +57,27 @@ def compare(actual, expected, generated):
             raise ValueError(f"Content changed: {name}")
 
 
+def check_project(files):
+    for name in RELEASE_FILES:
+        if not files.get(name, b"").strip():
+            raise ValueError(f"Missing or empty release file: {name}")
+    project = tomllib.loads(files["pyproject.toml"].decode())["project"]
+    if (project["name"] != "qfe-infra" or project.get("license") != "Apache-2.0"
+            or sorted(project.get("license-files", [])) != sorted(LICENSE_FILES)):
+        raise ValueError("Unexpected project identity or license")
+    return project
+
+
+def check_metadata(metadata, project):
+    headers = BytesParser().parsebytes(metadata)
+    for key, expected in (("Name", project["name"]), ("Version", project["version"]),
+                          ("License-Expression", project["license"])):
+        if headers.get_all(key) != [expected]:
+            raise ValueError(f"Unexpected package metadata: {key}")
+    if sorted(headers.get_all("License-File", [])) != sorted(LICENSE_FILES) or "License" in headers:
+        raise ValueError("Unexpected license metadata")
+
+
 def check_wheel(path, reference, dist, metadata):
     with zipfile.ZipFile(path) as archive:
         files = {name: archive.read(name) for name in archive.namelist()}
@@ -62,8 +86,8 @@ def check_wheel(path, reference, dist, metadata):
     info = dist + ".dist-info/"
     payload = {p[4:]: data for p, data in reference.items() if p.startswith("src/")}
     payload[info + "METADATA"] = metadata
-    notice = "licenses/NOTICE.md" if info + "licenses/NOTICE.md" in files else "NOTICE.md"
-    payload[info + notice] = reference["NOTICE.md"]
+    for name in LICENSE_FILES:
+        payload[info + "licenses/" + name] = reference[name]
     record = info + "RECORD"
     compare(files, payload, {record, info + "WHEEL", info + "entry_points.txt", info + "top_level.txt"})
     if b"qfe = qfe_infra.__main__:main" not in files[info + "entry_points.txt"]:
@@ -104,7 +128,7 @@ def check_release(output):
     for name in files:
         if not SOURCE.fullmatch(name):
             raise ValueError(f"Review unrecognized source path: {name}")
-    project = tomllib.loads(files["pyproject.toml"].decode())["project"]
+    project = check_project(files)
     dist = "qfe_infra-" + project["version"]
     with TemporaryDirectory() as work:
         root = Path(work)
@@ -116,17 +140,16 @@ def check_release(output):
                                         "entry_points.txt", "requires.txt", "top_level.txt")}
         compare(source, files, generated | {"PKG-INFO", "setup.cfg"})
         metadata = source["PKG-INFO"]
-        headers = BytesParser().parsebytes(metadata)
-        if (headers["Name"] != "qfe-infra" or headers["Version"] != project["version"]
-                or headers["License-File"] != "NOTICE.md"):
-            raise ValueError("Unexpected package identity or missing source notice")
+        check_metadata(metadata, project)
+        check_metadata(source[egg + "PKG-INFO"], project)
         materialize(root / "unpacked", source)
         wheel = build(root / "unpacked", root / "dist", "wheel", epoch)
         count = check_wheel(wheel, files, dist, metadata)
         direct = build(root / "checkout", root / "direct", "wheel", epoch)
         if wheel.read_bytes() != direct.read_bytes():
             raise ValueError("Direct wheel differs from wheel built from sdist")
-        report = dict(commit=commit, setuptools=version("setuptools"), source_files=len(files),
+        report = dict(commit=commit, version=project["version"], license=project["license"],
+                      setuptools=version("setuptools"), source_files=len(files),
                       sdist_files=len(source), wheel_files=count, sha256={})
         output.mkdir(parents=True, exist_ok=False)
         for path in (sdist, wheel):

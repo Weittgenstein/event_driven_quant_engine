@@ -6,6 +6,56 @@ These entries record local tests and independent checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
 
+## Open-source candidate
+
+The December 18, 2026 checks cover the local `0.2.0rc1` candidate, including
+the [literature](literature.md) and [price reconciliation](tiingo.md#august-2020-aapl-reconciliation)
+changes in `49851af`. The Python implementation digest starts with
+`9103fe38dbb5`. Use the original environment to [replay older studies](publishing.md#replaying-earlier-results).
+
+**License and contributions.** The [Apache-2.0 text](../LICENSE) matched
+the system copy byte for byte. [CITATION.cff](../CITATION.cff) passed
+validation against the official [CFF 1.2.0 schema](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema.json). The [DCO tests](../tests/test_dco.py)
+used local Git repositories with signed-off and unsigned commits, merges,
+shallow history and diverged branches. They check the author trailer.
+The check cannot establish the signer's identity or rights.
+
+**Distribution.** The [build checks](publishing.md#check-a-local-build)
+with Python 3.12.3 and setuptools 78.1.0 covered 669 tracked files and
+eight generated source archive entries. The wheel contained 273 package
+files and seven metadata files including both license files. The direct
+and source archive builds produced identical wheels. The installed metadata
+identified `Apache-2.0`, and both installed license files matched the sources.
+
+- Fresh offline wheel installs on Linux with Python 3.12.3 and 3.13.15
+  passed `pip check`. On 3.13 the console command and both module names
+  reproduced six identical CSVs with the compiler off the search path.
+  The demo reached USD 100,798.70. Building the C++20 source from the
+  archive with GCC 13.3.0 passed both CTests. Python and native batch
+  results matched for both accounts.
+- A separate installation from the source archive with research, ML and risk
+  extras passed `pip check` and the [external strategy](extensions.md) reached
+  USD 10,027.40. The [synthetic study](../README.md#six-account-study) had 118
+  observations in each of six accounts. The maximum absolute difference
+  between the sum of 30 security P&Ls and the change in equity was below
+  USD 7e−11.
+- The v2 literature study was repeated twice with local GGUF files.
+  The rules passed both layouts. SmolLM2-135M and 360M answered 6/10
+  and 3/10 choices correctly respectively. Neither produced a valid
+  proposal. Only the rules registered the single declaration. No trials
+  ran and the holdout stayed sealed.
+
+**Regression.** The full Python 3.12.3 suite passed **2,327 tests in
+464.12 seconds with zero skips**. This includes 17 PostgreSQL checks on
+a disposable `quant_test_*` database using PostgreSQL 16.16 with only
+a private Unix socket. The server stopped after the run. The 113 focused
+tests overlap with the full suite.
+
+The evaluation used synthetic prices for the new AAPL ledger tests. It
+did not verify vendor quotes or a user's subscription. Public distribution,
+repository settings and [native LLM client coverage](llm_agents.md#外部客户端)
+are outside these checks.
+
 ## Native bar replay
 
 The [N1–N7 implementation](native_replay.md) keeps Python callback replay
@@ -75,9 +125,9 @@ coverage is unchanged.
 **Scope.** The December 18, 2026 audit covered the 225 commits reachable
 at `167c0ea`, the local tag, 643 historical paths and 1,613 distinct file
 objects. The current tree at that revision had 642 tracked files. Git history
-contains the [book migration](migration.md) and no companion archive or
-project license. The [source inventory](publishing.md#scope-and-provenance)
-lists material whose redistribution remains unresolved.
+at that revision included the [book migration](migration.md) and no companion
+archive or project license. The [current inventory](publishing.md#scope-and-provenance)
+reflects the later replacement and licensing work.
 
 All scanned file objects were UTF-8 text. Path and content checks included
 provider configuration, password-bearing URLs, key and token patterns,
@@ -384,7 +434,7 @@ design was 5.85%–6.80%.
   study. Sharing recovered 6/6 citations, including 2/2 adverse findings.
   The conflict probe leaked 0/7 forbidden references. All four research
   conclusions remained inconclusive.
-- [LLM14](literature.md) registered a fixed synthetic sample from two abstracts.
+- [LLM14](literature.md) v1 registered a fixed synthetic sample from two abstracts.
   Both rule layouts passed. Each SmolLM2 model answered 3/10 choices correctly
   and completed 0/2 valid proposals. The wheel matched the decisions in all
   six proposals, including token counts, and reproduced the memory

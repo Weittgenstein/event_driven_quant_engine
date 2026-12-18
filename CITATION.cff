@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use QFE Infra in research, please cite the software and record the version or commit you used."
+type: software
+title: "QFE Infra"
+abstract: "Quantitative Finance & Economics Infrastructure connects economic models, empirical asset pricing and simulated trading."
+authors:
+  - name: Weittgenstein
+repository-code: "https://github.com/Weittgenstein/qfe-infra"
+version: "0.2.0rc1"
+license: Apache-2.0

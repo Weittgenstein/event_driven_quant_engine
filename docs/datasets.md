@@ -3,8 +3,7 @@
 This optional module manages offline raw daily bars before a backtest. It does
 not change the event-driven loop. The [Tiingo adapter](tiingo.md) provides
 optional EOD downloads with raw-response archival and corporate-action storage.
-PostgreSQL 16 is the initial tested database version. This module is an unreleased
-addition; the package version remains 0.1.0. CSV-only backtests do not require it.
+Initial testing used PostgreSQL 16. CSV-only backtests run without a database.
 
 See [quarterly financials](fundamentals.md) for versioned statement imports and exports.
 

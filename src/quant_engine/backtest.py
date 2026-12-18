@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
+from ._version import __version__
 from .config import BacktestConfig
 from .data import HistoricCSVDataHandler, HistoricCSVDataHandlerHFT
 from .event import FillEvent, OrderUpdate, ShareChangeEvent, TargetWeightsEvent
@@ -199,7 +200,7 @@ class Backtest:
         equity = self.portfolio.create_equity_curve_dataframe()
         metrics = self.portfolio.output_summary_stats()
         metadata = {
-            "engine_version": "0.1.0",
+            "engine_version": __version__,
             "python_components": {"data": self.data_handler_cls.__name__,
                                   "strategy": self.strategy_cls.__name__,
                                   "portfolio": self.portfolio_cls.__name__,

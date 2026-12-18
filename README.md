@@ -112,10 +112,21 @@ separate permissions. All orders stay in simulation.
 - [Architecture and project boundaries](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Validation record](docs/validation.md)
 - [Data storage](docs/datasets.md) · [External providers](docs/real_data.md) · [Paper operations](docs/paper.md)
 
-## Provenance
+## License and citation
 
-The replay architecture grew out of *Successful Algorithmic Trading*. The book's
-reference material is excluded from this repository and is unnecessary to run the code.
-The project aims for an open-source release. No project-wide license has been
-selected. The [source notice](NOTICE.md) and [release checklist](docs/publishing.md#scope-and-provenance)
-identify the permissions and attribution questions that remain open.
+QFE Infra is licensed under [Apache-2.0](LICENSE). You can use it in
+teaching, academic research and commercial projects. Supply your own data
+and model weights under their respective terms. See the [attributions](NOTICE.md)
+and [source inventory](docs/publishing.md#scope-and-provenance) for the
+origins of the replay interfaces and the scope of the examples.
+
+If you use QFE Infra in a paper, please cite the software using
+[CITATION.cff](CITATION.cff) and identify the version or commit, data
+vintage and model calibration. Cite the original research and data sources
+separately.
+
+## Contributing
+
+Try the [evaluation guide](docs/getting_started.md#evaluate-a-candidate)
+and share a reproducible example. Read the [contribution guide](CONTRIBUTING.md)
+for testing and DCO sign-off. Report vulnerabilities [privately](SECURITY.md).

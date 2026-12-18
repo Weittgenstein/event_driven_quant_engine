@@ -4,8 +4,9 @@
 
 Use **QFE Infra** for the project and **Quantitative Finance & Economics Infrastructure**
 for the full name. S2 changed the display name. S2.5 changed the distribution
-from `personal-quant-engine` to `qfe-infra` and kept version `0.1.0`. This is a
-local build. No publication to a package index is implied.
+from `personal-quant-engine` to `qfe-infra`. The historical tag `v0.1.0`
+identifies the initial implementation in `f500387`. Keep that tag intact.
+See the [release candidate](#release-candidate) for the current version.
 
 | Use | Preferred | Compatibility |
 | --- | --- | --- |
@@ -68,15 +69,23 @@ database and input and result tables. Inspect the copy with
 
 ## Scope and provenance
 
-**Local evaluation only.** The [source notice](../NOTICE.md) travels with both
-distributions. No project-wide license has been selected. The checks below
-establish what is present in a build. Redistribution remains unresolved.
+[Apache-2.0](../LICENSE) covers the original QFE Infra code, documentation,
+examples and synthetic fixtures in this distribution. The license and
+[notice](../NOTICE.md) travel with the source archive and wheel. Keep them
+together when redistributing the package. Follow section 4 of the license
+for modified versions and attribution. The inventory below describes the
+current snapshot. External data, weights, publications and dependencies
+remain subject to their own terms.
+
+Use the [contribution guide](../CONTRIBUTING.md) to check the origin and
+DCO sign-off of new contributions. [CITATION.cff](../CITATION.cff) provides
+a suggested academic citation. Citation is voluntary.
 
 | Material | Evidence and scope | Disposition for a public release |
 | --- | --- | --- |
 | Daily bar engine | [N1–N7](native_replay.md) replaced the early replay internals. The [initial migration](migration.md) documents the origins of the API. | Keep attribution and exclude companion files. The [source comparison](#daily-engine-comparison) closes the engineering review of this component. |
-| Literature evidence | `c6128b2` introduced two [abstract excerpts](literature.md#文献与版本) in the Python package. Source locators and summaries are separate fields. | Confirm the basis for reuse and applicable credit lines. If replacing excerpts with summaries, version the cards and revalidate stored digests and references. |
-| Market facts and results | `7744d2c` introduced [three securities' histories](historical_universe.md#真实样本的依据和边界). The source tree includes [AAPL verification values](tiingo.md#august-2020-aapl-reconciliation) and [study summaries](research_evidence.md). | Check the relevant data terms for these specific extracts and outputs. Exclude provider archives, account journals and research snapshots. |
+| Literature evidence | The [v2 cards](literature.md#文献与版本) contain original summaries, bibliographic metadata and locators. The excerpt fields are empty. | Preserve the references. Keep prior studies with their original revision. The new cards, plans and citations have different digests. |
+| Market facts and results | The [three-security example](historical_universe.md#真实样本的依据和边界) records selected public facts. The [AAPL ledger](tiingo.md#august-2020-aapl-reconciliation) reads prices from the user's verified snapshot. Its tests use fictitious prices. | Exclude provider archives, account journals and research snapshots. Check [data terms](tiingo.md#licensing-and-verification) before storing inputs or sharing [research results](research_evidence.md). |
 | Synthetic fixtures | The ten DEMO bars date to `f500387`. The packaged copy arrived in `970f52d`. The instrument and futures JSON examples label their inputs synthetic. | Include the reviewed examples and test fixtures. Review new files individually. |
 | Numerical references and native code | [QuantEcon comparisons](economics.md#ce2) reproduce parameters and numerical benchmarks. The C++20 [tick and replay modules](../native/CMakeLists.txt) use project headers and the standard library. | Retain method citations. No upstream source tree was identified in these components. Check any future copied source and required notices separately. |
 
@@ -118,7 +127,8 @@ native libraries or a Julia depot would require a separate inventory.
 ## Files to review
 
 - Include `src/qfe_infra/`, `src/quant_engine/`, `native/`, `tests/`, `examples/`, `docs/`, `README.md`,
-  `AGENTS.md`, `pyproject.toml`, `.gitignore`, `NOTICE.md`, `MANIFEST.in`
+  `AGENTS.md`, `pyproject.toml`, `.gitignore`, `LICENSE`, `NOTICE.md`, `MANIFEST.in`,
+  `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, `tools/check_dco.py`
   and `tools/check_release.py` in the source distribution.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
@@ -143,14 +153,38 @@ native libraries or a Julia depot would require a separate inventory.
   Check client configuration, credentials and data permissions before sharing
   any research input with an external model service.
 
+## Release candidate
+
+The first planned QFE Infra release is `0.2.0`. The local candidate
+`0.2.0rc1` is available from source. No package index, public tag or hosted
+release is assumed.
+
+1. Keep [package metadata](../pyproject.toml), [replay version](../src/quant_engine/_version.py)
+   and [software citation](../CITATION.cff) in sync. Validate the citation
+   against the [CFF 1.2.0 schema](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema.json).
+   Only add a release date or DOI once it exists.
+2. Review the [source inventory](#scope-and-provenance), run the
+   [regression checks](#validation) and [build from the committed revision](#check-a-local-build).
+   Record the commit, environment, SHA-256 digests and any untested paths.
+3. For an evaluation, provide the checked wheel, matching source archive,
+   digests and [first-run instructions](getting_started.md#evaluate-a-candidate).
+   Keep confidential research and provider inputs separate. Collect
+   reproducible discrepancies before choosing the final release commit.
+4. Before making an existing repository public, review the [historical
+   path findings](validation.md#s6-source-and-distribution-checks) and
+   earlier versions of third-party material. The package checks cover
+   one snapshot. Verify that evaluators can reach a [private security
+   contact](../SECURITY.md) and that maintainers can [check sign-offs](../CONTRIBUTING.md#review-sign-offs).
+5. For a final version, update all version references, repeat validation
+   and rebuild. Publishing a repository, creating a tag and uploading
+   packages are separate maintainer decisions.
+
 ## Check a local build
 
-Use a trusted checkout with Git and a Python environment containing the
-build backend. The [recorded checks](validation.md#s6-source-and-distribution-checks)
-used setuptools 78.1.0 and 84.2.1. The existing Git tag `v0.1.0` refers to the
-original `personal-quant-engine` root commit. The current local distribution
-also uses version 0.1.0. Identify builds by commit and digest and choose a
-distinct version before a release.
+Use a trusted checkout with Git and Python 3.11 or later. Install
+`setuptools>=77.0.3` in the active environment. This checker calls the
+build backend directly. An isolated pip build may have installed its
+own copy in a temporary environment.
 
 Run from the checkout after committing all intended source changes.
 The [checker](../tools/check_release.py) uses the tracked snapshot at
@@ -167,9 +201,11 @@ python -m venv "$work/installed"
 ```
 
 The checker rejects unrecognized paths and compares every tracked file
-with the source distribution. It compares package bytes, metadata, the
-notice and wheel RECORD hashes, then requires byte-identical wheels from
-the snapshot and the unpacked source distribution under one toolchain.
+with the source distribution. It verifies the SPDX license expression,
+the two license file entries and their bytes under `.dist-info/licenses/`.
+It compares package bytes, metadata and wheel RECORD hashes, then requires
+byte-identical wheels from the snapshot and the unpacked source distribution
+under one toolchain.
 It uses the commit timestamp for `SOURCE_DATE_EPOCH`. Source archive hashes
 can change on rebuild. The JSON identifies the particular files checked.
 Review contents separately for sensitive material and applicable terms.
@@ -207,8 +243,8 @@ Documentation changes do not create a tagged release.
 
 Review staged files with `git diff --cached --stat` and `git diff --cached` before
 committing. Ignore rules do not remove files already in Git history.
-Do not publish credentials; if a secret has been exposed, revoke it rather than
-relying only on deleting the current file.
+If a secret has been exposed, revoke it immediately. Removing a file leaves
+previous commits intact.
 
 ## Portability and reproducibility
 

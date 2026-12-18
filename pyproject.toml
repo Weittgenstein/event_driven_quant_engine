@@ -1,14 +1,22 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "qfe-infra"
-version = "0.1.0"
+version = "0.2.0rc1"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE.md"]
+authors = [{name = "Weittgenstein"}]
 description = "QFE Infra connects quantitative finance and economics through executable models, empirical research and simulated trading"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.2"]
+
+[project.urls]
+Repository = "https://github.com/Weittgenstein/qfe-infra"
+Documentation = "https://github.com/Weittgenstein/qfe-infra/blob/main/docs/getting_started.md"
+Issues = "https://github.com/Weittgenstein/qfe-infra/issues"
 
 [project.scripts]
 qfe = "qfe_infra.__main__:main"
@@ -27,7 +35,7 @@ research = ["pyarrow>=16", "exchange-calendars>=4.11,<5"]
 tools = ["pyarrow>=16", "pydantic>=2.11,<3"]
 qah = ["pyarrow>=16", "pydantic>=2.11,<3", "llama-cpp-python>=0.3.16,<0.4"]
 mcp = ["pyarrow>=16", "pydantic>=2.11,<3", "mcp>=2.3,<3"]
-test = ["pytest>=8", "scipy>=1.10", "mcp>=2.3,<3", "pydantic>=2.11,<3", "pyarrow>=16", "exchange-calendars>=4.11,<5"]
+test = ["pytest>=8", "PyYAML>=6,<7", "scipy>=1.10", "mcp>=2.3,<3", "pydantic>=2.11,<3", "pyarrow>=16", "exchange-calendars>=4.11,<5"]
 database = ["psycopg[binary]>=3.2,<4", "tzdata>=2024.1", "exchange-calendars>=4.11,<5"]
 
 [tool.setuptools]

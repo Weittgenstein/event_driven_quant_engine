@@ -53,8 +53,8 @@ strategies and allocation still use Python callbacks.
 | N6 | Evaluate reuse in high-frequency simulation | Test ordering and missing-data boundaries against tick and book fixtures. Document what can be shared and what requires exchange clocks, depth, latency and separate allocation rules. | [Complete](native_replay.md#n6) |
 | N7 | Decide adoption and review the replacement | Run randomized differential checks, historical replay, sanitizer checks, the full regression suite and local package checks. Report workload, toolchain, memory, throughput and latency including conversion. Retain native acceleration only for measured gains. Record the comparison with the original material and the remaining distribution scope. | [Complete](native_replay.md#n7) |
 
-These engineering checks leave publication, license selection and Git history
-changes to a separate decision. See [source provenance](publishing.md#scope-and-provenance).
+The [source review](publishing.md#scope-and-provenance) records the origins
+of the replay interfaces and the scope of the replacement.
 
 ## Project consolidation
 
@@ -66,7 +66,8 @@ changes to a separate decision. See [source provenance](publishing.md#scope-and-
 | S3 | Document [installation](getting_started.md), [resources](configuration.md), [extensions](extensions.md) and [workflow commands](workflows.md) | Complete |
 | S4 | Index [models and calibrations](models.md), [research results, reproduction steps and limits](research_evidence.md) | Complete |
 | S5 | Fix [position limits across fills](backtesting.md#opening-position-limits). Check [mission permissions and recovery](llm_agents.md#llm5), configuration, public interfaces, external projects and [earlier results](publishing.md#replaying-earlier-results). | [Complete](validation.md#s5-engineering-reliability-and-compatibility) |
-| S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | [Checks complete](validation.md#s6-source-and-distribution-checks), public release on hold |
+| S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | [Initial audit complete](validation.md#s6-source-and-distribution-checks) |
+| Open-source preparation | Adopt Apache-2.0, DCO sign-off and software citation. Verify the [candidate](publishing.md#release-candidate) and provide a [first evaluation](getting_started.md#evaluate-a-candidate). | [Verified locally](validation.md#open-source-candidate) at `0.2.0rc1`. Public release is a separate decision. |
 
 ## Execution sequence
 
@@ -431,7 +432,7 @@ to verify a new checkout.
 
 ### Implemented additions (Unreleased)
 
-The package version remains 0.1.0; these additions are not a separately tagged release.
+These additions are included in the local candidate for the first QFE Infra release.
 
 - Optional PostgreSQL 16 storage with versioned schema migrations.
 - Validated raw daily OHLCV, exact-decimal ingestion, transactional writes,
