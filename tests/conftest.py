@@ -1,3 +1,7 @@
+import shutil
+import subprocess
+import sys
+
 import pandas as pd
 import pytest
 
@@ -19,3 +23,13 @@ def make_config(tmp_path):
         return BacktestConfig(tmp_path, symbols, **kwargs)
     return make
 
+
+@pytest.fixture(scope="session")
+def replay_library(tmp_path_factory):
+    if sys.platform != "linux" or not all(shutil.which(tool) for tool in ("cmake", "c++")):
+        pytest.skip("Optional Linux CMake and C++20 toolchain required")
+    build = tmp_path_factory.mktemp("replay")
+    subprocess.run(["cmake", "-S", "native", "-B", build, "-DCMAKE_BUILD_TYPE=Release"], check=True)
+    subprocess.run(["cmake", "--build", build, "--parallel", "2"], check=True)
+    subprocess.run(["ctest", "--test-dir", build, "--output-on-failure"], check=True)
+    return build / "libqfe_replay.so"

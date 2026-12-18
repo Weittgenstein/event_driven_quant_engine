@@ -11,7 +11,7 @@ import pandas as pd
 
 from .config import BacktestConfig
 from .data import HistoricCSVDataHandler, HistoricCSVDataHandlerHFT
-from .event import FillEvent, OrderUpdate, TargetWeightsEvent
+from .event import FillEvent, OrderUpdate, ShareChangeEvent, TargetWeightsEvent
 from .execution import SimulatedExecutionHandler
 from .portfolio import Portfolio
 from .result import BacktestResult
@@ -137,6 +137,8 @@ class Backtest:
                      symbol=symbol, signal_type="TARGET", target_weight=weight)
                 for symbol, weight in signal.targets
             )
+        elif isinstance(signal, ShareChangeEvent):
+            self._signal_records.append(dict(signal_type=signal.signal_type, **asdict(signal)))
         else:
             self._signal_records.append(asdict(signal))
         self.signals = len(self._signal_records)
@@ -225,6 +227,8 @@ class Backtest:
         signal_columns = ["strategy_id", "symbol", "datetime", "signal_type", "strength"]
         if any("target_weight" in row for row in self._signal_records):
             signal_columns.append("target_weight")
+        if any("shares" in row for row in self._signal_records):
+            signal_columns.append("shares")
         return BacktestResult(
             equity.copy(), pd.DataFrame(self.portfolio.all_positions).set_index("datetime"),
             self.portfolio.orders_dataframe(),

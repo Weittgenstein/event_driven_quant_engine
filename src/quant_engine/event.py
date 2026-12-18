@@ -133,3 +133,20 @@ class CorporateActionUpdate:
     div_cash: Decimal
     split_factor: Decimal
     cash_credit: float
+
+
+@dataclass(frozen=True)
+class ShareChangeEvent(Event):
+    """One signed, nonzero whole-share request at a published close."""
+
+    strategy_id: str
+    symbol: str
+    datetime: pd.Timestamp
+    shares: int
+    type: ClassVar[str] = "SIGNAL"
+    signal_type: ClassVar[str] = "SHARES"
+
+    def __post_init__(self):
+        object.__setattr__(self, "datetime", utc_timestamp(self.datetime))
+        if type(self.shares) is not int or not self.shares:
+            raise ValueError("shares must be a nonzero signed integer")

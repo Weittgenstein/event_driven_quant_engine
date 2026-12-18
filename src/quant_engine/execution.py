@@ -46,37 +46,39 @@ class SimulatedExecutionHandler(ExecutionHandler):
             raise ValueError("order must pass Portfolio checks before execution")
         self.pending_orders[event.order_id] = event
 
-    def cancel_for_splits(self, timestamp, symbols):
-        for order_id, order in list(self.pending_orders.items()):
-            if order.symbol in symbols:
-                del self.pending_orders[order_id]
-                yield OrderUpdate(order, "CANCELLED", timestamp, "split: prior share basis")
+    def _cancel(self, timestamp, reason, symbols=None):
+        for key, order in tuple(self.pending_orders.items()):
+            if symbols is None or order.symbol in symbols:
+                self.pending_orders.pop(key)
+                yield OrderUpdate(order, "CANCELLED", timestamp, reason)
 
-    def on_market(self, event):
-        # This generator intentionally yields one outcome at a time. Backtest books
-        # each fill before requesting the next, so later orders see updated cash.
-        for order_id, order in list(self.pending_orders.items()):
-            if order.datetime >= event.datetime:
-                continue
-            if hasattr(self.bars, "open_blocker"):
-                reason = self.bars.open_blocker(order.symbol, order.direction)
-                if reason:
-                    del self.pending_orders[order_id]
-                    yield OrderUpdate(order, "CANCELLED", event.datetime, reason)
-                    continue
-            price = self.estimate_price(self.bars.get_latest_bar_value(order.symbol, "open"), order.direction)
-            commission = self.calculate_commission(order.quantity)
-            reason = self.portfolio.check_order(order, price, commission)
-            del self.pending_orders[order_id]
-            if reason:
-                yield OrderUpdate(order, "REJECTED", event.datetime, reason)
-            else:
-                yield FillEvent(
-                    f"fill-{order_id}", order_id, order.strategy_id, event.datetime,
-                    order.symbol, "SIMULATED", order.quantity, order.direction, price, commission
-                )
+    def cancel_for_splits(self, timestamp, symbols):
+        return self._cancel(timestamp, "split: prior share basis", symbols)
 
     def cancel_pending(self, timestamp):
-        for order in list(self.pending_orders.values()):
-            yield OrderUpdate(order, "CANCELLED", timestamp, "end_of_data: no future bar")
-        self.pending_orders.clear()
+        return self._cancel(timestamp, "end_of_data: no future bar")
+
+    def _match(self, order, when):
+        blocker = getattr(self.bars, "open_blocker", None)
+        if blocker is not None:
+            reason = blocker(order.symbol, order.direction)
+            if reason:
+                return OrderUpdate(order, "CANCELLED", when, reason)
+        raw = self.bars.get_latest_bar_value(order.symbol, "open")
+        price = self.estimate_price(raw, order.direction)
+        fee = self.calculate_commission(order.quantity)
+        reason = self.portfolio.check_order(order, price, fee)
+        if reason:
+            return OrderUpdate(order, "REJECTED", when, reason)
+        return FillEvent(fill_id=f"fill-{order.order_id}", order_id=order.order_id,
+                         strategy_id=order.strategy_id, timeindex=when, symbol=order.symbol,
+                         exchange="SIMULATED", quantity=order.quantity, direction=order.direction,
+                         fill_price=price, commission=fee)
+
+    def on_market(self, event):
+        # A later check must see the previous outcome already booked.
+        for order in tuple(self.pending_orders.values()):
+            if order.datetime < event.datetime:
+                outcome = self._match(order, event.datetime)
+                self.pending_orders.pop(order.order_id)
+                yield outcome

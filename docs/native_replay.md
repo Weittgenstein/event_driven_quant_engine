@@ -99,3 +99,30 @@ One intentional correction concerns gaps in a union calendar. A published
 split or dividend now adjusts every earlier observed close in the requested
 window, including the observation immediately before a missing session.
 The missing price stays missing. See the [gap and cutoff tests](../tests/test_bar_cursor.py).
+
+## N4
+
+The Python [account](../src/quant_engine/portfolio.py) keeps each order's
+latest immutable update and a separate index of active symbols. An update
+must identify the submitted order before it can release cash. The
+[matcher](../src/quant_engine/execution.py) produces one outcome at a time.
+Existing directional and target strategies retain their sizing rules.
+A Python strategy can also call `self.emit_shares(symbol, change)` during
+a trading close. Use a nonzero signed integer. A positive value can add
+to a position, a negative value can sell part of it. One active order per
+symbol is allowed. Turnover-constrained rebalances require target weights.
+
+The [C++ account](../native/replay.cpp) checks fixed signed instructions
+in symbol order and reserves funded purchases at the close. At the next
+open it credits dividends on prior shares, applies exact split ratios,
+cancels split orders and checks the remaining orders sequentially. Slippage
+changes cash. NAV always uses the same opening marks during that sequence.
+A missing bar permits carry valuation only. A market order fills in full
+or terminates. The last close releases all remaining reservations.
+
+[Independent checks](../tests/test_native_account.py) cover funding, sell fees,
+common marks after a partial sale, a split releasing cash for an earlier order,
+gaps, odd-lot exits, fractional shares, overflow and signed callback parity.
+The S5 historical [Decimal check](../examples/open_limits.py) still produced
+422 and 416 fills at 0 and 50 bps with maximum absolute cash or NAV error
+below USD 4.52e-10. Both complete N1 table digests were unchanged.

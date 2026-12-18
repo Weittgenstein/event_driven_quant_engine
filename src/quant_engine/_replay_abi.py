@@ -67,6 +67,30 @@ class Inputs:
                       cfg.commission_per_share, cfg.minimum_commission, cfg.slippage_bps, *addresses)
 
 
+@dataclass(frozen=True)
+class Ledger:
+    positions: np.ndarray
+    status: np.ndarray
+    prices: np.ndarray
+    fees: np.ndarray
+    cash: np.ndarray
+    nav: np.ndarray
+    commission: np.ndarray
+    reserved: np.ndarray
+
+    @classmethod
+    def zeros(cls, shape):
+        return cls(np.zeros(shape, dtype=np.int64), np.zeros(shape, dtype=np.uint8),
+                   np.zeros(shape), np.zeros(shape), *(np.zeros(shape[:2]) for _ in range(4)))
+
+
+class _Output(ct.Structure):
+    _fields_ = [
+        ("orders", ct.c_uint64), ("snapshots", ct.c_uint64),
+        *((field.name, ct.c_void_p) for field in fields(Ledger)),
+    ]
+
+
 class NativeReplay:
     """Load only an explicitly selected trusted, self-contained shared library."""
 
@@ -86,6 +110,8 @@ class NativeReplay:
                 raise ValueError("Unsupported native replay ABI")
             lib.qfe_validate.argtypes = [ct.POINTER(_Input)]
             lib.qfe_validate.restype = ct.c_int
+            lib.qfe_replay.argtypes = [ct.POINTER(_Input), ct.POINTER(_Output)]
+            lib.qfe_replay.restype = ct.c_int
         except AttributeError as exc:
             raise ValueError("Missing native replay ABI") from exc
         self._library = lib
@@ -93,3 +119,11 @@ class NativeReplay:
     def validate(self, inputs):
         layout = inputs.layout()
         _check(self._library.qfe_validate(ct.byref(layout)))
+
+    def run(self, inputs):
+        layout = inputs.layout()
+        result = Ledger.zeros(inputs.quantities.shape)
+        output = _Output(result.positions.size, result.cash.size,
+                         *(getattr(result, field.name).ctypes.data for field in fields(result)))
+        _check(self._library.qfe_replay(ct.byref(layout), ct.byref(output)))
+        return result

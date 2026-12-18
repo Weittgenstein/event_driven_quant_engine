@@ -1,6 +1,5 @@
-"""Single-currency cash portfolio; preserves the book's signal/fill/snapshot methods."""
+"""Cash-equity replay with dated positions and per-order reservations."""
 
-from dataclasses import asdict, fields
 from fractions import Fraction
 from math import floor
 
@@ -8,159 +7,173 @@ import pandas as pd
 
 from .allocation import plan_target_orders
 from .allocation.turnover import RebalanceRecord
-from .event import CorporateActionUpdate, OrderEvent, OrderUpdate, TargetWeightsEvent
+from .event import CorporateActionUpdate, OrderEvent, OrderUpdate, ShareChangeEvent, TargetWeightsEvent
 from .performance import summary_stats
 
 
 class Portfolio:
+    """One position vector, a marked cash book and the last update of each order."""
+
     def __init__(self, bars, events, config):
-        self.bars = bars
-        self.events = events
         self.config = config
+        self.bars, self.events = bars, events
         self.symbol_list = bars.symbol_list
-        self.start_date = bars.first_trading_datetime - pd.Timedelta(nanoseconds=1)
         self.initial_capital = config.initial_capital
+        self.start_date = bars.first_trading_datetime - pd.Timedelta(1, "ns")
+        self._marks = dict.fromkeys(self.symbol_list, 0.)
         self.current_positions = dict.fromkeys(self.symbol_list, 0)
-        self._marks = dict.fromkeys(self.symbol_list, 0.0)
         self.current_holdings = self.construct_current_holdings()
-        self.all_positions = self.construct_all_positions()
-        self.all_holdings = self.construct_all_holdings()
-        self._orders = {}
         self._reservations = {}
-        self._fills_by_id = {}
-        self.rebalances = []
-        self._rebalance_by_order = {}
-        self.fills = []
-        self.order_updates = []
+        self._orders: dict[str, OrderUpdate] = {}
+        self._pending = set()
         self._next_order_id = 1
+        self._fills_by_id = {}
+        self._rebalance_by_order = {}
+        self.rebalances = []
+        self.order_updates = []
+        self.fills = []
         self.execution_handler = None
+        self.all_holdings = self.construct_all_holdings()
+        self.all_positions = self.construct_all_positions()
 
     def construct_current_holdings(self):
-        return {**dict.fromkeys(self.symbol_list, 0.0), "cash": self.initial_capital,
-                "commission": 0.0, "total": self.initial_capital}
+        account = dict.fromkeys(self.symbol_list, 0.)
+        account.update(cash=self.initial_capital, commission=0., total=self.initial_capital)
+        return account
 
     def construct_all_positions(self):
-        return [{"datetime": self.start_date, **self.current_positions}]
+        return [dict(datetime=self.start_date, **self.current_positions)]
 
     def construct_all_holdings(self):
-        return [{"datetime": self.start_date, **self.current_holdings,
-                 "reserved_cash": 0.0, "available_cash": self.initial_capital}]
+        return [self._snapshot(self.start_date, 0.)]
+
+    def _snapshot(self, timestamp, reserved):
+        return dict(datetime=timestamp, **self.current_holdings,
+                    reserved_cash=reserved, available_cash=self.current_holdings["cash"] - reserved)
 
     @property
     def reserved_cash(self):
         return sum(self._reservations.values())
 
     def _revalue(self):
-        for symbol in self.symbol_list:
-            self.current_holdings[symbol] = self.current_positions[symbol] * self._marks[symbol]
-        self.current_holdings["total"] = self.current_holdings["cash"] + sum(
-            self.current_holdings[s] for s in self.symbol_list
-        )
+        account = self.current_holdings
+        for symbol, shares in self.current_positions.items():
+            account[symbol] = self._marks[symbol] * shares
+        account["total"] = account["cash"] + sum(account[s] for s in self.symbol_list)
 
     def apply_corporate_actions(self, timestamp, actions):
-        # Check every holding before mutating the account. Never round split shares.
-        updates = []
-        for symbol, (cash, factor) in actions.items():
-            before = self.current_positions[symbol]
-            after = before * Fraction(factor)
-            if after.denominator != 1:
+        # Stage the whole basket before committing a single credit or share.
+        postings = []
+        balance = self.current_holdings["cash"]
+        for symbol, (dividend, ratio) in actions.items():
+            prior = self.current_positions[symbol]
+            adjusted = Fraction(ratio) * prior
+            if adjusted.denominator != 1:
                 raise ValueError(f"{symbol}: fractional shares after split on {timestamp}")
-            updates.append(CorporateActionUpdate(
-                timestamp, symbol, before, int(after), cash, factor, float(before * cash)
-            ))
-        for update in updates:
-            self.current_holdings["cash"] += update.cash_credit
-            self.current_positions[update.symbol] = update.shares_after
-        return updates
+            credit = float(dividend * prior)
+            balance += credit
+            postings.append(CorporateActionUpdate(timestamp, symbol, prior, adjusted.numerator,
+                                                  dividend, ratio, credit))
+        self.current_holdings["cash"] = balance
+        self.current_positions.update((entry.symbol, entry.shares_after) for entry in postings)
+        return postings
 
     def mark_to_market(self, field="close"):
+        observed = self.bars.observed if self.config.alignment == "union" else None
         for symbol in self.symbol_list:
-            if self.config.alignment == "union" and symbol not in self.bars.observed:
-                # Retain the last valuation only. Execution reads the raw open.
-                continue
-            self._marks[symbol] = self.bars.get_latest_bar_value(symbol, field)
+            if observed is None or symbol in observed:
+                self._marks[symbol] = self.bars.get_latest_bar_value(symbol, field)
         self._revalue()
 
     def update_timeindex(self, event):
-        if event.datetime <= self.all_holdings[-1]["datetime"]:
+        stamp = event.datetime
+        if self.all_holdings[-1]["datetime"] >= stamp:
             raise ValueError("snapshot timestamps must be strictly increasing")
         self.mark_to_market("close")
-        self.all_positions.append({"datetime": event.datetime, **self.current_positions})
-        self.all_holdings.append({
-            "datetime": event.datetime, **self.current_holdings,
-            "reserved_cash": self.reserved_cash,
-            "available_cash": self.current_holdings["cash"] - self.reserved_cash,
-        })
+        self.all_holdings.append(self._snapshot(stamp, self.reserved_cash))
+        self.all_positions.append(dict(datetime=stamp, **self.current_positions))
 
     def order_status(self, order_id):
-        return self._orders[order_id]["status"]
+        return self._orders[order_id].status
 
     def _record_update(self, update):
-        row = self._orders.setdefault(update.order.order_id, asdict(update.order))
-        row.update(status=update.status, updated_at=update.datetime, reason=update.reason)
-        if update.status != "SUBMITTED":
-            self._reservations.pop(update.order.order_id, None)
+        order = update.order
+        self._orders[order.order_id] = update
+        if update.status == "SUBMITTED":
+            self._pending.add(order.symbol)
+        else:
+            self._pending.discard(order.symbol)
+            self._reservations.pop(order.order_id, None)
         self.order_updates.append(update)
 
     def apply_order_update(self, update):
-        if update.status not in {"REJECTED", "CANCELLED"}:
+        if update.status not in ("CANCELLED", "REJECTED"):
             raise ValueError("external updates may only reject or cancel pending orders")
-        if self.order_status(update.order.order_id) != "SUBMITTED":
+        previous = self._orders[update.order.order_id]
+        if previous.status != "SUBMITTED":
             raise ValueError("cannot terminate an order that is not pending")
+        if previous.order != update.order:
+            raise ValueError("order update conflicts with submitted order")
         self._record_update(update)
 
     def pop_order_updates(self):
-        updates, self.order_updates = self.order_updates, []
-        return updates
+        batch = self.order_updates
+        self.order_updates = []
+        return batch
 
     def check_order(self, order, price, commission):
-        """Run at submission and again at next-open fill (gaps may cause rejection)."""
-        if order.symbol not in self.current_positions:
+        """Project the trade against fixed marks and all other reservations."""
+        symbol = order.symbol
+        if symbol not in self.current_positions:
             return "unknown symbol"
-        quantity = self.current_positions[order.symbol]
-        # A split can leave an odd lot. EXIT may still liquidate it in full.
-        if order.quantity % self.config.lot_size and not (
-            order.direction == "SELL" and order.quantity == quantity
-        ):
+        held = self.current_positions[symbol]
+        delta = order.quantity if order.direction == "BUY" else -order.quantity
+        if delta % self.config.lot_size and delta != -held:
             return "quantity violates lot_size"
-        other_reserved = self.reserved_cash - self._reservations.get(order.order_id, 0.0)
-        if order.direction == "SELL":
-            if order.quantity > quantity:
-                return "short selling is not supported in cash-only v1"
-            if self.current_holdings["cash"] + price * order.quantity - commission < other_reserved - 1e-8:
+        if held + delta < 0:
+            return "short selling is not supported in cash-only v1"
+
+        cash = self.current_holdings["cash"]
+        locked = self.reserved_cash - self._reservations.get(order.order_id, 0.)
+        if delta < 0:
+            if cash - delta * price - commission < locked - 1e-8:
                 return "insufficient cash to cover sell commission and reservations"
             return ""
-        if price * order.quantity + commission > self.current_holdings["cash"] - other_reserved + 1e-8:
+        if delta * price + commission > cash - locked + 1e-8:
             return "insufficient available cash at proposed execution price"
-        # Account equity after trading at proposed price, with existing positions
-        # valued at current marks. The new shares are valued at that same mark.
-        equity_after = self.current_holdings["total"] - commission - order.quantity * (price - self._marks[order.symbol])
-        projected_value = (quantity + order.quantity) * self._marks[order.symbol]
-        if equity_after <= 0 or projected_value > self.config.max_position_weight * equity_after + 1e-8:
+        mark = self._marks[symbol]
+        nav = self.current_holdings["total"] - commission - delta * (price - mark)
+        if nav <= 0 or (held + delta) * mark > nav * self.config.max_position_weight + 1e-8:
             return "max_position_weight exceeded"
         return ""
 
     def generate_naive_order(self, signal):
-        """Original method name retained; quantity now respects strength and lot size."""
-        if signal.symbol not in self.current_positions:
-            raise ValueError(f"unknown signal symbol: {signal.symbol}")
+        """Translate a directional signal or signed request into a full-fill order."""
+        symbol = signal.symbol
+        if symbol not in self.current_positions:
+            raise ValueError(f"unknown signal symbol: {symbol}")
         if signal.datetime != self.bars.current_datetime:
             raise ValueError("signal timestamp must equal current simulated bar")
-        if any(r["symbol"] == signal.symbol and r["status"] == "SUBMITTED" for r in self._orders.values()):
+        if symbol in self._pending:
             return None
-        current = self.current_positions[signal.symbol]
-        if signal.signal_type == "EXIT":
-            if current == 0:
-                return None
-            quantity, direction = current, "SELL"
+        held = self.current_positions[symbol]
+        if isinstance(signal, ShareChangeEvent):
+            if self.config.max_turnover is not None:
+                raise ValueError("max_turnover requires target weights")
+            change = signal.shares
+        elif signal.signal_type == "EXIT":
+            change = -held
+        elif signal.signal_type == "LONG" and held:
+            return None
         else:
-            if signal.signal_type == "LONG" and current > 0:
-                return None
-            quantity = floor(self.config.base_quantity * signal.strength / self.config.lot_size) * self.config.lot_size
-            if quantity == 0:
+            lot = self.config.lot_size
+            lots = floor(self.config.base_quantity * signal.strength / lot)
+            if lots == 0:
                 raise ValueError("signal strength produces zero quantity after lot rounding")
-            direction = "BUY" if signal.signal_type == "LONG" else "SELL"
-        return self._new_order(signal, signal.symbol, quantity, direction)
+            change = lot * lots * (1 if signal.signal_type == "LONG" else -1)
+        if change:
+            return self._new_order(signal, symbol, abs(change), "BUY" if change > 0 else "SELL")
+        return None
 
     def _new_order(self, signal, symbol, quantity, direction):
         order = OrderEvent(
@@ -195,7 +208,7 @@ class Portfolio:
     def _submit_targets(self, event):
         if event.datetime != self.bars.current_datetime:
             raise ValueError("target timestamp must equal current simulated bar")
-        pending = {r["symbol"] for r in self._orders.values() if r["status"] == "SUBMITTED"}
+        pending = self._pending.copy()
         if self.config.alignment == "union":
             for symbol, weight in event.targets:
                 if symbol in self.current_positions:
@@ -226,44 +239,54 @@ class Portfolio:
         self._record_update(OrderUpdate(order, "SUBMITTED", order.datetime))
         self.events.put(order)
 
+    @staticmethod
+    def _delta(fill):
+        return fill.quantity if fill.direction == "BUY" else -fill.quantity
+
     def update_positions_from_fill(self, fill):
-        sign = 1 if fill.direction == "BUY" else -1
-        self.current_positions[fill.symbol] += sign * fill.quantity
+        self.current_positions[fill.symbol] += self._delta(fill)
 
     def update_holdings_from_fill(self, fill):
-        sign = 1 if fill.direction == "BUY" else -1
-        self.current_holdings["cash"] -= sign * fill.fill_price * fill.quantity + fill.commission
-        self.current_holdings["commission"] += fill.commission
-        # Slippage affects cash. Keep the opening marks for every order at this open.
+        account = self.current_holdings
+        debit = fill.fill_price * self._delta(fill) + fill.commission
+        account.update(cash=account["cash"] - debit,
+                       commission=account["commission"] + fill.commission)
         self._revalue()
 
-    def update_fill(self, event):
-        if event.fill_id in self._fills_by_id:
-            if self._fills_by_id[event.fill_id] != event:
-                raise ValueError("conflicting duplicate fill_id")
-            return False
-        if event.order_id not in self._orders:
+    def _validate_fill(self, fill):
+        previous = self._orders.get(fill.order_id)
+        if previous is None:
             raise ValueError("fill refers to unknown order")
-        record = self._orders[event.order_id]
-        if record["status"] != "SUBMITTED":
+        if previous.status != "SUBMITTED":
             raise ValueError("fill refers to a terminal order")
-        for field in ("symbol", "quantity", "direction", "strategy_id"):
-            if getattr(event, field) != record[field]:
-                raise ValueError("fill must exactly match order; partial fills are not supported")
-        if event.timeindex <= record["datetime"] or event.timeindex != self.bars.current_datetime:
+        order = previous.order
+        if (order.symbol, order.strategy_id, order.direction, order.quantity) != (
+                fill.symbol, fill.strategy_id, fill.direction, fill.quantity):
+            raise ValueError("fill must exactly match order; partial fills are not supported")
+        if not order.datetime < fill.timeindex == self.bars.current_datetime:
             raise ValueError("fill must be at a later, currently published bar")
-        order = OrderEvent(**{field.name: record[field.name] for field in fields(OrderEvent)})
-        reason = self.check_order(order, event.fill_price, event.commission)
+        reason = self.check_order(order, fill.fill_price, fill.commission)
         if reason:
             raise ValueError(f"invalid fill: {reason}")
-        batch = self._rebalance_by_order.get(event.order_id)
+        return order
+
+    def update_fill(self, event):
+        seen = self._fills_by_id.get(event.fill_id)
+        if seen is not None:
+            if seen != event:
+                raise ValueError("conflicting duplicate fill_id")
+            return False
+
+        order = self._validate_fill(event)
+        batch = self._rebalance_by_order.get(order.order_id)
         if batch is not None:
-            batch.record_fill(event, self.bars.get_latest_bar_value(event.symbol, "open"))
+            batch.record_fill(event, self.bars.get_latest_bar_value(order.symbol, "open"))
         self.update_positions_from_fill(event)
+        # A fill changes cash and inventory. Revalue at the common market marks.
         self.update_holdings_from_fill(event)
-        self._fills_by_id[event.fill_id] = event
-        self.fills.append(asdict(event))
         self._record_update(OrderUpdate(order, "FILLED", event.timeindex))
+        self.fills.append(vars(event).copy())
+        self._fills_by_id[event.fill_id] = event
         return True
 
     def create_equity_curve_dataframe(self):
@@ -280,4 +303,6 @@ class Portfolio:
     def orders_dataframe(self):
         columns = ["order_id", "strategy_id", "symbol", "datetime", "order_type", "quantity",
                    "direction", "status", "updated_at", "reason"]
-        return pd.DataFrame(list(self._orders.values()), columns=columns)
+        rows = [dict(**vars(latest.order), status=latest.status, updated_at=latest.datetime,
+                     reason=latest.reason) for latest in self._orders.values()]
+        return pd.DataFrame(rows, columns=columns)

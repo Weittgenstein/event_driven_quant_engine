@@ -46,3 +46,26 @@ def test_limit_orders_are_not_silently_simulated_as_market():
     with pytest.raises(ValueError, match="MKT"):
         OrderEvent("id", "strategy", "AAPL", "2024-01-01", "LMT", 1, "BUY")
 
+
+
+@pytest.mark.parametrize("bad", [0, True, 1.2, "5"])
+def test_signed_request_requires_nonzero_whole_shares(bad):
+    from qfe_infra.event import ShareChangeEvent
+
+    with pytest.raises(ValueError, match="nonzero signed"):
+        ShareChangeEvent("test", "A", "2024-01-01", bad)
+
+
+def test_update_cannot_cancel_another_symbol_and_release_its_cash(make_config):
+    from qfe_infra.event import OrderUpdate
+
+    engine = Backtest(make_config())
+    engine.data_handler.update_bars()
+    engine._drain_events()
+    order, = engine.execution_handler.pending_orders.values()
+    before = engine.portfolio.reserved_cash
+    forged = OrderUpdate(replace(order, symbol="other"), "CANCELLED", order.datetime)
+    with pytest.raises(ValueError, match="conflicts"):
+        engine.portfolio.apply_order_update(forged)
+    assert engine.portfolio.order_status(order.order_id) == "SUBMITTED"
+    assert engine.portfolio.reserved_cash == before > 0

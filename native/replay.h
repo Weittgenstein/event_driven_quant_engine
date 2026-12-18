@@ -21,13 +21,34 @@ typedef struct QfeInput {
 } QfeInput;
 
 enum QfeResult {
-    QFE_OK, QFE_POINTER, QFE_SIZE, QFE_CONFIG, QFE_TIME, QFE_BAR, QFE_QUANTITY
+    QFE_OK, QFE_POINTER, QFE_SIZE, QFE_CONFIG, QFE_TIME, QFE_BAR, QFE_QUANTITY,
+    QFE_FRACTIONAL, QFE_OVERFLOW
 };
 
 // An absent bar has two NaNs, no dividend and a split ratio of 1/1.
 // A zero quantity denotes no instruction. Positive buys and negative sells
 // are whole shares. Lot and risk checks belong to order processing.
 int qfe_validate(const QfeInput* input);
+
+// Status and actual execution costs are indexed by submission, even when
+// the terminal event arrived at the following open. For rejections 6..10,
+// add 10 if the order passed the close check and failed at that open.
+enum QfeStatus {
+    QFE_NONE = 0, QFE_FILLED, QFE_END, QFE_SPLIT, QFE_NO_OPEN, QFE_NO_CLOSE,
+    QFE_LOT, QFE_SHORT, QFE_SELL_FEE, QFE_CASH, QFE_WEIGHT
+};
+
+typedef struct QfeOutput {
+    uint64_t orders, snapshots;       // snapshots = accounts * sessions
+    int64_t* positions;              // [orders], close holdings
+    uint8_t* status;                 // [orders], QfeStatus
+    double *prices, *fees;           // [orders], zero unless filled
+    double *cash, *nav, *commission, *reserved; // [snapshots], close ledger
+} QfeOutput;
+
+// All output buffers must be writable and disjoint from one another and
+// from input. On any nonzero return discard the entire output.
+int qfe_replay(const QfeInput* input, QfeOutput* output);
 
 #ifdef __cplusplus
 }
