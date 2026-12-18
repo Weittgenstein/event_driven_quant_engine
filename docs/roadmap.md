@@ -28,9 +28,9 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### N5 — Batched accounts
+### N6 — Simulation clocks
 
-Expose fixed close instructions and verify isolation against individual strategy runs.
+Compare bar replay, message sequencing, book recovery and exchange allocation on controlled inputs.
 
 ## Native simulation and trading core
 
@@ -46,7 +46,7 @@ Python callbacks, allocation and other account models available separately.
 | N2 | Establish the C++20 and Python boundary | Build an optional versioned C ABI with explicit sizes and ownership. Exercise contiguous arrays, invalid inputs, ABI mismatch and absence of a compiler or library on the default path. Record a prototype benchmark. | [Complete](native_replay.md#n2) |
 | N3 | Replace bar publication and event scheduling | Use indexed columns and deterministic session phases. Verify warmup, UTC alignment, missing observations, corporate actions, prefix isolation, notifications and final cancellation. Compare optimized Python with N1. | [Complete](native_replay.md#n3) |
 | N4 | Implement order handling and the cash ledger | Check close reservations, next-open gaps, sequential risk at common marks, lots, fees, splits, dividends and terminal reasons. Compare C++ orders, fills, holdings, cash and NAV with Python and independent arithmetic. | [Complete](native_replay.md#n4) |
-| N5 | Support Python strategies and batched accounts | Run existing injected strategies unchanged. Expose an explicit backend for independent accounts sharing aligned bars. Verify batch versus separate runs, isolation, reproducible backend identity and rejection of unsupported semantics. | Planned |
+| N5 | Support Python strategies and batched accounts | Run existing injected strategies unchanged. Expose an explicit backend for independent accounts sharing aligned bars. Verify batch versus separate runs, isolation, reproducible backend identity and rejection of unsupported semantics. | [Complete](native_replay.md#n5) |
 | N6 | Evaluate reuse in high-frequency simulation | Test ordering and missing-data boundaries against tick and book fixtures. Document what can be shared and what requires exchange clocks, depth, latency and separate allocation rules. | Planned |
 | N7 | Decide adoption and review the replacement | Run randomized differential checks, historical replay, sanitizer checks, the full regression suite and local package checks. Report workload, toolchain, memory, throughput and latency including conversion. Retain native acceleration only for measured gains. Record the comparison with the original material and the remaining distribution scope. | Planned |
 

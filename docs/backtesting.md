@@ -4,6 +4,10 @@
 strategy across multiple equities. The four queued event types are `MARKET`,
 `SIGNAL`, `ORDER` and `FILL`. Order status changes use direct callbacks.
 
+For fixed signed instructions across independent accounts see
+[batch replay](native_replay.md#n5). The optional C++20 account uses
+the same close decision and next-open execution convention.
+
 ## Examples
 
 ```bash
@@ -44,6 +48,7 @@ src/quant_engine/
   portfolio.py      Sizing, cash reservations, accounting, snapshots
   execution.py      Next-bar-open simulated execution
   backtest.py       Component assembly, queue dispatch, run lifecycle
+  replay.py         Fixed signed orders across independent cash accounts
   performance.py    Returns, Sharpe ratio, drawdowns
   result.py         Structured results and exports
   optimisation.py   Independent sequential parameter experiments

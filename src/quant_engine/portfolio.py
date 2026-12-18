@@ -1,7 +1,7 @@
 """Cash-equity replay with dated positions and per-order reservations."""
 
 from fractions import Fraction
-from math import floor
+from math import floor, isfinite
 
 import pandas as pd
 
@@ -128,6 +128,9 @@ class Portfolio:
             return "unknown symbol"
         held = self.current_positions[symbol]
         delta = order.quantity if order.direction == "BUY" else -order.quantity
+        gross = delta * price
+        if price <= 0 or not isfinite(gross) or not isfinite(commission):
+            raise ValueError("Execution price or commission overflow")
         if delta % self.config.lot_size and delta != -held:
             return "quantity violates lot_size"
         if held + delta < 0:
@@ -136,14 +139,22 @@ class Portfolio:
         cash = self.current_holdings["cash"]
         locked = self.reserved_cash - self._reservations.get(order.order_id, 0.)
         if delta < 0:
-            if cash - delta * price - commission < locked - 1e-8:
+            balance = cash - gross - commission
+            if not isfinite(balance):
+                raise ValueError("Sell balance overflow")
+            if balance < locked - 1e-8:
                 return "insufficient cash to cover sell commission and reservations"
             return ""
-        if delta * price + commission > cash - locked + 1e-8:
+        if not isfinite(gross + commission):
+            raise ValueError("Purchase cost overflow")
+        if gross + commission > cash - locked + 1e-8:
             return "insufficient available cash at proposed execution price"
         mark = self._marks[symbol]
         nav = self.current_holdings["total"] - commission - delta * (price - mark)
-        if nav <= 0 or (held + delta) * mark > nav * self.config.max_position_weight + 1e-8:
+        value = (held + delta) * mark
+        if not isfinite(nav) or not isfinite(value):
+            raise ValueError("Projected valuation overflow")
+        if nav <= 0 or value > nav * self.config.max_position_weight + 1e-8:
             return "max_position_weight exceeded"
         return ""
 

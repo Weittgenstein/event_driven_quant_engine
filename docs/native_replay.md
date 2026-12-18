@@ -126,3 +126,51 @@ gaps, odd-lot exits, fractional shares, overflow and signed callback parity.
 The S5 historical [Decimal check](../examples/open_limits.py) still produced
 422 and 416 fills at 0 and 50 bps with maximum absolute cash or NAV error
 below USD 4.52e-10. Both complete N1 table digests were unchanged.
+
+## N5
+
+Use [ReplayBatch](../src/quant_engine/replay.py) to compare fixed trade
+instructions across accounts with the same prices, settings and capital.
+The following example runs from a checkout after the [N2 build](#n2).
+Omit `library` to run the same API using Python only.
+
+```python
+import numpy as np
+from qfe_infra import BacktestConfig
+from qfe_infra.replay import ReplayBatch
+
+cfg = BacktestConfig("examples/data", ("DEMO",))
+batch = ReplayBatch(cfg, library="build/n/libqfe_replay.so")
+changes = np.zeros((2, len(batch.sessions), len(cfg.symbol_list)), dtype=np.int64)
+changes[:, 0, 0] = [100, 50]
+result = batch.run(changes)
+np.testing.assert_allclose(result.ledger.nav[:, -1], [100798.70, 100398.70])
+print(result.orders(account=0))
+print(result.metadata)
+```
+
+- Size the instruction array by account, trading session **after warmup**
+  and symbol in configuration order. Each nonzero entry requests a change
+  at that close. There is no automatic sale priority. Each account starts
+  flat, funds its own trades and has no market impact on other accounts.
+  The caller must construct instructions with information available then.
+- `result.orders(i)` reports the decision time, terminal time, signed shares,
+  status, reason, fill price and commission. The dense `ledger.status`,
+  `prices` and `fees` use the **decision** slot. A zero status means no order.
+  Only filled orders have execution values. Use `updated_at` to date a fill.
+  Never use terminal statuses as decision-time features.
+- `positions` uses the same three axes. `cash`, `nav`, cumulative `commission`
+  and `reserved` are account × session closing values without a synthetic
+  initial row. Arrays are returned read-only. Keep the original inputs with
+  the metadata, including dimensions, cost settings, CSV hashes, versions,
+  replay source digest, signed instruction digest and any library digest.
+- Use [Backtest](backtesting.md) for strategies that react to fills, target
+  sizing, custom components, instrument validation or dynamic eligibility.
+  Batch replay rejects heartbeat delays, explicit turnover limits, universe
+  changes and new union close instructions on observed zero-volume bars.
+  Volume at the close cannot cancel a fill at that morning's open.
+  Orders, positions and reduced split fractions must fit signed 64-bit
+  integers. A fractional split or native arithmetic overflow aborts the run.
+  Python retains decimal dividend inputs until computing each credit.
+  The native array stores a binary64 dividend per share. Check decisions
+  near floating-point boundaries against an independent ledger.

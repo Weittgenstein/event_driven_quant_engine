@@ -197,7 +197,8 @@ Python is the public entry point. The [daily replay](backtesting.md#event-timing
 and Python-only studies run independently of Julia and native builds.
 [Computational economics](roadmap.md#computational-economics-with-julia)
 uses Julia for selected solvers. The optional [C++20 scanner](ticks.md)
-checks batches of tick headers. Each [workflow](workflows.md) documents its
+checks batches of tick headers. A separate [C++20 replay kernel](native_replay.md#n5)
+simulates fixed instructions for cash accounts. Each [workflow](workflows.md) documents its
 [resource requirements](configuration.md).
 
 | Language | Responsibility | Reason for the boundary |
@@ -825,6 +826,11 @@ first. Keep ownership and lifetimes explicit.
 The [first native kernel](ticks.md) scans little-endian message headers through
 a synchronous C interface over owned NumPy arrays or read-only mappings.
 The Python streaming tracker remains the reference for per-message replay.
+The [bar replay kernel](native_replay.md) has its own versioned C interface.
+It consumes signed share schedules for independent cash accounts. The default
+Python path uses the strategy and account callbacks. Native runs bind the
+library digest separately from the Python implementation and never change
+the backend of an archived experiment.
 Test native code with sanitizers, differential replay and repeatable benchmarks.
 Report hardware, build flags, throughput, memory and tail latency. Avoid a Python
 callback for every tick on the native fast path. Rust is deferred.
