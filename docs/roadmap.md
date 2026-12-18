@@ -28,14 +28,12 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### S5 — Engineering reliability and compatibility
+### S6 — Source provenance and release checks
 
-Start with the [same-open position limit](backtesting.md#account-and-cost-assumptions).
-Reproduce the multi-security slippage case. Test subsequent purchases against
-opening marks, cash after actual proceeds, costs and fees, and updated shares.
-Reconcile positions, cash and equity independently and cover zero slippage.
-Then check mission permissions and recovery across task types, configuration,
-public interfaces, external projects and replay of earlier results.
+Start with the [source and licensing review](publishing.md#scope-and-provenance).
+Identify the origin of redistributed code and examples, applicable terms,
+required notices and unresolved permissions. Record what can be included
+before checking clean installs, regression results and release artifacts.
 
 ## Project consolidation
 
@@ -46,8 +44,8 @@ public interfaces, external projects and replay of earlier results.
 | S2.5 | [Migrate the distribution and entry points](publishing.md#project-identity) to `qfe-infra`, `qfe_infra` and `qfe` while preserving historical imports and replay | Complete |
 | S3 | Document [installation](getting_started.md), [resources](configuration.md), [extensions](extensions.md) and [workflow commands](workflows.md) | Complete |
 | S4 | Index [models and calibrations](models.md), [research results, reproduction steps and limits](research_evidence.md) | Complete |
-| S5 | Fix position limits across fills at the same open and check mission permissions. Verify configuration, public interfaces, external projects and replay. | Next |
-| S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | Planned |
+| S5 | Fix [position limits across fills](backtesting.md#opening-position-limits). Check [mission permissions and recovery](llm_agents.md#llm5), configuration, public interfaces, external projects and [earlier results](publishing.md#replaying-earlier-results). | [Complete](validation.md#s5-engineering-reliability-and-compatibility) |
+| S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | Next |
 
 ### LLM2 — Outstanding native client verification
 

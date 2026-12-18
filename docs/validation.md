@@ -13,6 +13,10 @@ Test counts belong to individual runs. A later run may cover different cases.
 On December 18, 2026 we compared `1fee259` with the S5 implementation
 through `4ff618f`. Local wheels used Python 3.12.3 with the same development
 dependencies, including NumPy 2.5.3, pandas 3.0.6 and PyArrow 26.0.1.
+The full suite passed **2,204 tests** with no skips in 459.11 s, including
+17 on an isolated, disposable PostgreSQL 16.16 instance. The tested Python
+source digest starts with `94fe7fdc2fed`. We ran the separate ledger example
+in `537eeb9` against both wheels. No provider requests or live orders were made.
 
 **Opening position limits.** Three of the five new [synthetic cases](../tests/test_target_execution.py)
 failed before `f527f01`. Earlier buys could let an overweight purchase through.
