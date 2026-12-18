@@ -106,7 +106,8 @@ class ReplayBatch:
         if config.alignment == "union":
             membership = feed._close_masks[0][start:]
             self._first = tuple(int(np.argmax(col)) if col.any() else len(col) for col in membership.T)
-        self._dividend = np.zeros_like(self._open)
+        self._units = np.zeros(self._open.shape, dtype=np.int64)
+        self._scale = np.ones_like(self._units)
         self._num = np.ones(self._open.shape, dtype=np.int64)
         self._den = self._num.copy()
         columns = {symbol: i for i, symbol in enumerate(self._symbols)}
@@ -119,7 +120,10 @@ class ReplayBatch:
                 if max(ratio.numerator, ratio.denominator) > np.iinfo(np.int64).max:
                     raise ValueError("Split ratio exceeds the batch integer range")
                 self._num[slot], self._den[slot] = ratio.numerator, ratio.denominator
-                self._dividend[slot] = float(cash)
+                credit = Fraction(cash)
+                if credit.numerator > np.iinfo(np.int64).max or credit.denominator > 2**53:
+                    raise ValueError("Cash dividend exceeds the batch integer range")
+                self._units[slot], self._scale[slot] = credit.numerator, credit.denominator
 
     @property
     def sessions(self):
@@ -141,6 +145,11 @@ class ReplayBatch:
             engine = Backtest(self._config, data_handler=self._fresh_feed, strategy=_Schedule,
                               strat_params_dict={"changes": changes})
             engine._run_backtest()
+            # Enforce the same exact integer range as the native division.
+            for action in engine._action_records:
+                credit = action["shares_before"] * Fraction(action["div_cash"])
+                if credit.numerator > 2**53:
+                    raise ValueError("Dividend credit overflow")
             book = engine.portfolio
             for t, snapshot in enumerate(book.all_holdings[1:]):
                 result.cash[a, t] = snapshot["cash"]
@@ -163,15 +172,16 @@ class ReplayBatch:
 
     def run(self, quantities: np.ndarray) -> BatchResult:
         """Replay signed int64 shares in (account, trading session, config symbol) order."""
-        if (not isinstance(quantities, np.ndarray) or quantities.dtype != np.int64
+        if (not isinstance(quantities, np.ndarray) or np.ma.isMaskedArray(quantities)
+                or quantities.dtype != np.int64
                 or quantities.ndim != 3 or quantities.shape[1:] != self._open.shape or not quantities.size):
-            raise ValueError("Expected int64 quantities with shape (accounts, sessions, symbols)")
+            raise ValueError("Expected unmasked int64 quantities with shape (accounts, sessions, symbols)")
         signed = np.array(quantities, copy=True, order="C")
         if (signed == np.iinfo(np.int64).min).any():
             raise ValueError("Invalid signed quantity")
         if self._zero_volume is not None and np.any(signed[:, self._zero_volume]):
             raise ValueError("A union close with zero volume cannot accept a batch instruction")
-        inputs = Inputs(self._config, self._times, self._open, self._close, self._dividend,
+        inputs = Inputs(self._config, self._times, self._open, self._close, self._units, self._scale,
                         self._num, self._den, signed)
         if self._native is None:
             inputs.layout()

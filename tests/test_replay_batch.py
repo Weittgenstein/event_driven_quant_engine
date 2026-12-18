@@ -170,3 +170,32 @@ def test_intermediate_notional_overflow_aborts_both_backends(make_config, librar
     batch = ReplayBatch(cfg, library=library)
     with pytest.raises(ValueError, match="overflow"):
         batch.run(np.full((1, 1, 1), np.iinfo(np.int64).max, dtype=np.int64))
+
+
+def test_masked_instructions_never_execute_hidden_values(make_config, library):
+    batch = ReplayBatch(make_config(), library=library)
+    changes = np.ma.zeros((1, 3, 1), dtype=np.int64)
+    changes[0, 0, 0] = 100
+    changes[0, 0, 0] = np.ma.masked
+    with pytest.raises(ValueError, match="unmasked"):
+        batch.run(changes)
+
+
+def test_large_credit_is_rounded_once_and_can_fund_the_next_purchase(make_config, library):
+    cfg = make_config(opens=(1, 1, 1, 1), initial_capital=200_000_000,
+                      minimum_commission=0, commission_per_share=0)
+    path = cfg.csv_dir / "AAPL.csv"
+    pd.read_csv(path).assign(low=1, div_cash=[0, 0, 1.13, 0], split_factor=1).to_csv(path, index=False)
+    signed = np.array([[[200_000_000], [0], [226_000_000], [0]]], dtype=np.int64)
+    result = ReplayBatch(cfg, library=library).run(signed)
+    assert result.ledger.cash.tolist() == [[200_000_000, 0, 226_000_000, 0]]
+    assert result.orders().status.tolist() == ["FILLED", "FILLED"]
+
+
+def test_inexact_dividend_numerator_fails_explicitly(make_config, library):
+    cfg = make_config(opens=(1, 1, 1), minimum_commission=0, commission_per_share=0)
+    path = cfg.csv_dir / "AAPL.csv"
+    pd.read_csv(path).assign(low=1, div_cash=["0", "0", "9007199254740993"], split_factor=1).to_csv(
+        path, index=False)
+    with pytest.raises(ValueError, match="overflow"):
+        ReplayBatch(cfg, library=library).run(np.array([[[1], [0], [0]]], dtype=np.int64))

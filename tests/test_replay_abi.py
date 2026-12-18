@@ -15,7 +15,7 @@ def inputs(tmp_path):
     price = np.full((3, 2), 100.)
     ratio = np.ones(price.shape, dtype=np.int64)
     return Inputs(BacktestConfig(tmp_path, ("X", "Y")), np.arange(3, dtype=np.int64),
-                  price, price.copy(), np.zeros_like(price), ratio, ratio.copy(),
+                  price, price.copy(), np.zeros_like(ratio), ratio.copy(), ratio, ratio.copy(),
                   np.zeros((2, 3, 2), dtype=np.int64))
 
 
@@ -38,7 +38,7 @@ def test_explicit_library_and_mismatch(replay_library, inputs, tmp_path):
 @pytest.mark.parametrize("field,bad", [
     ("times", np.arange(2)), ("close", np.zeros((3, 2), dtype=np.float32)),
     ("numerator", np.ones((3, 4), dtype=np.int64)[:, ::2]),
-    ("dividend", np.ndarray((3, 2), dtype=np.float64, buffer=bytearray(49), offset=1)),
+    ("dividend_units", np.ndarray((3, 2), dtype=np.int64, buffer=bytearray(49), offset=1)),
     ("quantities", np.zeros((1, 3, 0), dtype=np.int64)),
     ("quantities", np.zeros((2, 3), dtype=np.int64)),
 ])
@@ -55,3 +55,8 @@ def test_invalid_values(replay_library, inputs):
         array.flat[-1] = value
         with pytest.raises(ValueError):
             replay.validate(replace(inputs, **{name: array}))
+
+
+def test_masked_quotes_cannot_be_reinterpreted_as_observations(inputs):
+    with pytest.raises(ValueError, match="open"):
+        replace(inputs, open=np.ma.array(inputs.open, mask=True)).layout()

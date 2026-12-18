@@ -8,27 +8,30 @@
 
 namespace {
 static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559);
+constexpr int64_t exact_limit = int64_t{1} << 53;
 
 bool positive(double x) { return std::isfinite(x) && x > 0; }
 bool nonnegative(double x) { return std::isfinite(x) && x >= 0; }
 
 bool valid_bar(const QfeInput& in, std::size_t i) {
     const auto n = in.numerator[i], d = in.denominator[i];
-    const double open = in.open[i], close = in.close[i], dividend = in.dividend[i];
+    const auto units = in.dividend_units[i], scale = in.dividend_scale[i];
+    const double open = in.open[i], close = in.close[i];
     if (std::isnan(open) && std::isnan(close)) {
-        return dividend == 0 && n == 1 && d == 1;
+        return units == 0 && scale == 1 && n == 1 && d == 1;
     }
-    return positive(open) && positive(close) && nonnegative(dividend)
+    return positive(open) && positive(close)
+        && units >= 0 && scale > 0 && scale <= exact_limit && std::gcd(units, scale) == 1
         && n > 0 && d > 0 && std::gcd(n, d) == 1;
 }
 }
 
-uint32_t qfe_replay_abi() { return 1; }
+uint32_t qfe_replay_abi() { return 2; }
 
 int qfe_validate(const QfeInput* input) {
     if (!input) return QFE_POINTER;
     const auto& in = *input;
-    if (!in.times || !in.open || !in.close || !in.dividend ||
+    if (!in.times || !in.open || !in.close || !in.dividend_units || !in.dividend_scale ||
         !in.numerator || !in.denominator || !in.quantities) {
         return QFE_POINTER;
     }
@@ -65,6 +68,16 @@ double checked(double value) {
 struct Holding {
     int64_t shares = 0;
     double mark = 0, reserve = 0;
+
+    double credit(int64_t units, int64_t scale) const {
+        if (!units || !shares) return 0;
+        // Cancel before multiplying. Both operands of the division are exact
+        // binary64 integers, avoiding an earlier rounding of the per-share rate.
+        const auto factor = std::gcd(shares, scale);
+        const auto count = shares / factor;
+        if (count > exact_limit / units) throw QFE_OVERFLOW;
+        return static_cast<double>(count * units) / static_cast<double>(scale / factor);
+    }
 
     void split(int64_t n, int64_t d) {
         // Reduced fraction, so division must be exact before multiplication.
@@ -158,7 +171,7 @@ class Account {
         for (std::size_t s = 0; s < holdings.size(); ++s) {
             auto& h = holdings[s];
             const auto i = bars + s;
-            cash = checked(cash + static_cast<double>(h.shares) * in.dividend[i]);
+            cash = checked(cash + h.credit(in.dividend_units[i], in.dividend_scale[i]));
             if (in.numerator[i] != in.denominator[i]) {
                 h.split(in.numerator[i], in.denominator[i]);
                 if (out.status[prior + s] == pending) out.status[prior + s] = QFE_SPLIT;

@@ -1,4 +1,4 @@
-"""Hand-calculated cash, order outcomes and common-mark risk for replay ABI v1."""
+"""Hand-calculated cash, order outcomes and common-mark risk for replay ABI v2."""
 from decimal import Decimal
 
 import numpy as np
@@ -16,7 +16,7 @@ def account(opens, quantities, *, closes=None, capital=1000, minimum=0, per_shar
     symbols = tuple(f"S{i}" for i in range(opening.shape[1]))
     cfg = BacktestConfig(".", symbols, initial_capital=capital, minimum_commission=minimum,
                          commission_per_share=per_share, **settings)
-    return Inputs(cfg, times, opening, closing, np.zeros_like(opening), ratio, ratio.copy(),
+    return Inputs(cfg, times, opening, closing, np.zeros_like(ratio), ratio.copy(), ratio, ratio.copy(),
                   np.array([quantities], dtype=np.int64))
 
 
@@ -70,7 +70,7 @@ def test_split_releases_later_reservation_before_gap_and_permits_odd_lot_exit(re
     data = account([[10, 10], [10, 10], [13, 40], [np.nan, 44], [12, 40]],
                    [[0, 20], [60, 20], [0, -5], [10, 5], [10, -10]],
                    closes=[[10, 10], [10, 10], [12, 40], [np.nan, 44], [12, 40]], lot_size=10)
-    data.dividend[2, 1] = 1
+    data.dividend_units[2, 1] = 1
     data.denominator[2, 1] = 4
     out = replay.run(data)
     # The dividend pays on 20 shares. A's gap costs 780 and needs B's released 200.

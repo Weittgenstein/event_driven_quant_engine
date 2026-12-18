@@ -9,7 +9,7 @@ import numpy as np
 
 from .config import BacktestConfig
 
-ABI = 1
+ABI = 2
 _ERRORS = {
     1: "null buffer", 2: "invalid replay dimensions", 3: "invalid account settings",
     4: "timestamps must increase", 5: "invalid market data or split",
@@ -29,7 +29,8 @@ class _Input(ct.Structure):
         ("lot", ct.c_int64),
         *((name, ct.c_double) for name in ("capital", "weight", "per_share", "minimum", "bps")),
         *((name, ct.c_void_p) for name in
-          ("times", "open", "close", "dividend", "numerator", "denominator", "quantities")),
+          ("times", "open", "close", "dividend_units", "dividend_scale",
+           "numerator", "denominator", "quantities")),
     ]
 
 
@@ -39,7 +40,8 @@ class Inputs:
     times: np.ndarray
     open: np.ndarray
     close: np.ndarray
-    dividend: np.ndarray
+    dividend_units: np.ndarray
+    dividend_scale: np.ndarray
     numerator: np.ndarray
     denominator: np.ndarray
     quantities: np.ndarray
@@ -56,9 +58,10 @@ class Inputs:
         for field in fields(self)[1:]:
             name = field.name
             array = getattr(self, name)
-            dtype = np.float64 if name in ("open", "close", "dividend") else np.int64
+            dtype = np.float64 if name in ("open", "close") else np.int64
             shape = {"times": (sessions,), "quantities": self.quantities.shape}.get(name, (sessions, symbols))
-            if (not isinstance(array, np.ndarray) or array.dtype != dtype or array.shape != shape
+            if (not isinstance(array, np.ndarray) or np.ma.isMaskedArray(array)
+                    or array.dtype != dtype or array.shape != shape
                     or not array.flags.c_contiguous or not array.flags.aligned):
                 raise ValueError(f"Expected aligned contiguous {name} with shape {shape} and dtype {dtype}")
             addresses.append(array.ctypes.data)

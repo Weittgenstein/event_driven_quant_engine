@@ -6,15 +6,53 @@
 namespace {
 bool near(double a, double b) { return std::abs(a - b) < 1e-10; }
 
+int check_dividends() {
+    int64_t times[] = {1, 2, 3, 4}, one[] = {1, 1, 1, 1};
+    double marks[] = {1, 1, 1, 1};
+    int64_t units[] = {0, 0, 113, 0}, scale[] = {1, 1, 100, 1};
+    int64_t qty[] = {200000000, 0, 226000000, 0};
+    QfeInput in{4, 1, 1, 4, 4, 1, 200000000, 1, 0, 0, 0,
+                times, marks, marks, units, scale, one, one, qty};
+    int64_t positions[4];
+    uint8_t status[4];
+    double prices[4], fees[4], cash[4], nav[4], commission[4], reserved[4];
+    QfeOutput out{4, 4, positions, status, prices, fees, cash, nav, commission, reserved};
+    // Rounding $1.13 first makes the credit one ULP short and rejects the buy.
+    if (qfe_replay(&in, &out) || cash[2] != 226000000 || cash[3] != 0 ||
+        status[2] != QFE_FILLED || positions[3] != 426000000) return 27;
+    units[2] = INT64_MAX;
+    if (qfe_replay(&in, &out) != QFE_OVERFLOW) return 28;
+    units[2] = INT64_MIN;
+    if (qfe_validate(&in) != QFE_BAR) return 29;
+    units[2] = 2;
+    if (qfe_validate(&in) != QFE_BAR) return 30;
+    units[2] = 1;
+    scale[2] = 0;
+    if (qfe_validate(&in) != QFE_BAR) return 31;
+    constexpr int64_t limit = int64_t{1} << 53;
+    scale[2] = limit + 1;
+    if (qfe_validate(&in) != QFE_BAR) return 32;
+    qty[0] = limit;
+    qty[2] = 0;
+    in.capital = static_cast<double>(limit);
+    scale[2] = limit;
+    if (qfe_replay(&in, &out) || cash[2] != 1) return 33;
+    scale[2] = 1;
+    if (qfe_replay(&in, &out) || cash[2] != in.capital) return 34;
+    units[2] = 2;
+    if (qfe_replay(&in, &out) != QFE_OVERFLOW) return 35;
+    return 0;
+}
+
 int check_accounts() {
     int64_t times[] = {1, 2, 3, 4};
     double open[] = {30, 39, 30, 39.7, 15, NAN, 16, 39};
     double close[] = {30, 39, 30, 39, 15, NAN, 16, 39};
-    double dividend[] = {0, 0, 0, 0, .5, 0, 0, 0};
+    int64_t units[] = {0, 0, 0, 0, 1, 0, 0, 0}, scale[] = {1, 1, 1, 1, 2, 1, 1, 1};
     int64_t num[] = {1, 1, 1, 1, 2, 1, 1, 1}, den[] = {1, 1, 1, 1, 1, 1, 1, 1};
     int64_t qty[] = {10, 10, -10, 10, -20, 5, 0, 5, -1, 10, 0, 0, 0, 0, 0, 0};
     QfeInput in{4, 2, 2, 8, 16, 1, 1000, .4, 0, 1, 100,
-                times, open, close, dividend, num, den, qty};
+                times, open, close, units, scale, num, den, qty};
     int64_t positions[16];
     std::array<uint8_t, 16> status;
     double prices[16], fees[16], cash[8], nav[8], commission[8], reserved[8];
@@ -59,12 +97,13 @@ int check_accounts() {
 int main() {
     // Return numbered failures even in Release builds with assertions disabled.
     int64_t times[] = {-1, 0};
-    double open[] = {10, NAN}, close[] = {11, NAN}, dividend[] = {0, 0};
+    double open[] = {10, NAN}, close[] = {11, NAN};
+    int64_t units[] = {0, 0}, scale[] = {1, 1};
     int64_t num[] = {1, 1}, den[] = {1, 1}, qty[] = {10, 0, 0, -5};
     QfeInput in{2, 1, 2, 2, 4, 1, 1000, 1, .013, 1.30, 0,
-                times, open, close, dividend, num, den, qty};
+                times, open, close, units, scale, num, den, qty};
 
-    if (qfe_replay_abi() != 1 || qfe_validate(&in) != QFE_OK) return 1;
+    if (qfe_replay_abi() != 2 || qfe_validate(&in) != QFE_OK) return 1;
     auto bad = in;
     bad.numerator = nullptr;
     if (qfe_validate(nullptr) != QFE_POINTER || qfe_validate(&bad) != QFE_POINTER) return 2;
@@ -88,9 +127,9 @@ int main() {
     num[0] = den[0] = 2;
     if (qfe_validate(&in) != QFE_BAR) return 9;
     den[0] = 3;
-    dividend[1] = 1;
+    units[1] = 1;
     if (qfe_validate(&in) != QFE_BAR) return 10;
-    dividend[1] = 0;
+    units[1] = 0;
     close[1] = 11;
     if (qfe_validate(&in) != QFE_BAR) return 11;
     close[1] = NAN;
@@ -98,5 +137,6 @@ int main() {
     if (qfe_validate(&in) != QFE_QUANTITY) return 12;
     qty[3] = INT64_MAX;
     if (qfe_validate(&in) != QFE_OK) return 13;
-    return check_accounts();
+    if (const auto error = check_accounts()) return error;
+    return check_dividends();
 }

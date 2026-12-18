@@ -51,9 +51,9 @@ cmake --build build/n --parallel
 ctest --test-dir build/n --output-on-failure
 ```
 
-[ABI v1](../native/replay.h) uses synchronous row-major NumPy buffers in
-native byte order. UTC nanoseconds have shape `(sessions,)`. Quotes, cash
-dividends and reduced split fractions have shape `(sessions, symbols)`.
+[ABI v2](../native/replay.h) uses synchronous row-major NumPy buffers in
+native byte order. UTC nanoseconds have shape `(sessions,)`. Quotes, reduced cash
+dividend fractions and split fractions have shape `(sessions, symbols)`.
 Signed share instructions have shape `(accounts, sessions, symbols)`.
 The Python binding checks alignment, shape and dtype before passing addresses.
 The C++ side checks sizes, values and time order. Direct C callers must supply
@@ -66,7 +66,7 @@ The source package includes both C++ kernels. Wheels contain Python bindings
 and require a separate library for optional acceleration.
 
 GCC 13.3 Release on the N1 machine with fast math and contraction disabled
-took 8.16 µs per validation at one session and 25.21 µs at 300 sessions
+with the initial v1 prototype took 8.16 µs per validation at one session and 25.21 µs at 300 sessions
 (12 symbols, 16 accounts, constant prices, no actions or orders, median
 of seven groups of 500 calls including Python layout checks). Batch the
 whole horizon to amortize interface costs. These timings exclude simulation.
@@ -171,9 +171,10 @@ print(result.metadata)
   Volume at the close cannot cancel a fill at that morning's open.
   Orders, positions and reduced split fractions must fit signed 64-bit
   integers. A fractional split or native arithmetic overflow aborts the run.
-  Python retains decimal dividend inputs until computing each credit.
-  The native array stores a binary64 dividend per share. Check decisions
-  near floating-point boundaries against an independent ledger.
+  ABI v2 represents each dividend as a reduced fraction. The numerator
+  and denominator of the reduced total credit must each fit the exact
+  binary64 integer range through 2^53. This permits a single rounding
+  of the credit. Neither backend accepts masked quantity arrays.
 
 ## N6
 
