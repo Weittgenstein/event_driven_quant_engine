@@ -14,7 +14,7 @@ outputs/
 !.env.example
 .ipynb_checkpoints/
 
-# Book reference material: redistribution review pending
+# Private companion material, excluded from builds
 /code_reference/
 
 # Local database inputs and immutable research snapshots

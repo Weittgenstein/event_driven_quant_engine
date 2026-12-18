@@ -74,18 +74,38 @@ establish what is present in a build. Redistribution remains unresolved.
 
 | Material | Evidence and scope | Disposition for a public release |
 | --- | --- | --- |
-| Original daily engine | The root commit `f500387` identifies the book reference and explicitly leaves permissions open. [Migration notes](migration.md#changes-from-the-reference-implementation) describe the retained API and changed behavior. The [publisher](https://www.quantstart.com/successful-algorithmic-trading-ebook/) offers a separate code package. | Keep companion files excluded. Identify the edition, compare the original code with the initial and current implementations and establish terms for any retained material. |
+| Daily bar engine | [N1–N7](native_replay.md) replaced the early replay internals. The [initial migration](migration.md) documents the origins of the API. | Keep attribution and exclude companion files. The [source comparison](#daily-engine-comparison) closes the engineering review of this component. |
 | Literature evidence | `c6128b2` introduced two [abstract excerpts](literature.md#文献与版本) in the Python package. Source locators and summaries are separate fields. | Confirm the basis for reuse and applicable credit lines. If replacing excerpts with summaries, version the cards and revalidate stored digests and references. |
 | Market facts and results | `7744d2c` introduced [three securities' histories](historical_universe.md#真实样本的依据和边界). The source tree includes [AAPL verification values](tiingo.md#august-2020-aapl-reconciliation) and [study summaries](research_evidence.md). | Check the relevant data terms for these specific extracts and outputs. Exclude provider archives, account journals and research snapshots. |
 | Synthetic fixtures | The ten DEMO bars date to `f500387`. The packaged copy arrived in `970f52d`. The instrument and futures JSON examples label their inputs synthetic. | Include the reviewed examples and test fixtures. Review new files individually. |
-| Numerical references and native code | [QuantEcon comparisons](economics.md#ce2) reproduce parameters and numerical benchmarks. The C++20 [tick module](../native/CMakeLists.txt) uses project headers and the standard library. | Retain method citations. No upstream source tree was identified in these components. Check any future copied source and required notices separately. |
+| Numerical references and native code | [QuantEcon comparisons](economics.md#ce2) reproduce parameters and numerical benchmarks. The C++20 [tick and replay modules](../native/CMakeLists.txt) use project headers and the standard library. | Retain method citations. No upstream source tree was identified in these components. Check any future copied source and required notices separately. |
 
-The first review covers the modules named in the notice, the initial
-`examples/run_backtest.py` and `examples/run_grid_search.py` and related tests.
-Compare the versions with `git diff f500387 HEAD -- src/quant_engine examples tests`.
-Record the upstream version, applicable terms, required notices and modifications
-for each reused file. Record which paths can be distributed, which need changes
-and which must stay private. Resolve scope before choosing the project license.
+### Daily engine comparison
+
+The initial commit `f500387` names *Successful Algorithmic Trading* by
+Michael Halls-Moore. The locally supplied book and 44 companion Python
+files (37 distinct by content) were available after S6. No edition number
+or explicit redistribution terms for the code were found in those materials.
+The comparison was local. Neither the book nor the scripts are build inputs.
+
+- Compared the initial tree, S6 at `1fe9f75` and the replacement through
+  `ac3b0de`. The scan covered tracked Python files, including early examples,
+  strategies, performance metrics, parameter searches and tests. No complete
+  file matched by bytes and no complete function or class matched by Python
+  syntax tree with source positions omitted in any of those revisions.
+- Longest contiguous matches of Python names, operators, numeric tokens
+  and strings were 40, 39 and 18 tokens respectively. The S6 match involved
+  strategy and portfolio construction. The later match consists of NumPy
+  and pandas imports and the Sharpe function signature. Remaining matching
+  statements include invoking strategy and snapshot callbacks and setting
+  up account fields through the compatibility methods.
+- The replacement follows the [replay contract](native_replay.md#n1).
+  Preserve the public interfaces and attribution. No companion file is
+  proposed for redistribution. This review concerns the current source,
+  without changing earlier commits or the original tag. Similarity checks
+  describe observed matches and cannot establish authorship or license terms.
+
+### Dependency scope
 
 [Python dependencies](../pyproject.toml) are installed separately. The
 [Julia manifest](../src/quant_engine/economics/julia/Manifest.toml) includes

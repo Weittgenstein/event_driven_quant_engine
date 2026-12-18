@@ -1,10 +1,72 @@
 # QFE Infra · Validation record
 
-[Roadmap](roadmap.md) · [Run the current checks](publishing.md#validation) · [Consolidation](#consolidation) · [December 15](#december-15) · [December 14](#december-14) · [December 13](#december-13) · [December 12](#december-12)
+[Roadmap](roadmap.md) · [Run the current checks](publishing.md#validation) · [Bar replay](#native-bar-replay) · [Consolidation](#consolidation) · [December 15](#december-15) · [December 14](#december-14) · [December 13](#december-13) · [December 12](#december-12)
 
 These entries record local tests and independent checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
+
+## Native bar replay
+
+The [N1–N7 implementation](native_replay.md) keeps Python callback replay
+as the default. [Batch comparisons](native_replay.md#n7) use signed share
+instructions. These tests cover execution and accounting, with no live venue
+or investment performance claim.
+
+**Historical compatibility.** Run each wheel in a separate interpreter with
+the same dependencies. Recheck results with the [independent account
+audit](../src/quant_engine/comparison/audit.py). The S6 wheel at `1fe9f75`
+and the replacements at `ac3b0de` and `7de56a2` gave identical digests over the nine N1
+result tables on the following local [2015–24 snapshots](history_pilot.md#daily).
+Use sorted symbols, USD 100,000 and 50 bps slippage. The periodic target
+schedule is defined by the [N1 benchmark](../examples/benchmark_bars.py).
+The moving average uses 5 and 15 observations, 10 warmup sessions and
+seven shares per entry.
+
+| Snapshot | Strategy | Trading sessions | Orders / fills | Ledger SHA-256 prefix |
+| --- | --- | ---: | --- | --- |
+| XNAS, 12 stocks | Periodic targets | 2,516 | 4,076 / 4,076 | `e5fc66932bcfa379` |
+| XNAS, 12 stocks | Moving average | 2,506 | 2,275 / 2,275 | `6b9b3a76a41999e0` |
+| XNYS, 7 stocks | Periodic targets | 2,516 | 2,748 / 2,748 | `120b79cbc76f1f15` |
+| XNYS, 7 stocks | Moving average | 2,506 | 1,371 / 1,371 | `d4ec6fd77412f65e` |
+
+The two universes are selected historical samples. The XNYS replay excludes
+T because an adjustment represents a separate security distribution.
+The [union calendar correction](native_replay.md#n3) is covered separately.
+Do not overwrite archived identities. Use the [original implementation](publishing.md#replaying-earlier-results)
+for historical registries or in-progress missions.
+
+**Native and package checks.** Release and Debug CTest each passed the tick
+and cash replay checks on Linux. Debug enabled address and undefined behavior
+sanitizers with leak checking. Both `ac3b0de` and `7de56a2` source archives
+reproduced their direct wheels byte for byte using Python 3.12.3 and setuptools 78.1.0. A clean
+offline wheel installation with base dependencies passed `pip check` and
+`qfe demo`. The two-account example returned USD 100,798.70 and USD 100,398.70
+with Python and with a Release library built from each unpacked source archive. The implementation
+digest at `7de56a2` starts with `cb04d604318f`. No previous registry or task
+record was migrated.
+
+The `7de56a2` wheel also passed a fresh offline install and `pip check` under
+Python 3.13.15 with NumPy 2.5.5 and pandas 3.0.5. With no compiler on the
+executable search path, the Python API and both installed module names
+worked. `qfe demo`, `python -m qfe_infra demo` and the legacy
+`python -m quant_engine` with explicit DEMO directory and symbol produced
+identical CSVs for all six tables. Both batch accounts reached the same
+two balances with Python and the prebuilt native library. These are smoke
+checks on Linux. The full regression used Python 3.12.3.
+
+**Regression.** At `ac3b0de`, 2,297 tests passed in 421.12 seconds with
+zero skips. Repeated loading then exposed ten mapped copies of the same
+library in ten constructions. At `7de56a2`, one mapping remained. A
+[concurrent loading test](../tests/test_replay_abi.py) checks reuse and
+replacement at the same filename.
+
+The final `7de56a2` regression passed **2,298 tests in 425.41 seconds
+with zero skips**. Both full runs included 17 PostgreSQL integration checks,
+each run on its own disposable `quant_test_*` database with PostgreSQL
+16.16 and a private Unix socket. The database servers were stopped after
+the runs. The targeted checks overlap with these totals. Native LLM client
+coverage is unchanged.
 
 ## Consolidation
 

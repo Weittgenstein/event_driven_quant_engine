@@ -97,7 +97,9 @@ examples demonstrate behavior and provide no evidence of market performance.
 Features use information available at the close. Training requires mature
 labels. The default daily replay trades whole shares in a long-only USD cash
 account at a later open. Gaps can cause rejection. A missing bar can preserve
-a valuation but cannot produce a fill. See the [timing and execution rules](docs/backtesting.md#event-timing-and-execution)
+a valuation but cannot produce a fill. For repeated simulations, compare
+[independent cash accounts](docs/native_replay.md#n5) on the same bars
+using Python or an optional C++20 backend for fixed orders. See the [timing and execution rules](docs/backtesting.md#event-timing-and-execution)
 and [how position limits apply across fills](docs/backtesting.md#account-and-cost-assumptions).
 
 ## Documentation

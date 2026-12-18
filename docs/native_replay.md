@@ -61,12 +61,14 @@ the stated lengths and keep the arrays alive and unmodified during each call.
 
 Load only a trusted local build. The Linux loader uses a private temporary
 copy to bind the reported SHA-256 to the loaded bytes even after an in-place
-rebuild. The default Python workflow does not load or build a library.
+rebuild. Batch objects share one validated handle per binary digest within
+a process. Run state and output buffers are private to each invocation. The default Python workflow does not load or build a library.
 The source package includes both C++ kernels. Wheels contain Python bindings
 and require a separate library for optional acceleration.
 
-GCC 13.3 Release on the N1 machine with fast math and contraction disabled
-with the initial v1 prototype took 8.16 µs per validation at one session and 25.21 µs at 300 sessions
+On the N1 machine the initial v1 prototype (GCC 13.3 Release, fast math and
+contraction disabled) took 8.16 µs per validation at one session and
+25.21 µs at 300 sessions
 (12 symbols, 16 accounts, constant prices, no actions or orders, median
 of seven groups of 500 calls including Python layout checks). Batch the
 whole horizon to amortize interface costs. These timings exclude simulation.
@@ -184,3 +186,98 @@ between sellers while preserving every bar, price level and trade size.
 Local snapshots, feed recovery and execution reports require separate clocks.
 The shared practices are deterministic ordering, point-in-time checks,
 explicit buffer ownership and independent ledger tests.
+
+## N7
+
+### Correctness checks
+
+The [randomized comparisons](../tests/test_replay_differential.py) use eight
+seeds, four independent accounts each, four symbols, gaps, warmup, dividends,
+splits, changing lot sizes and slippage. Compare every ledger field and
+order, then cut off the inputs and compare the prefix again. An order
+accepted on the last visible close can change from pending to cancelled
+at a cutoff, so its terminal values and released funds depend on the horizon.
+
+One boundary test holds 200 million shares through a USD 1.13 dividend.
+Multiplying by an already rounded binary64 rate left cash one floating-point
+step below USD 226 million. This was enough to reject the next purchase.
+[ABI v2](../native/replay.h) reduces the fraction before multiplication,
+checks integer bounds and rounds only once. Both accounts now fund that
+purchase. Rebuild the library if using the earlier prototype.
+
+For details of the earlier implementation and comparison scope see
+[source provenance](publishing.md#daily-engine-comparison). For current
+test coverage, historical cross-checks and packaging see the
+[validation record](validation.md#native-bar-replay).
+
+### Reproduce the comparison
+
+After the [Release build](#n2), run the following in the activated environment.
+The historical commands require the research extra and matching local
+[historical exports](history_pilot.md#daily).
+
+```bash
+library=build/n/libqfe_replay.so
+python -m examples.benchmark_replay --library "$library" --accounts 1
+python -m examples.benchmark_replay --library "$library"
+python -m examples.benchmark_replay --library "$library" --every 1
+python -m examples.benchmark_replay --library "$library" --snapshot "$snapshot"
+```
+
+The [benchmark](../examples/benchmark_replay.py) alternates the backend
+order and drops one warmup per backend. Fixed orders alternate between
+buying and selling one to seven shares with account-specific offsets.
+The starting balance is USD 100,000, the cap is 40%, slippage is 50 bps
+and the commission is USD 0.013 per share with a USD 1.30 minimum.
+`prepared_ms` covers the public `run` call including input copy, layout
+checks, simulation, dense outputs, fingerprints and result validation.
+Total time adds CSV parsing, alignment, conversion, source hashing and
+library selection. The process can reuse the loaded image after warmup.
+Fixture generation, snapshot verification, backend comparison, Decimal
+audit and tabular expansion are outside the timers.
+
+### Results and adoption
+
+Measured at `7de56a2` under the [N1 environment](#n1), GCC 13.3 Release
+(`-O3 -DNDEBUG -fno-fast-math -ffp-contract=off`), ABI 2, library SHA-256
+prefix `3f318ba89b60`. One process submitted a batch to a single-threaded
+kernel. Each row uses nine timed runs per backend, with medians and a
+descriptive p95 in milliseconds. Throughput counts account × session ×
+symbol cells per second, including zeros, using the median total.
+The speedup divides Python total by native total. It includes the cost
+of Python events and callbacks on the default path.
+
+| Input | Fills | Python prepared | C++ prepared | Python total | C++ total | Python p95 | C++ p95 | Speedup | Cells/s Python / C++ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Synthetic, 1 account | 720 | 49.55 | 0.39 | 212.28 | 157.10 | 260.90 | 170.31 | 1.35× | 16959 / 22915 |
+| Synthetic, 8 accounts | 5748 | 484.52 | 0.88 | 637.32 | 155.48 | 767.33 | 229.36 | 4.10× | 45189 / 185229 |
+| Synthetic, 8 accounts, daily | 28704 | 2203.80 | 1.61 | 2357.14 | 163.43 | 2580.41 | 254.42 | 14.42× | 12218 / 176223 |
+| Historical, 3 stocks | 3610 | 462.20 | 0.68 | 519.65 | 59.67 | 531.25 | 61.06 | 8.71× | 34777 / 302871 |
+| Historical, XNAS 12 | 48283 | 4982.28 | 6.01 | 5310.33 | 324.28 | 5592.59 | 463.97 | 16.38× | 45484 / 744831 |
+| Historical, XNYS 7 | 28168 | 3165.06 | 3.42 | 3364.98 | 198.36 | 3506.70 | 328.01 | 16.96× | 41871 / 710296 |
+
+Synthetic rows use 300 sessions and 12 stocks. Historical rows use eight
+accounts, with 753 sessions for the three stocks and 2,516 for the two
+larger snapshots. The instruction interval is five sessions except in
+the daily row. All status and position cells matched exactly. The maximum
+absolute difference across numeric ledger fields was zero. Conditional
+on the recorded fills, an independent Decimal reconstruction for the
+first account in each row differed by less than USD 7.61e-10. The
+[decision checks](../tests/test_native_account.py) test acceptance
+and rejection separately.
+
+The dense ledger takes 25 bytes per cell plus 32 bytes per account-session,
+excluding array headers and inputs. The 12-stock historical result used
+6,682,496 bytes. Separate single-run processes including Python and the
+verified panel reached 179,368 KiB and 147,684 KiB peak RSS respectively
+(Python, native). The C++ working state is linear in symbol count. Each
+risk check can re-sum the symbols to preserve ordering and precision.
+A dense rebalance can therefore take quadratic work in the number of symbols.
+
+Keep the native backend opt-in for repeated fixed instructions. Input
+preparation dominates small runs. Keep Python for feedback policies, custom
+strategies and the default installation. These timings are sensitive to host
+load. A final rerun of the N1 callbacks alone took 214.41 ms synthetic and
+127.53 ms historical with unchanged digests. Compare the two paths within
+each row here. The N1 and N3 strategies have different semantics from these
+fixed orders. No throughput claim applies to exchange matching or live trading.

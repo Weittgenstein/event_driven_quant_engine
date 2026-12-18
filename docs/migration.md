@@ -1,6 +1,10 @@
 # Migration from the reference code to v0.1.0
 
-This guide describes the code migration from the book reference implementation.
+This guide describes the initial migration from the book reference implementation.
+The later [N1–N7 replacement](native_replay.md) retains strategy callbacks and
+the public events. It replaces the internal queue dispatcher, bar cursor,
+cash ledger and matching logic. Use published windows in place of the
+former internal CSV iterator.
 For the package rename, see the [installation migration](publishing.md#project-identity).
 For a new integration, start with the [strategy tutorial](extensions.md).
 The reference `code_reference/` material is not included in this WSL checkout
@@ -52,6 +56,7 @@ Subclass `Strategy`, accept `(bars, events, **params)`, and call the parent
 initializer. Implement `calculate_signals(event)` and use `emit_signal()` for
 `LONG`/`EXIT`. Consult `self.positions` and `self.pending_symbols` before
 submitting another signal.
+For a signed quantity use [emit_shares](native_replay.md#n4).
 For a [batch of target weights](allocation.md#executing-a-batch), use
 `emit_targets(weights)` once at the trading close. Custom portfolios must
 handle `TargetWeightsEvent` in `update_signal` to support these strategies.

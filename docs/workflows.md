@@ -101,6 +101,9 @@ Use `.[research,risk]` for these studies. The tick benchmark has a Python path a
 
 | Question | Command | Guide |
 | --- | --- | --- |
+| How much time goes to bar publication and Python strategies? | `python -m examples.benchmark_bars --profile` | [Callback replay](native_replay.md#n1) |
+| How do fixed trade schedules compare across accounts? | `python -m examples.benchmark_replay --library build/n/libqfe_replay.so` | [Build both kernels](native_replay.md#n2) · [Batch comparison](native_replay.md#n5) |
+| Which outcomes require an order book? | `python -m pytest -q tests/test_replay_clocks.py` | [Simulation clocks](replay_clocks.md) |
 | How fast is receive-ordered tick sequence validation? | `python examples/tick_benchmark.py` | [Python and optional C++20](ticks.md) |
 | How do books and order flow recover after a sequence gap? | `python examples/book_replay.py` | [Trades and L1–L3 replay](book_replay.md) |
 | What changes when traders react to liquidity? | `python examples/interactive_markets.py` | [Interactive books and finite populations](interactive.md) |

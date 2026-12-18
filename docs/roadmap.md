@@ -28,17 +28,20 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### N7 — Differential and release checks
+### LLM2 — Outstanding native client verification
 
-Reconcile both backends, measure the supported workloads and review source and package contents.
+N1–N7 are complete. The remaining research acceptance item is the
+[isolated native client check](llm_agents.md#外部客户端). Verify discovery,
+execution, recovery, replay and denial with the missing clients. SDK profiles
+alone cannot close this item. No new research cycle or live deployment is scheduled.
 
 ## Native simulation and trading core
 
-Work through N1–N7 in order. Replace the early bar replay internals against
-the project's own contracts and independent ledgers. Keep the Python API,
-CLI, extension points and a compiler-free default. Evaluate C++20 for
-repeated cash-equity simulations with fixed close instructions. Keep adaptive
-Python callbacks, allocation and other account models available separately.
+N1–N7 replaced early bar replay internals against the project's contracts
+and independent ledgers. The Python API, CLI, extension points and default
+installation remain compiler-free. [Measured gains](native_replay.md#results-and-adoption)
+support the optional C++20 backend for fixed close instructions. Adaptive
+strategies and allocation still use Python callbacks.
 
 | Step | Goal | Acceptance | Status |
 | --- | --- | --- | --- |
@@ -48,7 +51,7 @@ Python callbacks, allocation and other account models available separately.
 | N4 | Implement order handling and the cash ledger | Check close reservations, next-open gaps, sequential risk at common marks, lots, fees, splits, dividends and terminal reasons. Compare C++ orders, fills, holdings, cash and NAV with Python and independent arithmetic. | [Complete](native_replay.md#n4) |
 | N5 | Support Python strategies and batched accounts | Run existing injected strategies unchanged. Expose an explicit backend for independent accounts sharing aligned bars. Verify batch versus separate runs, isolation, reproducible backend identity and rejection of unsupported semantics. | [Complete](native_replay.md#n5) |
 | N6 | Evaluate reuse in high-frequency simulation | Test ordering and missing-data boundaries against tick and book fixtures. Document what can be shared and what requires exchange clocks, depth, latency and separate allocation rules. | [Complete](native_replay.md#n6) |
-| N7 | Decide adoption and review the replacement | Run randomized differential checks, historical replay, sanitizer checks, the full regression suite and local package checks. Report workload, toolchain, memory, throughput and latency including conversion. Retain native acceleration only for measured gains. Record the comparison with the original material and the remaining distribution scope. | Planned |
+| N7 | Decide adoption and review the replacement | Run randomized differential checks, historical replay, sanitizer checks, the full regression suite and local package checks. Report workload, toolchain, memory, throughput and latency including conversion. Retain native acceleration only for measured gains. Record the comparison with the original material and the remaining distribution scope. | [Complete](native_replay.md#n7) |
 
 These engineering checks leave publication, license selection and Git history
 changes to a separate decision. See [source provenance](publishing.md#scope-and-provenance).
@@ -64,13 +67,6 @@ changes to a separate decision. See [source provenance](publishing.md#scope-and-
 | S4 | Index [models and calibrations](models.md), [research results, reproduction steps and limits](research_evidence.md) | Complete |
 | S5 | Fix [position limits across fills](backtesting.md#opening-position-limits). Check [mission permissions and recovery](llm_agents.md#llm5), configuration, public interfaces, external projects and [earlier results](publishing.md#replaying-earlier-results). | [Complete](validation.md#s5-engineering-reliability-and-compatibility) |
 | S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | [Checks complete](validation.md#s6-source-and-distribution-checks), public release on hold |
-
-### LLM2 — Outstanding native client verification
-
-This research requirement remains open through consolidation. When a missing
-native client is available, repeat the [isolated client checks](llm_agents.md#外部客户端)
-for discovery, execution, recovery, replay and denial. SDK profiles alone
-cannot close this item. No further research cycle or live deployment is scheduled.
 
 ## Execution sequence
 

@@ -8,19 +8,16 @@ records provenance and open questions. It grants no additional rights.
 
 The initial project record (`f500387`, also tagged `v0.1.0`) identifies
 Michael Halls-Moore's [Successful Algorithmic Trading](https://www.quantstart.com/successful-algorithmic-trading-ebook/)
-as the reference for the event-driven engine. It describes migration from
-the book implementation. The publisher lists a book and code package.
-The exact edition, original files and terms for distributing adapted code
-were unavailable for comparison. The original companion archive is excluded.
+as the reference for the first event-driven implementation. The companion
+material is excluded. The supplied book and code did not identify an
+edition number or an express redistribution grant for the code.
 
-Review the initial daily engine, in particular `quant_engine` modules
-`backtest`, `data`, `event`, `execution`, `portfolio`, `strategy`,
-`performance`, `optimisation` and the buy-and-hold and moving-average
-strategies, alongside the initial examples. The queue, component roles,
-event names and several methods persist. Changes include timestamped events,
-new order and fill contracts, cash and cost checks and revised CSV handling.
-The migration guide in the source distribution details these changes.
-File history alone cannot identify the extent of text or code reuse.
+N1–N7 replaced the bar cursor, event scheduling, account and matching
+internals and added an optional C++20 engine for fixed signed orders.
+The project retains compatible component names, events and callback
+interfaces. The source distribution records the comparison and scope
+in `docs/publishing.md`. This applies to the current tree. Earlier Git
+revisions and the historical tag are unchanged.
 
 ## Embedded material
 

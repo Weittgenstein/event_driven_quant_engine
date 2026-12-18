@@ -20,7 +20,7 @@ that needs access, including scheduled jobs.
 | [European option pricing](derivatives.md) and [portfolio risk](risk.md) | `pricing` or `risk` respectively | CPU and the study inputs |
 | [Statistical learning](ml.md) and [neural models](advanced_models.md) | `ml` or `advanced` respectively | Training data or a synthetic example. The neural studies can run on CPU. |
 | [Structural models](economics.md#ce1) | Study-specific, e.g. `econometrics` for CE1 | Julia and an initialized package depot |
-| [Native tick scanner](ticks.md) | Base install | Optional C++20 compiler and CMake to build the library from `native/` |
+| [Native tick scanner](ticks.md) and [batched cash accounts](native_replay.md#n5) | Base install | Optional C++20 compiler and CMake to build the library from `native/` |
 | [Local research tools](llm_agents.md#本地研究工具) | `tools` | A private directory for the offline task |
 | [Agent integrations](llm_agents.md#外部客户端) | `mcp` for MCP or `qah` for local inference | An external client or a compatible local GGUF file |
 | [Persistent paper accounts](paper_accounts.md) | `tools`, plus `research` for snapshots and `risk` for supervised drills | A private account directory and a host for [scheduled supervision](paper_supervision.md) |
