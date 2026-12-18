@@ -259,6 +259,8 @@ separate.
 The separate [candidate workflow](../.github/workflows/testpypi.yml) uploads
 a public release candidate to [TestPyPI](https://test.pypi.org/) only.
 It runs on manual dispatch. Pushing to `main` runs verification only.
+For `0.2.0rc1`, use the [recorded hashes and installation results](validation.md#testpypi-candidate)
+to check the published files. Repeat the readback without another upload.
 
 ### One-time configuration
 

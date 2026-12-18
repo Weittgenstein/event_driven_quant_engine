@@ -2,9 +2,35 @@
 
 [Roadmap](roadmap.md) · [Run the current checks](publishing.md#validation) · [Bar replay](#native-bar-replay) · [Consolidation](#consolidation) · [December 15](#december-15) · [December 14](#december-14) · [December 13](#december-13) · [December 12](#december-12)
 
-These entries record local tests and independent checks from December 2026.
+These entries record local and hosted checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
+
+## TestPyPI candidate
+
+On December 18, 2026 the [push checks](https://github.com/Weittgenstein/qfe-infra/actions/runs/50260776605)
+passed on Python 3.11–3.13 at `daaabf6` on `main`. The [manual run](https://github.com/Weittgenstein/qfe-infra/actions/runs/50260948208)
+then built [qfe-infra 0.2.0rc1](https://test.pypi.org/project/qfe-infra/0.2.0rc1/)
+with Python 3.12.16 and setuptools 84.2.1. All 74 targeted tests and both
+strict Twine checks passed. The `testpypi` job environment used GitHub OIDC
+to publish the two checked files to TestPyPI.
+
+| File | SHA-256 from the original build record |
+| --- | --- |
+| `qfe_infra-0.2.0rc1-py3-none-any.whl` | `d71fec7ff3f7faa3b0c636a2515d4cfee6f3e931bdc216d86303ac8cbf5503d4` |
+| `qfe_infra-0.2.0rc1.tar.gz` | `e7481409c836cfdfe0f7cb3445335630bb30efb1f96d53f11e5891104165bcc9` |
+
+Both TestPyPI metadata digests and both downloads matched the build record.
+The wheel resolved separately by pip from the TestPyPI simple index matched
+the direct download byte for byte and passed a clean install on Python 3.12.16.
+
+An independent local download matched both original GitHub artifacts byte
+for byte. Fresh environments on Python 3.11.18, 3.12.3 and 3.13.15 installed
+that wheel with locally cached dependencies. In all four environments,
+`pip check` passed and the [installed API and CLI checks](../tools/smoke_release.py)
+reproduced one DEMO fill and USD 100,798.70 final equity with both module names.
+This rehearsal covered distribution and installation only. It created no
+Git tag, GitHub Release or production PyPI release.
 
 ## TestPyPI preflight
 
@@ -17,8 +43,7 @@ passed actionlint 1.7.12. All 88 local release, workflow, sign-off and
 readback tests passed. Synthetic index responses exercised propagation
 delays, wrong versions, missing or withdrawn files, redirects and mismatched
 hashes. Both candidate distributions passed Twine 7.0.0 strict checks.
-These are preflight results. Confirmation of an upload requires the
-TestPyPI run's own build record, remote digests and installation result.
+The [subsequent upload](#testpypi-candidate) used the hosted build record.
 
 ## Distribution workflow
 
