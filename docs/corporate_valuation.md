@@ -93,7 +93,8 @@ later benefits to operating risk until the last year before payment.
 The adjusted present value (APV) discounts unlevered cash flows at kU
 and adds the tax benefits once. The FCFF approach includes them in WACC.
 Do not add them again. These are linked calculations under one policy.
-The inferred kU provides a consistency check, not an independent cost estimate.
+The inferred kU checks consistency with the supplied costs. Estimating
+operating risk independently would require separate evidence.
 
 | Calculation | Synthetic result in USD |
 | --- | ---: |
@@ -137,3 +138,94 @@ as well, install it separately and run
 that API is zero at the valuation date. The final entry includes both the
 year-three flow and the continuing value. The base command records a null
 external check when this option is omitted.
+
+## Phase 33 · Capital budgeting and financial policy
+
+Does borrowing add value to a given investment? In this example debt
+reduces corporate taxes by USD 1.15 in present value. An origination fee
+of USD 1.20 more than offsets that saving. To isolate each effect, hold
+the physical investment and operating cash flows fixed.
+
+```bash
+python examples/corporate_policy.py
+```
+
+The [study](../examples/corporate_policy.py) writes `budget.csv`,
+`scenarios.csv`, `ledger.csv` and `summary.json`. The JSON file includes
+the inputs for all seven financing cases and all three project choices.
+
+```python
+from qfe_infra.corporate.policy import Financing, Project, evaluate_project
+
+project = Project(investment=120, operating_cash=(42, 55, 65),
+                  depreciation=(40, 40, 40), rate=.05)
+loan = Financing(debt=(60, 40, 20, 0), tax_rate=.25,
+                 fee_rate=.02, repurchase_fraction=.5)
+results, ledger = evaluate_project(project, loan)
+print(results["adjusted_npv"], ledger[["equity", "lender", "tax", "fee"]])
+```
+
+### Selecting a project
+
+`capital_budget` evaluates mutually exclusive, indivisible alternatives.
+It selects the highest positive unlevered NPV within a cap on the initial
+outlay. It breaks ties by name and returns `None` if all feasible projects
+have nonpositive NPV. The synthetic budget of 120 excludes a project worth
+39.74 net of its 150 outlay. Of the two affordable alternatives, one loses
+31.92 and the other earns 26.04 in present value before taxes and fees.
+The second step compares financing policies for the latter project.
+This decision assumes access to equity at inception. Different financing
+terms across projects could change their ranking.
+
+### Comparing financing and payout
+
+All payments are certain, annual and denominated in nominal USD. The
+risk-free rate is 5%. A new asset costs 120 at date zero, depreciates
+fully and has no salvage value. Operating cash is before interest and
+corporate tax. There are no changes in working capital or additional
+investments. Debt is issued at par with a fixed amortization schedule.
+The project must be able to service the debt every year. The calculation
+rejects any shortfall beyond rounding error. Risky debt and default need
+a different model.
+
+| Financing policy | Project NPV in USD |
+| --- | ---: |
+| Equity, no taxes or costs | 26.0361 |
+| Debt of 60, no taxes or costs | 26.0361 |
+| Same debt, half of interim distributions through repurchases | 26.0361 |
+| Equity, 25% corporate tax | 16.7595 |
+| Debt of 60, 25% corporate tax | 17.9052 |
+| Debt of 60, 2% fee and no taxes | 24.8361 |
+| Debt, corporate tax, fee and repurchases | 16.7052 |
+
+The first three rows illustrate financing and payout irrelevance under
+frictionless conditions. In the tax cases interest can reduce taxable
+income to zero. Unused deductions expire. In year one, operating earnings
+after depreciation are 2 and interest is 3, so the shield is only 0.50.
+The remaining shields are 0.50 and 0.25. Discount all three at 5%, add
+them to the all-equity NPV under the same tax rate and subtract the
+nondeductible issuance fee once. The [fixed debt schedule](https://ocw.mit.edu/courses/15-402-finance-theory-ii-spring-2003/51227cf624ebb0b4043c743d84e1335d_lec14awaccapv.pdf)
+differs from the annual market leverage reset in Phase 32.
+
+### Auditing transfers
+
+The [policy module](../src/quant_engine/corporate/policy.py) treats a
+payment to an investor as positive. At inception both lenders and owners
+contribute funds. On every date, equity cash, lender cash, tax and fees
+must sum to operating cash less investment. The lender earns the safe
+rate and has zero NPV. Equity NPV includes the initial contribution.
+
+Each interim distribution is split between a dividend and a repurchase.
+The tender price is the value remaining after the dividend, including
+cash earmarked for repurchases, divided by the shares outstanding before
+the tender. The issuer can retire fractional shares at this price. When
+there is no continuing equity value it distributes all residual cash as
+a dividend. There are no investor taxes or trading costs.
+
+`audit_policy` revalues the transfers with 40-digit decimal arithmetic.
+It uses direct discounted sums for the continuing claim and recomputes
+the shares remaining from the relative values of continuing and tendered
+claims. [Tests](../tests/test_corporate_policy.py) verify the return to
+a shareholder who never tenders, reconstruct the exported cases, alter
+balanced transfers and check agreement with the Phase 32 model for a
+one-period loan with a fully usable interest deduction.
