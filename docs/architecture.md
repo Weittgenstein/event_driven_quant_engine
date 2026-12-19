@@ -235,6 +235,11 @@ Copying code or maintaining a fork needs a concrete gap, provenance,
 [redistribution review](publishing.md#scope-and-provenance) and a plan to track
 upstream changes. Recheck reference results when upgrading a solver.
 
+The [corporate finance library assessment](corporate_finance.md#library-choices)
+applies these criteria to filing validation, forecasts, valuation and industrial
+organization. Keep specialist dependencies optional. Record which library
+produced an estimate and which independent calculation checked it.
+
 ### Python and Julia process boundary
 
 Start with one Julia subprocess per batch of solves. Python selects the dated
@@ -720,6 +725,25 @@ coefficients before the first evaluation origin. Only filtered states and
 observable lags update. Both models share the first-release calendar and
 one action set. Training identification, forecast losses and the synthetic
 utility comparison remain separate. Revised GDP is a retrospective stress.
+
+### Corporate finance and product markets
+
+The [third research cycle](corporate_finance.md) connects an issuer's
+financial statements to product markets, corporate decisions and the
+valuation of investor claims. Preserve four boundaries as the models evolve.
+
+| Boundary | Responsibility |
+| --- | --- |
+| Filing to statement | Keep the original fact, units, fiscal period, publication and availability times. Record each derivation and amendment. Extend the [quarterly schema](fundamentals.md) without changing the meaning of existing fields or historical factors. |
+| Operations to forecast | Distinguish realized accounts, forecasts conditional on information at the cutoff and counterfactual scenarios. Map products to issuers and fiscal periods explicitly. [Investor demand](asset_demand.md) and product demand have different observations and identifying assumptions. |
+| Firm to claim | Specify the investment and financing policy, taxes, payment dates and claimant. Reconcile the value of operations to common equity before converting to a per-share value. A [kernel normalized for excess returns](../src/quant_engine/asset_pricing/kernels.py) needs a discount level before it can price cash payments. |
+| Research to decision | Verify forecasts against later disclosures, check pricing identities independently and evaluate any portfolio rule in a separate replay. A market quote is an observation. A valuation depends on the analyst's assumptions. Neither confers order authority. |
+
+Python owns the dated input selection, estimation and independent checks.
+Use the [Julia batch interface](#python-and-julia-process-boundary) for
+structural firm and equilibrium solves. Users retain their issuer coverage,
+proprietary assumptions, forecasts and investment mandates. External clients
+and QAH should call the same research operations under explicit grants.
 
 ### Economic research priorities
 

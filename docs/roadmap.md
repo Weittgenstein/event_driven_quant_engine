@@ -16,7 +16,7 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 LLM1 and [LLM3–LLM18](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
-| Track | Owns |
+| Track through 0.2.0 | Owns |
 | --- | --- |
 | [Phase 1–28](#research-and-engineering-sequence) | Research data, financial models, accounts, execution, market simulation and paper operations |
 | [CE1–CE14](#computational-economics-with-julia) | Computational economics, structural estimation, equilibrium pricing and mean field games |
@@ -28,12 +28,35 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### Post-release planning
+### Phase 29A · Reconcile a dated set of financial statements
 
-[Version 0.2.0](validation.md#public-release-020) closes the first production
-release cycle. The maintainer has not selected a new development milestone.
-The [remaining native client checks](#llm2--outstanding-native-client-verification)
-stay deferred with A2.
+**Planned.** Reconstruct the income statement, balance sheet and cash flow
+statement for [one synthetic issuer](corporate_finance.md#phase-29a-acceptance).
+Match the original and amended filings exactly in whole dollars. Detect a
+broken reconciliation and show that a late amendment leaves every earlier
+snapshot unchanged.
+
+## Corporate Finance, Fundamental Analysis & Industrial Organization
+
+The third research cycle follows [0.2.0](validation.md#public-release-020).
+It asks how product market competition and corporate decisions affect cash
+flows, the prices of financial claims and investor outcomes. All nine
+milestones below are planned. The [research design](corporate_finance.md)
+defines the starting evidence, data requirements and candidate libraries.
+The [LLM2 client checks](#llm2--outstanding-native-client-verification)
+remain deferred with A2.
+
+| Milestone | Scope | Acceptance |
+| --- | --- | --- |
+| Phase 29 · Financial accounting | 29A three-statement reconciliation, then 29B archived SEC filings | Apply the same checks to dated issuer records. Trace each amount to its source, reconcile quarters to annual flows and report missing or conflicting facts. |
+| Phase 30 · Financial statement analysis | Earnings quality, DuPont decomposition, working capital and return on invested capital | Rebuild ratios from the statements. Explain differences in operating and financing classifications and test missing or invalid denominators. |
+| Phase 31 · Financial forecasting | Direct cash flow forecasts and linked projections of the three statements | Compare seasonal, financial ratio, econometric and ML forecasts on the same first releases. Check accounting identities and report uncertainty and missing targets. |
+| Phase 32 · Corporate valuation | Cost of capital, discounted cash flow, dividends, adjusted present value and comparable companies | Reconcile firm and equity approaches under matched financing assumptions. Recover a known value, vary growth and reinvestment together and test dilution. |
+| Phase 33 · Corporate financial policy | Capital budgeting, leverage, tax shields, dividends and repurchases | Recover financing irrelevance in a frictionless fixed-investment case. Introduce one friction at a time and reconcile transfers to each claimant. |
+| CE15 · Industrial organization | Product demand, supply, markups, price responses and entry | Recover known elasticities, check pricing conditions and trace a cost shock into issuer profit. Verify entry against a known cost threshold. |
+| CE16 · Dynamic corporate finance | Investment, liquidity, borrowing and default under uncertainty | Recover [CE9](investment.md) under its financing and timing assumptions. Check feasibility, policy values, default payoffs and convergence against an independent solve. |
+| CE17 · Production-based asset pricing | Household pricing kernels, firm choices and equilibrium claims | Verify optimality, resource constraints, clearing and held-out claim prices. Reconcile with Phase 32 under shared assumptions. |
+| LLM19 · Fundamental research | A dated, reproducible issuer study with independent review | Compare a scripted baseline and an agent at matched information and budgets. Audit sources, forecasts, valuation and counterevidence. Test denial and interrupted recovery. |
 
 ## Native simulation and trading core
 
@@ -96,15 +119,17 @@ See [the checks and their scope](validation.md#community-and-external-use).
 
 ### LLM2 — Outstanding native client verification
 
-The remaining research acceptance item is deferred with A2. Verify
+These checks remain deferred with A2. Verify
 discovery, execution, recovery, replay and denial with the missing clients
 in [isolated workspaces](llm_agents.md#外部客户端). SDK profiles alone
-cannot close this item. No new research cycle or live deployment is scheduled.
+cannot close this item. Live deployment requires a separate decision.
 
 ## Execution sequence
 
-Follow each row left to right, then move to the next row. This is the default
-work order. Only the prerequisites in the track descriptions are technical
+Rows 1–15 record the first two cycles, including the deferred LLM2 checks.
+For the [third cycle](#corporate-finance-fundamental-analysis--industrial-organization),
+start at row 16. Follow each row left to right, then move to the next row.
+Only the prerequisites in the track descriptions are technical
 dependencies. A user-directed task can take priority. After a verified increment,
 record the evidence, update the status and put the first remaining acceptance
 item under **Next milestone**. Keep one such item across all three tracks.
@@ -126,6 +151,10 @@ item under **Next milestone**. Keep one such item across all three tracks.
 | 13 | LLM15 → LLM16 → CE13 | Isolate generated research code and measure discovery failures before expanding estimation. |
 | 14 | 27 → CE14 → LLM17 | Compare estimated structural predictions and coordinated research with fixed policies. |
 | 15 | 28 → LLM18 | Exercise operations before running longer autonomous paper mandates. |
+| 16 | 29A → 29B → 30 | Reconcile statements before interpreting ratios or estimating operating drivers. |
+| 17 | 31 → 32 → 33 | Score cash flow forecasts before valuation. Establish a financing baseline before varying corporate policy. |
+| 18 | CE15 → CE16 → CE17 | Model competition, then firm choices and equilibrium prices. Compare the structural predictions with the frozen Phase 31 forecasts. |
+| 19 | LLM19 | Give the agent the same dated inputs, tools and independent checks as a human analyst. |
 
 Ranges include all intermediate steps. For Phase 19, document the benchmark
 decision even if no native kernel is justified. For external integrations, record
@@ -462,9 +491,9 @@ to verify a new checkout.
 - Non-overwriting exports and sequential parameter sweeps with isolated state.
 - Synthetic, hand-checkable data and automated acceptance tests.
 
-### Implemented additions (Unreleased)
+### Implemented additions in 0.2.0
 
-These additions are included in the source candidate for the first QFE Infra release.
+These additions shipped in the [first QFE Infra release](validation.md#public-release-020).
 
 - Optional PostgreSQL 16 storage with versioned schema migrations.
 - Validated raw daily OHLCV, exact-decimal ingestion, transactional writes,
