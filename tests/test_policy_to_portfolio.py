@@ -65,7 +65,10 @@ def example(tmp_path_factory):
 
 
 def test_six_ledgers_prices_and_decision_costs(example, tmp_path):
-    audit.verify(example)
+    report = audit.summary(audit.verify(example))
+    assert report.startswith("# From policy news to a portfolio")
+    assert report.count("| survey |") == report.count("| pooled |") == 3
+    assert "Synthetic experiment" in report and "120 events" in report
     expensive = study.run(tmp_path, 123, 100.)
     audit.verify(expensive)
     for path in (example, expensive):

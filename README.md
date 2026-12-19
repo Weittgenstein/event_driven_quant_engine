@@ -113,7 +113,8 @@ Change the cost from 2 to 10 basis points. The forecasts stay the same,
 but the optimal orders change. On the default reset path the survey account
 makes 52 fills at 2 bp and 38 at 10 bp. A separate
 [verifier](examples/policy_to_portfolio/verify.py) reconstructs the pricing
-and accounts with the Python standard library. The example uses reference
+and accounts with the Python standard library. It prints a Markdown report
+after every ledger passes. The example uses reference
 responses by default. [Recompute them with Julia](examples/policy_to_portfolio/README.md#recompute-the-economic-inputs)
 or [check the results across seeds](docs/research_evidence.md#policy-news-and-trading-costs).
 The simulated survey contains information by design. No historical

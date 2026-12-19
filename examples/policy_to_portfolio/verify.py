@@ -132,10 +132,50 @@ def verify(folder):
             ledger = read(folder / design / f"{name}.csv", 120)
             scores[name] = account(ledger, bars, test, result["forecasts"][name], gross, cost, report["rules"][name])
         check(report["paired_mse_gap"]["mean"], scores["survey"]-scores["pooled"], "paired gap", 1e-14)
-        print(f"{design} verified, survey NAV {report['rules']['survey']['final_nav']:.2f}")
+    return result
+
+
+def summary(result):
+    """Render only after all six ledgers pass, including the last one."""
+    lines = [
+        "# From policy news to a portfolio",
+        "",
+        f"Synthetic experiment with seed {int(result['seed'])}, {result['cost_bps']:g} bp per side "
+        "and USD 100,000 per account. All six ledgers passed the independent checks.",
+        "",
+        "## Impact of tightening and insurance pricing",
+        "",
+        "| Exposure | Consumption (goods) | Equity change (%) | Insurance premium | Test Euler moment |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    for name in ("fixed", "reset", "reverse"):
+        c, r = result["responses"][name][2]
+        report = result["designs"][name]
+        lines.append(f"| {name} | {c:.6f} | {100*r:.5f} | {report['insurance']:.6f} | {report['euler']:.6f} |")
+    lines.extend([
+        "",
+        "## Forecast and execution over 120 events",
+        "",
+        "| Exposure | Rule | MSE × 10⁶ | Fills | Slippage (USD) | Final NAV (USD) | CE gross return |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for name in ("fixed", "reset", "reverse"):
+        for rule in ("pooled", "survey"):
+            stats = result["designs"][name]["rules"][rule]
+            lines.append(f"| {name} | {rule} | {stats['mse']*1e6:.4f} | {stats['fills']} | "
+                         f"{stats['slippage']:,.2f} | {stats['final_nav']:,.2f} | "
+                         f"{stats['certainty_equivalent_gross']:.7f} |")
+    lines.extend([
+        "",
+        "The dealer prices insurance from training frequencies. The test Euler moment is the",
+        "mean discounted excess payoff. CE measures the investor's one-period certainty",
+        "equivalent. The simulated survey contains predictive information by construction.",
+        "The audit takes the economic responses and fitted probabilities as inputs.",
+    ])
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    verify(parser.parse_args().directory)
+    print(summary(verify(parser.parse_args().directory)))

@@ -33,7 +33,9 @@ data subscription, credentials, model weights or database. Each run creates
 a new directory. Keep `events.csv`, `summary.json` and all three subdirectories
 together. A missing summary means the run did not finish.
 
-The verification command runs without third-party packages. It recomputes
+The verification command prints a Markdown report after all six ledgers
+pass. Save it with `python -I -S verify.py "$report" > "$report/review.md"`.
+The verifier runs without third-party packages. It recomputes
 state prices, the held-out pricing moment, forecasts from the exported
 probabilities, optimal holdings by marginal utility, cash, fills and net
 asset value (NAV). It takes the response table and fitted probabilities
