@@ -28,14 +28,12 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### 5.6 — Publish and verify 0.2.0
+### Post-release planning
 
-Once the reviewed release PR is merged and both workflows pass on the
-same main commit, [prepare the five files](publishing.md#prepare-publish-and-verify).
-Use the reviewed commit for `v0.2.0` and the original files for the GitHub
-Release. Check the manifest digest before approving the PyPI upload.
-Verify both public distributions against that build and install the wheel
-resolved by pip. Keep the run IDs, commit and checksums with the release.
+[Version 0.2.0](validation.md#public-release-020) closes the first production
+release cycle. The maintainer has not selected a new development milestone.
+The [remaining native client checks](#llm2--outstanding-native-client-verification)
+stay deferred with A2.
 
 ## Native simulation and trading core
 
@@ -72,10 +70,11 @@ of the replay interfaces and the scope of the replacement.
 | Open-source preparation | Adopt Apache-2.0, DCO sign-off and software citation. Verify the [candidate](publishing.md#testpypi-rehearsal) and provide a [first evaluation](getting_started.md#evaluate-a-candidate). | [Verified locally](validation.md#open-source-candidate) at `0.2.0rc1`. |
 | Installation and release checks | Separate [installation, research and contribution paths](../README.md). Check version consistency, produce notes and checksums, and verify clean wheel installs on Python 3.11–3.13. | [Verified locally](validation.md#distribution-workflow). Push and pull request [verification](publishing.md#automated-verification) runs without publication. |
 | [TestPyPI rehearsal](publishing.md#testpypi-rehearsal) | Publish a reviewed candidate using GitHub OIDC, match both remote SHA-256 digests, and verify the installed API and CLI. | [Verified on TestPyPI](validation.md#testpypi-candidate) for `0.2.0rc1` at `daaabf6`. Production release remains separate. |
-| 5.2 · [Production workflow](publishing.md#production-releases) | Restrict upload to a reviewed final version on protected main. Check the original GitHub Release files, isolate OIDC and allow independent readback. | [Verified locally](validation.md#production-workflow) with GitHub environment rules confirmed. No production dispatch or upload. |
-| 5.3 · [Trusted publisher](publishing.md#configure-trusted-publishing-53) | Register the production workflow and environment with PyPI. | The maintainer confirmed registration. First use will test the binding. |
+| 5.2 · [Production workflow](publishing.md#production-releases) | Restrict upload to a reviewed final version on protected main. Check the original GitHub Release files, isolate OIDC and allow independent readback. | [Local verification](validation.md#production-workflow) and GitHub environment checks passed before the first release. |
+| 5.3 · [Trusted publisher](publishing.md#configure-trusted-publishing-53) | Register the production workflow and environment with PyPI. | Registered by the maintainer and exercised by the first upload. |
 | 5.4 · [Final version](../CHANGELOG.md#020) | Align package, replay and citation versions. Provide release notes and installation instructions. | Source version `0.2.0` prepared. |
-| 5.5 · [Release validation](validation.md#version-020) | Run the full regression, compare the source and wheel installations, and check the standalone studies. | Passed locally. Public index verification follows upload. |
+| 5.5 · [Release validation](validation.md#version-020) | Run the full regression, compare the source and wheel installations, and check the standalone studies. | Passed locally. |
+| 5.6 · [Public release](validation.md#public-release-020) | Publish the reviewed files on GitHub and PyPI and verify both downloads and the installed wheel. | [v0.2.0](https://github.com/Weittgenstein/qfe-infra/releases/tag/v0.2.0) published and verified. |
 
 ## Community and external use
 

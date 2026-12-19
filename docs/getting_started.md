@@ -19,8 +19,8 @@ distributions share files.
 ## Install from PyPI
 
 The [quickstart](../README.md#quickstart) installs the latest compatible
-release. For a study that requires version `0.2.0`, use the following
-commands once that version is available on PyPI.
+release. To reproduce a study with [version 0.2.0](https://pypi.org/project/qfe-infra/0.2.0/),
+pin the version in a fresh environment.
 
 ```bash
 python3 -m venv .venv
@@ -30,8 +30,9 @@ python -m pip check
 qfe demo --output-dir runs
 ```
 
-Before publication, use a [source revision](#install-a-specific-revision)
-or a [checked wheel](#install-a-wheel-in-a-separate-project). The earlier
+Use the [matching source archive](https://github.com/Weittgenstein/qfe-infra/releases/tag/v0.2.0)
+for the examples and [verify the files](validation.md#public-release-020)
+when reproducing a specific build. The earlier
 [`0.2.0rc1` build on TestPyPI](validation.md#testpypi-candidate) predates
 the standalone policy study. Keep the two indexes separate.
 
