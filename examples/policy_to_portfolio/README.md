@@ -14,8 +14,9 @@ QFE Infra interfaces and can be copied out of the repository.
 ## Run in a separate directory
 
 Copy this directory, including `requirements.txt`, into your own workspace.
-Use Python 3.11 or newer. Place one checked QFE Infra wheel in the copy.
-The first command below assumes you are in that directory.
+Use Python 3.11 or newer. Start in that directory with a checked QFE Infra
+wheel. To use the published version from PyPI instead, omit the wheel path
+from the install command and keep `-r requirements.txt`.
 
 ```bash
 python3 -m venv .venv

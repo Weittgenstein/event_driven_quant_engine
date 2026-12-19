@@ -1,8 +1,56 @@
 # QFE Infra release notes
 
-The first entry describes the version under development. The historical
-`v0.1.0` tag belongs to the original backtester. Use a full Git commit ID
-to distinguish builds made before a release.
+The historical `v0.1.0` tag belongs to the original backtester. Record the
+full Git commit ID when working from a checkout between releases.
+
+## 0.2.0
+
+QFE Infra connects economic models, financial research and simulated trading.
+Use the Python API, command line or an agent to run the same experiments on
+your own data and computing resources.
+
+### Try the release
+
+Install with `python -m pip install "qfe-infra==0.2.0"` on Python 3.11 or
+later, or install the attached wheel by local path. Run `qfe demo` to replay
+ten synthetic bars. One purchase and USD 1.30 in fees leave USD 100,798.70.
+The base installation needs no credentials, database, compiler or LLM.
+
+### From monetary policy to a trading account
+
+The source distribution includes a standalone experiment in
+`examples/policy_to_portfolio/`. Trace a policy surprise through household
+consumption, equity prices, a learned forecast and constrained portfolio
+choices. An independent checker reconstructs the six simulated accounts.
+The example states the assumptions connecting each model and uses synthetic
+data throughout.
+
+### Research and execution
+
+- Work with release vintages, financial statements and market observations
+  as they become available. Test asset pricing restrictions, forecasts and
+  investment outcomes separately.
+- Replay orders and reconcile fills, fees, positions and cash. The optional
+  C++20 backend accelerates batches of fixed orders on shared bars. Python
+  remains the default and supports adaptive strategies.
+- Use the same domain tools from external agents and the local mission
+  runtime. Research, holdout evaluation and paper orders require separate
+  permissions. Native client coverage remains partial. This release does
+  not enable live trading.
+
+### Compatibility and distribution
+
+Use `qfe_infra` and `qfe` for new work. Historical `quant_engine` imports
+and module commands share the implementation. Migrate from
+`personal-quant-engine` in a fresh environment. Preserve the original code,
+inputs and dependency versions when reproducing archived results.
+
+The wheel includes the Python packages, Julia model sources and SQL
+migrations. The source distribution also contains examples, tests,
+documentation and optional native sources. Verify the attached files with
+`SHA256SUMS` and use `build.json` to identify the source commit. The
+Apache-2.0 license covers the project's original work. Data subscriptions
+and model weights remain subject to their own terms.
 
 ## 0.2.0rc1
 

@@ -8,7 +8,7 @@ runs offline on a CPU.
 
 | Intended use | Installation |
 | --- | --- |
-| Build a research or trading project | [Install from GitHub](../README.md#quickstart), [pin a revision](#install-a-specific-revision) or [install a wheel](#install-a-wheel-in-a-separate-project). Write your own code outside the checkout. |
+| Build a research or trading project | [Install from PyPI](#install-from-pypi), [pin a revision](#install-a-specific-revision) or [install a wheel](#install-a-wheel-in-a-separate-project). Write your own code outside the checkout. |
 | Reproduce an example | [Copy the policy study](#build-a-separate-research-project) or [clone the repository for the six accounts](../README.md#six-account-study). The matching source archive contains the scripts. |
 | Change the implementation | [Use an editable checkout](#install-from-a-checkout) and follow the [contribution guide](../CONTRIBUTING.md#develop-and-verify). |
 
@@ -16,15 +16,34 @@ If this environment already has `personal-quant-engine`, follow the
 [migration instructions](publishing.md#project-identity) first. The two
 distributions share files.
 
-## Install a specific revision
+## Install from PyPI
 
-The [quickstart](../README.md#quickstart) installs the current development
-branch from a GitHub source archive. To fix the code for a study, replace
-the example commit below with the full commit ID you intend to use. Start
-in your own project directory. This method needs no local Git checkout.
+The [quickstart](../README.md#quickstart) installs the latest compatible
+release. For a study that requires version `0.2.0`, use the following
+commands once that version is available on PyPI.
 
 ```bash
-revision=481dc402894f15b500c40e88491bb158f750a71f
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install "qfe-infra==0.2.0"
+python -m pip check
+qfe demo --output-dir runs
+```
+
+Before publication, use a [source revision](#install-a-specific-revision)
+or a [checked wheel](#install-a-wheel-in-a-separate-project). The earlier
+[`0.2.0rc1` build on TestPyPI](validation.md#testpypi-candidate) predates
+the standalone policy study. Keep the two indexes separate.
+
+## Install a specific revision
+
+Use a GitHub source archive to install a development snapshot without
+a local Git checkout. Start in your own project directory. The example pins
+a development snapshot after the TestPyPI rehearsal. Substitute the full
+commit ID for your study.
+
+```bash
+revision=db16e3003450d9efd0762bfb5ba00659767eadf9
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install "https://github.com/Weittgenstein/qfe-infra/archive/${revision}.zip"
@@ -162,8 +181,10 @@ and verify its two fills. For private inputs, choose [data paths and permissions
 ## Add dependencies as needed
 
 Use the [resource table](configuration.md#choose-resources-by-task) and the
-individual study guide to select extras. For example, from the checkout run
-`python -m pip install -e ".[research,ml,risk]"` for the [six-account study](../README.md#six-account-study).
+individual study guide to select extras. For the [six-account study](../README.md#six-account-study),
+run `python -m pip install "qfe-infra[research,ml,risk]==0.2.0"` for
+the published release or `python -m pip install -e ".[research,ml,risk]"`
+from a checkout. The scripts are in the source tree.
 To install the same extras for your own scripts from a directory with
 one wheel, run the following in the active environment.
 

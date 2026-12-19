@@ -11,6 +11,8 @@ one economic shock across household balance sheets, prices and investment
 decisions. It shows where the economic model ends, which assumptions connect
 it to a market, and how to check every simulated trade.
 
+[Source and examples](https://github.com/Weittgenstein/qfe-infra) · [Installation guide](https://github.com/Weittgenstein/qfe-infra/blob/main/docs/getting_started.md)
+
 | Goal | Start here |
 | --- | --- |
 | Try the CLI | [Quickstart](#quickstart) with Python 3.11+ and offline demo data |
@@ -31,15 +33,17 @@ it to a market, and how to check every simulated trade.
 
 ## Quickstart
 
-In a new project directory, use Bash to install the public `main` branch
-directly from GitHub. This installs the CLI, Python API, NumPy and pandas.
-The demo runs offline on a CPU without Git, credentials, a database, Julia
-or an LLM.
+Use Python 3.11+ and Bash in a new project directory. The base installation
+provides the CLI, Python API, NumPy and pandas. The demo runs offline
+on a CPU without Git, credentials, a database, Julia or an LLM.
+
+For a published release, install from PyPI. If the release is not yet
+available, [install a specific GitHub revision](docs/getting_started.md#install-a-specific-revision).
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install https://github.com/Weittgenstein/qfe-infra/archive/refs/heads/main.zip
+python -m pip install qfe-infra
 python -m pip check
 qfe demo --output-dir outputs
 ```
@@ -49,8 +53,8 @@ The [ten-bar example](examples/data/DEMO.csv) starts with USD 100,000 in cash.
 The strategy buys 100 shares at the second open of 103 and pays USD 1.30 in
 commission. The last close of 111 gives a gain of USD 798.70 after costs.
 
-`main` changes over time. For a repeatable installation, [pin a commit](docs/getting_started.md#install-a-specific-revision)
-or [install a wheel](docs/getting_started.md#install-a-wheel-in-a-separate-project).
+For a repeatable installation, [pin the release](docs/getting_started.md#install-from-pypi)
+or [install a checked wheel](docs/getting_started.md#install-a-wheel-in-a-separate-project).
 See the [release notes](CHANGELOG.md) for version history.
 
 ## Build your own project

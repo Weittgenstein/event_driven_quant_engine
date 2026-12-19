@@ -28,14 +28,14 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### 5.3 — Register the PyPI trusted publisher
+### 5.6 — Publish and verify 0.2.0
 
-After the [production workflow](../.github/workflows/publish.yml) reaches
-`main` and CI passes, the maintainer can register the [pending publisher](publishing.md#configure-trusted-publishing-53)
-on PyPI. Confirm the exact project, owner, repository, workflow filename and
-environment in account settings. Keep the TestPyPI registration separate.
-This step ends with the binding. Version changes, release validation and
-individual decisions on the tag, GitHub Release and upload follow separately.
+Once the reviewed release PR is merged and both workflows pass on the
+same main commit, [prepare the five files](publishing.md#prepare-publish-and-verify).
+Use the reviewed commit for `v0.2.0` and the original files for the GitHub
+Release. Check the manifest digest before approving the PyPI upload.
+Verify both public distributions against that build and install the wheel
+resolved by pip. Keep the run IDs, commit and checksums with the release.
 
 ## Native simulation and trading core
 
@@ -69,10 +69,13 @@ of the replay interfaces and the scope of the replacement.
 | S4 | Index [models and calibrations](models.md), [research results, reproduction steps and limits](research_evidence.md) | Complete |
 | S5 | Fix [position limits across fills](backtesting.md#opening-position-limits). Check [mission permissions and recovery](llm_agents.md#llm5), configuration, public interfaces, external projects and [earlier results](publishing.md#replaying-earlier-results). | [Complete](validation.md#s5-engineering-reliability-and-compatibility) |
 | S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | [Initial audit complete](validation.md#s6-source-and-distribution-checks) |
-| Open-source preparation | Adopt Apache-2.0, DCO sign-off and software citation. Verify the [candidate](publishing.md#release-candidate) and provide a [first evaluation](getting_started.md#evaluate-a-candidate). | [Verified locally](validation.md#open-source-candidate) at `0.2.0rc1`. Public release is a separate decision. |
+| Open-source preparation | Adopt Apache-2.0, DCO sign-off and software citation. Verify the [candidate](publishing.md#testpypi-rehearsal) and provide a [first evaluation](getting_started.md#evaluate-a-candidate). | [Verified locally](validation.md#open-source-candidate) at `0.2.0rc1`. |
 | Installation and release checks | Separate [installation, research and contribution paths](../README.md). Check version consistency, produce notes and checksums, and verify clean wheel installs on Python 3.11–3.13. | [Verified locally](validation.md#distribution-workflow). Push and pull request [verification](publishing.md#automated-verification) runs without publication. |
 | [TestPyPI rehearsal](publishing.md#testpypi-rehearsal) | Publish a reviewed candidate using GitHub OIDC, match both remote SHA-256 digests, and verify the installed API and CLI. | [Verified on TestPyPI](validation.md#testpypi-candidate) for `0.2.0rc1` at `daaabf6`. Production release remains separate. |
 | 5.2 · [Production workflow](publishing.md#production-releases) | Restrict upload to a reviewed final version on protected main. Check the original GitHub Release files, isolate OIDC and allow independent readback. | [Verified locally](validation.md#production-workflow) with GitHub environment rules confirmed. No production dispatch or upload. |
+| 5.3 · [Trusted publisher](publishing.md#configure-trusted-publishing-53) | Register the production workflow and environment with PyPI. | The maintainer confirmed registration. First use will test the binding. |
+| 5.4 · [Final version](../CHANGELOG.md#020) | Align package, replay and citation versions. Provide release notes and installation instructions. | Source version `0.2.0` prepared. |
+| 5.5 · [Release validation](validation.md#version-020) | Run the full regression, compare the source and wheel installations, and check the standalone studies. | Passed locally. Public index verification follows upload. |
 
 ## Community and external use
 

@@ -6,6 +6,44 @@ These entries record local and hosted checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
 
+## Version 0.2.0
+
+On December 19, 2026 the full Linux regression on Python 3.12.3 passed
+**2,466 tests in 516.26 seconds with zero skips**, including 17 PostgreSQL
+integration tests. The temporary PostgreSQL 16.16 cluster used a private
+Unix socket and a disposable test database with TCP disabled. It stopped
+after the run. The tested Git tree was `3ef7e177e8bf1845422ec23f9efd91ac6295de48`.
+The subsequent focused run passed 183 tests, including a new package
+description check. The two counts overlap.
+
+**Distribution checks.** Clean clones ran the release steps on Python
+3.11.18, 3.12.3 and 3.13.15 using cached dependencies. The direct wheel
+and the wheel built from the verified source archive matched within each
+build. Checksums, strict Twine checks, dependency checks and installed
+API and CLI replays passed. The installed strategy tutorial ended at
+USD 10,027.40. On Python 3.12.3, a separate pip installation from the
+source archive matched all 273 package files in the wheel.
+
+**Package description.** After the full regression, a dedicated
+[PyPI description](pypi.md) and link test replaced the use of the repository
+README in package metadata. With readme_renderer 46.0 and comrak 0.0.16 the
+rendered page had seven HTTPS links and no relative file paths. Comparing
+wheels built with the same toolchain before and after this change showed
+that only METADATA and RECORD differed. Citation metadata passed the CFF
+1.2.0 schema. Both distributions contained the reviewed license and notice.
+
+**Offline examples.** The standalone policy experiment passed its independent
+six-ledger audit outside the checkout. Separately, the README risk study
+used the installed wheel and the source archive's examples. It recorded
+2,123 fills over 118 sessions across six accounts. Recomputing each
+account's final equity from the 30 security-level net profit and loss
+figures gave a maximum discrepancy below USD 0.000001. Cumulative returns,
+drawdowns and annualized volatility matched to within `1e-10`. Both studies
+used synthetic inputs.
+
+These checks concern local builds. Use the [production workflow](publishing.md#production-releases)
+for the reviewed merge commit and the corresponding GitHub and PyPI files.
+
 ## Production workflow
 
 On December 19, 2026 the [production workflow](publishing.md#production-releases)
