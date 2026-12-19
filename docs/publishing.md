@@ -6,7 +6,7 @@ Use **QFE Infra** for the project and **Quantitative Finance & Economics Infrast
 for the full name. S2 changed the display name. S2.5 changed the distribution
 from `personal-quant-engine` to `qfe-infra`. The historical tag `v0.1.0`
 identifies the initial implementation in `f500387`. Keep that tag intact.
-See the [release candidate](#release-candidate) for the current version.
+See the [distribution version](#distribution-version) for the current source.
 
 | Use | Preferred | Compatibility |
 | --- | --- | --- |
@@ -155,14 +155,14 @@ native libraries or a Julia depot would require a separate inventory.
   Check client configuration, credentials and data permissions before sharing
   any research input with an external model service.
 
-## Release candidate
+## Distribution version
 
-The repository is public. The current source identifies itself as
-`0.2.0rc1`, a candidate for `0.2.0`. Neither a public GitHub Release nor
-a package index is needed for the [quickstart](../README.md#quickstart).
-Use the [same checked wheel](getting_started.md#evaluate-a-candidate)
-for an evaluation and for installation testing. The source archive
-supplies the matching examples, tests and optional native build.
+The source version is `0.2.0`. Use `v0.2.0` for its Git tag and `0.2.0`
+in Python requirements. The [TestPyPI candidate](#testpypi-rehearsal)
+has its own metadata and predates the standalone policy experiment.
+To evaluate a specific build, install the [checked wheel](getting_started.md#evaluate-a-candidate)
+and obtain matching examples, tests and optional native sources from the
+source distribution. Both files must match the same build record.
 
 ### Manage versions and release notes
 
@@ -208,7 +208,7 @@ python -m pip install -e ".[release]" "pytest>=8"
 python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py tests/test_testpypi.py tests/test_publication.py
 
 work=$(mktemp -d)
-python tools/check_release.py "$work/dist" --expect-version 0.2.0rc1
+python tools/check_release.py "$work/dist" --expect-version 0.2.0
 (cd "$work/dist" && sha256sum -c SHA256SUMS)
 python -m twine check --strict "$work"/dist/*.whl "$work"/dist/*.tar.gz
 python -m venv "$work/installed"

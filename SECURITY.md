@@ -26,6 +26,6 @@ it through the provider promptly.
   environment. Redact private paths and secrets. Do not test against other
   users' systems, live brokers or real accounts.
 
-Reports are assessed against the current development branch and release
-candidate. There is no maintenance commitment for historical tags. Please
+Reports are assessed against the current development branch and latest
+release. There is no maintenance commitment for historical tags. Please
 coordinate disclosure with the maintainer while a fix is being evaluated.
