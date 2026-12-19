@@ -2,7 +2,7 @@
 
 [Roadmap and status](roadmap.md#next-milestone) · [Architecture](architecture.md#corporate-finance-and-product-markets) · [Library choices](#library-choices)
 
-**Research plan.** Two firms can grow earnings at the same rate while
+Two firms can grow earnings at the same rate while
 creating very different amounts of value. How much must each reinvest?
 How long can it earn more on new investment than its cost of capital?
 The third research cycle connects these questions to financial statements,
@@ -16,8 +16,27 @@ product competition and the prices of investor claims.
 | [CE9](investment.md) solves an eight-year investment problem under an equity financing limit. [CE10](asset_demand.md) uses its values in an asset demand experiment. | CE9 discounts net owner distributions at a fixed rate under a synthetic calibration. It has no debt or taxes. CE10 studies demand for securities. |
 | [Firm margins](models/economics.md#firm-margins--phase-14d) track reported gross profit. [CE7](equilibrium.md) prices claims in model economies. | Accounting margins alone cannot identify marginal cost. Pricing a model dividend stream leaves the issuer's operating forecast open. |
 
-The work below is planned. Version 0.2.0 does not provide an end-to-end
-issuer forecast or a discounted cash flow valuation of a listed company.
+## What you can run from a checkout
+
+The studies below were added after 0.2.0. Start with the
+[workflow commands](workflows.md#issuer-research) and record the Git
+revision. The [model index](models/issuers.md) links each example to its
+implementation and tests.
+
+| Question | Study | What the evidence supports |
+| --- | --- | --- |
+| Which amounts were knowable? | [Statements and returns](issuer_accounts.md) | Reconcile original and amended statements, isolate conflicting SEC facts and measure ROIC under two cash classifications. |
+| How much cash can operations generate? | [Quarterly forecasts](issuer_forecast.md) | Compare four direct methods on archived first releases. A synthetic product market adds a fifth, linked forecast. |
+| Who receives the cash? | [Valuation and financing](corporate_valuation.md) | Compare FCFF, FCFE, dividends and APV under matched policies. Audit transfers to owners and lenders. |
+| What sustains a margin? | [Product markets](product_market.md) and [dynamic financing](dynamic_firm.md) | Trace costs into prices and operating profit. Study investment and liquidation when credit depends on expected recovery. |
+| Which states make a payment valuable? | [Production pricing](production_pricing.md) | Recover state prices from consumption and replicate a held-out claim. Check a constant discount rate in the deterministic case. |
+| Can an analyst support a claim? | [Issuer mission](issuer_mission.md) | Compare scripted and local model decisions against a dated journal and an independent valuation. |
+
+The archived exercise stops at quarterly operating cash flow. It lacks
+dated product inputs, marginal financing costs and target leverage for
+a listed-company DCF. The structural models and valuation checks use
+declared synthetic assumptions. Their numerical results belong to
+different economies and units.
 
 ## Phase 29A acceptance
 
@@ -56,7 +75,50 @@ its source identifiers. Apply the amendment only at an eligible cutoff.
 Keep an omitted item distinct from a reported zero. Corrupt one amount
 by one dollar and identify the failed identity.
 
+### Does the reclassification change value?
+
+Suppose the issuer sells one composite unit every quarter. Sales and
+expensed cash costs stay at the latest disclosed levels. Replacement
+spending equals depreciation, and the firm needs no working capital.
+There are no taxes or interest payments. Value the resulting level stream
+at an assumed 2% per quarter. Treat cash as excess and debt as callable at
+par. The first payment comes one model quarter after the valuation date.
+
+This example uses the base installation from the development checkout.
+
+```python
+from math import isclose
+
+from qfe_infra.corporate.accounting import benchmark, snapshot
+from qfe_infra.corporate.projection import Drivers, project
+from qfe_infra.corporate.valuation import dcf, equity_value, growing_perpetuity
+
+for cutoff in ("2024-05-10T12:00Z", "2024-05-13T16:00Z"):
+    _, row = snapshot(benchmark(), cutoff)
+    drivers = Drivers(price=row.revenue, volume=1, unit_cost=row.cash_costs,
+                      overhead=0, working_capital=0, depreciation=5,
+                      capex=5, dividend=0, tax_rate=0)
+    path = project(row, [drivers] * 4)
+    flows = [q.operating_cash_flow - q.capex for q in path]
+    terminal = growing_perpetuity(flows[-1], rate=.02, growth=0)
+    operations = dcf(flows, .02, terminal_value=terminal)
+    equity = equity_value(operations, debt=row.long_debt, nonoperating_assets=row.cash)
+    assert isclose(operations, flows[0] / .02)
+    print(row.filing_id, flows[0], round(equity, 2))
+```
+
+The original filing gives quarterly free cash flow of 15 and common
+equity of 738. The amendment gives 17 and 838. Both filings show the
+same historical cash flow after capex of 10. The valuation difference
+comes entirely from assuming the two dollars of lower cash costs persist
+while future capex stays fixed. If the reclassified spending recurs as
+additional maintenance investment, those two dollars remain a cash use
+and the valuation gain disappears. The [issuer mission](issuer_mission.md)
+tests whether the analyst can support the specified replacement scenario.
+
 ## From disclosures to investor claims
+
+The following checks explain how to interpret the [reference studies](research_evidence.md#issuer-cash-flows-and-claim-prices).
 
 **Phase 29B and Phase 30.** Reuse the [local SEC archives](expand_public.md)
 first. Preserve issuer, accession, concept, context, units, fiscal calendar
@@ -140,23 +202,25 @@ change the duration of excess returns.
 
 ## Library choices
 
-Use the existing [econometrics and ML extras](../pyproject.toml) first.
-The other libraries are candidates for optional use or comparison.
-This assessment covers published interfaces only. Integration and numerical
-checks remain open.
+The [forecast](issuer_forecast.md) uses statsmodels and scikit-learn.
+[Product demand](product_market.md) uses the existing IV estimator and
+checks the estimate with a within-product calculation. Two optional
+comparisons ran with numpy-financial 1.0.0 and PyBLP 1.3.0. Neither is
+required in the base installation. The remaining specialist libraries
+below are candidates. The [validation record](validation.md#issuer-research)
+separates integrations from independent checks.
 
 | Task | Public interface or reference | Independent check and limits |
 | --- | --- | --- |
 | Filing validation | Keep the [Company Facts adapter](../src/quant_engine/datasets/providers/sec.py). Evaluate [Arelle's Python API](https://arelle.readthedocs.io/en/latest/python_api/python_api.html) for original XBRL filings. | [SEC aggregates](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) cover standard concepts for the whole entity. For extensions or segments, use the filing and pinned local taxonomies. Run one active Arelle session per process. Match reported facts to the filing and check the accounting identities separately. |
-| Forecasting | Reuse [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.tsa.statespace.sarimax.SARIMAX.html), [linearmodels](https://bashtage.github.io/linearmodels/panel/panel/linearmodels.panel.model.PanelOLS.html) and [scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html). | Compare with a seasonal forecast and a small manual refit. QFE Infra selects mature targets and filing vintages. Future time effects and realized future regressors are unavailable at the origin. |
-| Valuation | Use [numpy-financial](https://numpy.org/numpy-financial/latest/_api_stubs/numpy_financial.npv.html) for equal-period NPV checks and [FinanceToolkit](https://github.com/JerBouma/FinanceToolkit/blob/main/financetoolkit/models/wacc_model.py) for a comparison with accounting proxies. Consider [QuantLib](https://quantlib-python-docs.readthedocs.io/en/latest/termstructures/yield.html) for dated debt payments. | Check the time-zero convention against a hand sum. Report how book debt, historical interest expense and effective tax rates differ from market weights, marginal funding costs and usable tax shields. A yield curve alone cannot price operating risk. |
-| Product markets | Evaluate [PyBLP](https://pyblp.readthedocs.io/en/stable/background.html) for demand estimation, multiproduct Bertrand pricing and counterfactuals. | Recover known elasticities and check first-order conditions independently. Convert [population-normalized profits](https://pyblp.readthedocs.io/en/stable/_api/pyblp.ProblemResults.compute_profits.html) to issuer totals by market size, ownership and period before accounting for fixed costs, taxes and reinvestment. |
-| Dynamic firms | Compare a small [QuantEcon.jl](https://quantecon.github.io/QuantEcon.jl/stable/api/QuantEcon.html) discrete dynamic program with a constrained formulation in [JuMP](https://jump.dev/JuMP.jl/stable/) where applicable. | Specify the solver separately. Check a small case by enumeration, then measure policy errors under grid refinement and reproduce CE9's financing shadow values. |
+| Forecasting | Reuse [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.regression.linear_model.OLS.html), [linearmodels](https://bashtage.github.io/linearmodels/panel/panel/linearmodels.panel.model.PanelOLS.html) and [scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeRegressor.html). | Compare with a seasonal forecast and a small manual refit. QFE Infra selects mature targets and filing vintages. Future time effects and realized future regressors are unavailable at the origin. |
+| Valuation | Use [numpy-financial](https://numpy.org/numpy-financial/latest/npv.html) for equal-period NPV checks. Candidates include [FinanceToolkit](https://github.com/JerBouma/FinanceToolkit/blob/main/financetoolkit/models/wacc_model.py) for accounting proxies and [QuantLib](https://quantlib-python-docs.readthedocs.io/en/latest/termstructures/yield.html) for dated debt payments. | Check the time-zero convention against a hand sum. Report how book debt, historical interest expense and effective tax rates differ from market weights, marginal funding costs and usable tax shields. A yield curve alone cannot price operating risk. |
+| Product markets | Use [PyBLP](https://pyblp.readthedocs.io/en/stable/background.html) for demand estimation, multiproduct Bertrand pricing and counterfactuals. | Recover known elasticities and check first-order conditions independently. Convert [population-normalized profits](https://pyblp.readthedocs.io/en/stable/_api/pyblp.ProblemResults.compute_profits.html) to issuer totals by market size, ownership and period before accounting for fixed costs, taxes and reinvestment. |
+| Dynamic firms | Consider comparing a small [QuantEcon.jl](https://quantecon.github.io/QuantEcon.jl/stable/api/QuantEcon.html) discrete dynamic program with a constrained formulation in [JuMP](https://jump.dev/JuMP.jl/stable/) where applicable. | Specify the solver separately. Check a small case by enumeration, then measure policy errors under grid refinement and reproduce CE9's financing shadow values. |
 
 Evaluate [Arelle](https://github.com/Arelle/Arelle/blob/master/LICENSE.md)
-(Apache-2.0) when a filing requires document-level validation, and
-[PyBLP](https://github.com/jeffgortmaker/pyblp) (MIT) when product data
-support demand estimation. For the Julia benchmarks, review
+(Apache-2.0) when a filing requires document-level validation, and review
+[PyBLP](https://github.com/jeffgortmaker/pyblp) (MIT) for additional demand models. For the Julia benchmarks, review
 [QuantEcon.jl](https://github.com/QuantEcon/QuantEcon.jl) (BSD-3-Clause)
 and [JuMP](https://jump.dev/JuMP.jl/stable/) (MPL-2.0) separately from
 the solver. Plugins, taxonomies and data have their own terms.

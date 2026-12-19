@@ -743,7 +743,24 @@ Python owns the dated input selection, estimation and independent checks.
 Use the [Julia batch interface](#python-and-julia-process-boundary) for
 structural firm and equilibrium solves. Users retain their issuer coverage,
 proprietary assumptions, forecasts and investment mandates. External clients
-and QAH should call the same research operations under explicit grants.
+and QAH can use the same research operations under explicit grants.
+
+The [issuer package](../src/quant_engine/corporate/) extends the existing
+quarterly statement schema. A separate pro forma type prevents a projection
+from becoming a target in the [forecast replay](issuer_forecast.md).
+[Product markets](product_market.md) pass prices and quantities to the
+projection through dated operating assumptions. A structural scenario
+requires an explicit mapping from products to issuers. A financial
+statement alone cannot supply demand elasticities or marginal costs.
+
+[Dynamic finance](dynamic_firm.md) and [production pricing](production_pricing.md)
+share a production technology. They solve different financing and market
+environments. Keep a borrower's competitive loan price distinct from a
+household's valuation of traded equity. Compare [WACC](corporate_valuation.md)
+with state prices only under a common payment and risk specification.
+The [issuer mission](issuer_mission.md) grants a fixed set of research
+choices and reuses QAH checkpoints. An independent journal and perpetuity
+calculation determine whether a proposed report may be returned.
 
 ### Economic research priorities
 

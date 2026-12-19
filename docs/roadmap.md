@@ -4,7 +4,7 @@
 
 [QFE Infra](../README.md) connects computational economics, asset pricing,
 empirical research and simulated execution for researchers and LLM agents.
-The second research cycle ended at LLM18. Completed milestones include
+The third research cycle ended with [LLM19](issuer_mission.md). Earlier milestones include
 Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.md),
 [Phase 19](ticks.md), [Phase 20](#phase-20--market-microstructure),
 [Phase 21](#phase-21-research-sequence), [Phase 22](paper.md),
@@ -16,11 +16,11 @@ Phase 15, [Phase 16](derivatives.md), [Phase 17](control.md), [Phase 18](joint.m
 LLM1 and [LLM3–LLM18](llm_agents.md#llm3).
 LLM2 adapters are implemented with [partial client coverage](llm_agents.md#外部客户端).
 
-| Track through 0.2.0 | Owns |
+| Track in this checkout | Owns |
 | --- | --- |
-| [Phase 1–28](#research-and-engineering-sequence) | Research data, financial models, accounts, execution, market simulation and paper operations |
-| [CE1–CE14](#computational-economics-with-julia) | Computational economics, structural estimation, equilibrium pricing and mean field games |
-| [LLM1–LLM18](#llm-agent-engineering) | External tool access, an independent mission runtime, evaluation and autonomous research and paper trading |
+| [Phase 1–33](#research-and-engineering-sequence) | Research data, issuer analysis, financial models, accounts, execution and market simulation |
+| [CE1–CE17](#computational-economics-with-julia) | Computational economics, industrial organization, structural estimation, equilibrium pricing and mean field games |
+| [LLM1–LLM19](#llm-agent-engineering) | External tool access, an independent mission runtime, evaluation and autonomous research and paper trading |
 
 Check the [implementation record](#implementation-record), Git and tests before
 starting. Use the number and name together. The [architecture](architecture.md#agents-and-llm-agents)
@@ -28,35 +28,32 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### Phase 29A · Reconcile a dated set of financial statements
-
-**Planned.** Reconstruct the income statement, balance sheet and cash flow
-statement for [one synthetic issuer](corporate_finance.md#phase-29a-acceptance).
-Match the original and amended filings exactly in whole dollars. Detect a
-broken reconciliation and show that a late amendment leaves every earlier
-snapshot unchanged.
+The [third cycle](corporate_finance.md) is complete in the source checkout.
+The next development milestone and release version remain open. The
+[LLM2 client checks](#llm2--outstanding-native-client-verification) and
+A2 remain deferred. Neither is scheduled as the next step.
 
 ## Corporate Finance, Fundamental Analysis & Industrial Organization
 
 The third research cycle follows [0.2.0](validation.md#public-release-020).
 It asks how product market competition and corporate decisions affect cash
 flows, the prices of financial claims and investor outcomes. All nine
-milestones below are planned. The [research design](corporate_finance.md)
-defines the starting evidence, data requirements and candidate libraries.
-The [LLM2 client checks](#llm2--outstanding-native-client-verification)
-remain deferred with A2.
+milestones have executable checks.
+The [research guide](corporate_finance.md) separates historical disclosures,
+synthetic models and local agent evaluations. See the [validation record](validation.md#issuer-research)
+for tested environments and remaining limits.
 
 | Milestone | Scope | Acceptance |
 | --- | --- | --- |
-| Phase 29 · Financial accounting | 29A three-statement reconciliation, then 29B archived SEC filings | Apply the same checks to dated issuer records. Trace each amount to its source, reconcile quarters to annual flows and report missing or conflicting facts. |
-| Phase 30 · Financial statement analysis | Earnings quality, DuPont decomposition, working capital and return on invested capital | Rebuild ratios from the statements. Explain differences in operating and financing classifications and test missing or invalid denominators. |
-| Phase 31 · Financial forecasting | Direct cash flow forecasts and linked projections of the three statements | Compare seasonal, financial ratio, econometric and ML forecasts on the same first releases. Check accounting identities and report uncertainty and missing targets. |
-| Phase 32 · Corporate valuation | Cost of capital, discounted cash flow, dividends, adjusted present value and comparable companies | Reconcile firm and equity approaches under matched financing assumptions. Recover a known value, vary growth and reinvestment together and test dilution. |
-| Phase 33 · Corporate financial policy | Capital budgeting, leverage, tax shields, dividends and repurchases | Recover financing irrelevance in a frictionless fixed-investment case. Introduce one friction at a time and reconcile transfers to each claimant. |
-| CE15 · Industrial organization | Product demand, supply, markups, price responses and entry | Recover known elasticities, check pricing conditions and trace a cost shock into issuer profit. Verify entry against a known cost threshold. |
-| CE16 · Dynamic corporate finance | Investment, liquidity, borrowing and default under uncertainty | Recover [CE9](investment.md) under its financing and timing assumptions. Check feasibility, policy values, default payoffs and convergence against an independent solve. |
-| CE17 · Production-based asset pricing | Household pricing kernels, firm choices and equilibrium claims | Verify optimality, resource constraints, clearing and held-out claim prices. Reconcile with Phase 32 under shared assumptions. |
-| LLM19 · Fundamental research | A dated, reproducible issuer study with independent review | Compare a scripted baseline and an agent at matched information and budgets. Audit sources, forecasts, valuation and counterevidence. Test denial and interrupted recovery. |
+| [Phase 29](issuer_accounts.md) · Financial accounting | 29A three-statement reconciliation, then 29B archived SEC filings | Apply the same checks to dated issuer records. Trace each amount to its source, reconcile quarters to annual flows and report missing or conflicting facts. |
+| [Phase 30](issuer_accounts.md) · Financial statement analysis | Earnings quality, DuPont decomposition, working capital and return on invested capital | Rebuild ratios from the statements. Explain differences in operating and financing classifications and test missing or invalid denominators. |
+| [Phase 31](issuer_forecast.md) · Financial forecasting | Direct cash flow forecasts and linked projections of the three statements | Compare seasonal, financial ratio, econometric and ML forecasts on the same first releases. Check accounting identities and report uncertainty and missing targets. |
+| [Phase 32](corporate_valuation.md) · Corporate valuation | Cost of capital, discounted cash flow, dividends, adjusted present value and comparable companies | Reconcile firm and equity approaches under matched financing assumptions. Recover a known value, vary growth and reinvestment together and test dilution. |
+| [Phase 33](corporate_valuation.md) · Corporate financial policy | Capital budgeting, leverage, tax shields, dividends and repurchases | Recover financing irrelevance in a frictionless fixed-investment case. Introduce one friction at a time and reconcile transfers to each claimant. |
+| [CE15](product_market.md) · Industrial organization | Product demand, supply, markups, price responses and entry | Recover known elasticities, check pricing conditions and trace a cost shock into issuer profit. Verify entry against a known cost threshold. |
+| [CE16](dynamic_firm.md) · Dynamic corporate finance | Investment, liquidity, borrowing and default under uncertainty | Recover [CE9](investment.md) under its financing and timing assumptions. Check feasibility, policy values, default payoffs and convergence against an independent solve. |
+| [CE17](production_pricing.md) · Production-based asset pricing | Household pricing kernels, firm choices and equilibrium claims | Verify optimality, resource constraints, clearing and held-out claim prices. Reconcile with Phase 32 under shared assumptions. |
+| [LLM19](issuer_mission.md) · Fundamental research | A dated, reproducible issuer study with independent review | Compare a scripted baseline and an agent at matched information and budgets. Audit sources, forecasts, valuation and counterevidence. Test denial and interrupted recovery. |
 
 ## Native simulation and trading core
 
@@ -127,8 +124,8 @@ cannot close this item. Live deployment requires a separate decision.
 ## Execution sequence
 
 Rows 1–15 record the first two cycles, including the deferred LLM2 checks.
-For the [third cycle](#corporate-finance-fundamental-analysis--industrial-organization),
-start at row 16. Follow each row left to right, then move to the next row.
+Rows 16–19 cover the [third cycle](#corporate-finance-fundamental-analysis--industrial-organization).
+Read each row from left to right.
 Only the prerequisites in the track descriptions are technical
 dependencies. A user-directed task can take priority. After a verified increment,
 record the evidence, update the status and put the first remaining acceptance
@@ -266,6 +263,9 @@ account mechanics and Phase 22 owns paper brokerage.
 | 26 · Costs and capacity | Liquidity, impact, borrow availability and financing | [Verified offline](capacity.md). Reconciled 540 accounts per input at nine sizes. Dated capacity remains unknown without stock loan terms. |
 | 27 · Multi-strategy operation | Dynamic allocation, risk budgets, stress and failure detection | [Verified offline](strategy_operation.md). Reconciled 64 synthetic and eight historical accounts under matched shocks and compared fixed and dynamic alarms. |
 | 28 · Extended paper operation | Scheduled supervisors, authorization renewal, external paper adapters, monitoring and disaster recovery | [Verified offline](paper_supervision.md). Fenced working orders through a three-session outage and restored a pinned backup. [Read-only paper confirmations](external_paper.md) exercised with fixtures only. |
+| 29–30 · Accounts and analysis | Dated statements, classification and returns | [Reconciled](issuer_accounts.md) original and amended journals and 190 annual flows across five archived issuers. |
+| 31 · Forecasts | Direct and linked quarterly CFO | [Scored](issuer_forecast.md) matched first releases at two horizons. Product inputs are synthetic. |
+| 32–33 · Valuation and policy | Enterprise and common equity claims, capital budgeting and payout | [Verified](corporate_valuation.md) a target leverage valuation and reconciled seven financing cases. |
 
 ### Phase 23 acceptance
 
@@ -288,7 +288,7 @@ or compiled project extensions.
 
 ### Computational economics with Julia
 
-**CE1–CE14 implemented.** The numbers group related work.
+**CE1–CE17 implemented.** The numbers group related work.
 CE4 preceded CE3 because its discrete-time DSGE methods did not depend on 17D.
 
 **CE1 · Julia integration.** [Automated the Phase 14E check](economics.md#ce1) across the
@@ -311,6 +311,9 @@ The bridge checks units, cutoff, keyed residuals and solver failures offline.
 | CE12 · Macro-finance | CE5–7, CE10 | [Verified](macro_finance.md). Reconciled portfolios and policy responses on 15 matched paths and checked [SCF exposure](survey_exposure.md) separately. |
 | CE13 · Structural inference | CE6, CE9–12 | [Verified](structural_inference.md). Compared simulated moments, indirect inference and two priors across five designs with 500 repetitions each. |
 | CE14 · Empirical structural validation | CE13, 24, 27 | [Verified offline](empirical_validation.md). Paired frozen GDP forecasts over 25 quarters. Both the error and synthetic welfare difference intervals included zero. |
+| CE15 · Industrial organization | 11, 14E, 31 | [Verified](product_market.md) pricing, entry, pass-through and issuer aggregation. Checked demand and supply against PyBLP. |
+| CE16 · Dynamic firms | CE9, 33 | [Verified](dynamic_firm.md) a competitive lending model and recovered the equity-only control under grid refinement. |
+| CE17 · Production pricing | CE7, CE16, 32 | [Verified](production_pricing.md) firm and household optimality and replicated a held-out claim. |
 
 For the economic benchmarks, predeclare residual norms and tolerances. Report
 accuracy alongside cold start, repeated solve time, transfer cost and peak
@@ -322,7 +325,7 @@ See [model and library choices](economics.md#计算经济学工具选型) and th
 
 ### LLM agent engineering
 
-**LLM1–LLM18 implemented with partial LLM2 client coverage.** The [engineering guide](llm_agents.md) defines the mission,
+**LLM1–LLM19 implemented with partial LLM2 client coverage.** The [engineering guide](llm_agents.md) defines the mission,
 evaluation tasks and permissions. The first tools use Phase 13's synthetic experiment.
 Every step includes evaluation, traceability, permissions, cost and failure
 handling. LLM7 expands the benchmark suite. External client installations
@@ -348,6 +351,7 @@ are independent of the self-developed Quant Agent Harness (QAH).
 | LLM16 · Factor discovery | 13, 25, LLM15 | [Verified locally](agent_discovery.md). Replayed all 72 trials, including six failures. Checked daily evidence and fresh samples separately. |
 | LLM17 · Research teams | LLM9, LLM16 | [Verified locally](research_teams.md). Compared arbitration, failures and recovery with one worker at equal calls and tokens. No gain on either local model. |
 | LLM18 · Autonomous paper management | 28, LLM17 | [Verified offline](paper_management.md). Reconciled twelve 252-session accounts through drift, outages, revocation and handover. Both models missed all defensive actions. Live deployment requires a separate decision. |
+| LLM19 · Fundamental research | 29–32, LLM5, LLM9 | [Verified offline](issuer_mission.md). The script passed six issuer exercises. Neither local model produced an approved report. |
 
 ### Shared stochastic analysis for Phases 16 and 17
 
@@ -584,6 +588,8 @@ These additions shipped in the [first QFE Infra release](validation.md#public-re
 - Phase 26 [costs and capacity](capacity.md) with frozen orders, size stresses, financing and implementation shortfall.
 - Phase 27 [multi-strategy operation](strategy_operation.md) with risk budgets, shared shocks and capital-flow-adjusted alarms.
 - Phase 28 [scheduled paper supervision](paper_supervision.md), grant rotation, exact-tip recovery and a separate read-only confirmation adapter.
+- Phases 29–30 [issuer accounts](issuer_accounts.md) and Phase 31 [quarterly cash flows](issuer_forecast.md).
+- Phases 32–33 [corporate valuation and financial policy](corporate_valuation.md) with separate claim ledgers.
 - CE1 [isolated Julia solver](economics.md#ce1) with an independent synthetic IV check.
 - CE2 [discrete households](economics.md#ce2) and CE4 [RBC and New Keynesian responses](economics.md#ce4).
 - CE3 [continuous households](economics.md#ce3) with stationary and transient distribution checks.
@@ -597,6 +603,7 @@ These additions shipped in the [first QFE Infra release](validation.md#public-re
 - CE12 [macro-finance](macro_finance.md) with fixed and floating household exposures under matched policy innovations.
 - CE13 [structural inference](structural_inference.md) with noisy order signs, identification diagnostics and repeated coverage.
 - CE14 [empirical structural validation](empirical_validation.md) with common GDP vintages and separate fit, identification and welfare checks.
+- CE15 [product markets](product_market.md), CE16 [dynamic firms](dynamic_firm.md) and CE17 [production pricing](production_pricing.md).
 - LLM1 [offline research operations](llm_agents.md#本地研究工具) with versioned schemas,
   scoped authorization, persistent budgets, idempotent batches and a CLI comparison.
 - LLM2 [client workspaces](llm_agents.md#外部客户端), shared MCP stdio and CLI tools,
@@ -615,6 +622,7 @@ These additions shipped in the [first QFE Infra release](validation.md#public-re
 - LLM16 [factor discovery](agent_discovery.md) with equal budgets, paired samples, failures and independent refutation checks.
 - LLM17 [research teams](research_teams.md) with bounded scheduling, blinded replication, adjudication and a matched single worker.
 - LLM18 [autonomous paper management](paper_management.md) with grant-bound decisions, effect attribution and independent settlement checks.
+- LLM19 [issuer research](issuer_mission.md) with filing cutoffs, claim review and recovery after interruption.
 
 The initial data target is **US equities, USD, daily bars**. See the
 [database guide](datasets.md) and [Tiingo guide](tiingo.md).

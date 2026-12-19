@@ -6,6 +6,76 @@ These entries record local and hosted checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
 
+## Issuer research
+
+**Development checkout after 0.2.0, December 20, 2026 (local time).**
+The [third research cycle](corporate_finance.md) runs from Phase 29 to
+LLM19. The Python and Julia sources are identified by Git subtree
+`085a9f28307030036be558cca7e850758cf5a0a8` at `src/`. These changes have
+no new distribution version. The original [0.2.0 checks](#version-020)
+apply to the earlier release.
+
+**Regression.** All **2,626 tests passed in 443.11 seconds with zero skips**.
+The `tests/` subtree was `bc17da4cd1b6d542dda20a52e0ef5f341d63a599`.
+The run included 17 PostgreSQL integration tests in a temporary 16.16
+cluster using a disposable test database, a private Unix socket and no
+TCP listener. The cluster stopped after the run. The earlier 2,618-test
+pass preceded eight additional checks for invalid inputs, altered evidence
+and recovery. The counts overlap.
+
+The expanded [core workflow](../.github/workflows/core.yml) passed all
+381 selected tests and its zero-skip guard locally. An initial run crossed
+a Git commit between paired QAH experiments, changing their revision-bound
+identifiers. Running at one fixed revision resolved the mismatch. No
+assertion was relaxed. Julia studies, optional library comparisons and
+local model inference remain separate from that CI selection.
+
+**Environment.** Linux, Python 3.12.3, NumPy 2.5.3, pandas 3.0.6,
+SciPy 1.18.1, statsmodels 0.14.6, linearmodels 7.1, scikit-learn 1.10.0,
+Julia 1.13.0 and JSON 1.12.2. The agent runs used Pydantic 2.14.4,
+SQLite 3.45.1 and llama-cpp-python 0.3.38. No provider requests, remote
+model calls, sealed research evaluations or trading permissions were needed.
+
+| Scope | Local result | Boundary |
+| --- | --- | --- |
+| [Accounting and ratios](issuer_accounts.md) | Both whole-dollar journals matched. On five archived issuers in FY2020–24, 80 balance sheets, 95 cash changes and 39 full cash roll-forwards reconciled. Of 300 annual comparisons, 190 matched and 110 lacked inputs. | The New York filing-day convention approximates public availability. Retained earnings adjustments were missing. Only 19 quarters supported the simplified industrial ROIC. |
+| [Forecasts](issuer_forecast.md#reference-runs) | At the start of 2026 UTC, 25 one-quarter and seven four-quarter first releases supported common direct forecasts. A separate synthetic market supplied 37 and 31 comparisons including linked projections. | Historical product assumptions were unavailable. The sample cannot establish forecast superiority. |
+| [Valuation and policy](corporate_valuation.md) | The annual case gave USD 1,500 by FCFF and APV and USD 1,020 by FCFE and dividends. Seven financing cases reconciled to within USD 2.1e−14 in an independent decimal ledger. | Synthetic annual flows, stated leverage, tax and reinvestment assumptions. |
+| [Product markets](product_market.md) | Identified price sensitivity 1.25. The weak and invalid designs yielded no structural estimate. Pass-through error was below 1.3e−10. | Exclusion is known by construction. |
+| [Dynamic finance](dynamic_firm.md) | The 640-interval reference changed initial value by 0.001671 relative to 320 intervals. The CE9 value error was below 0.00012 at 5,120 intervals. | The cash and debt grids remained fixed. |
+| [Production pricing](production_pricing.md) | Planner investment differed by less than 1.7e−7. Replication and clearing errors were below 1e−12. The deterministic DCF discrepancy was below 3e−16. | Synthetic complete markets, with the constant rate check limited to the flat consumption case. |
+| [Issuer research](issuer_mission.md#local-results) | In each of two runs the script passed 6/6, and GGUF hashes `2e8040ce` and `2fa3f013` each passed 0/6. Each model consumed 1,959 tokens per run. | Six related structured tasks. Independent review blocked every unsupported model report. |
+
+**Optional comparisons.** In an isolated Python import directory,
+numpy-financial 1.0.0 (BSD-3-Clause) matched the example NPV exactly.
+PyBLP 1.3.0 (MIT) matched demand, costs and normalized product profits
+within 4.8e−14. Run `python examples/corporate_valuation.py --check-npv`
+and `python examples/product_market.py --with-pyblp` with those packages
+available. These comparisons use synthetic data. The Python and Julia
+dependency manifests are unchanged.
+
+**Additional discounting check.** The installed wheel ran 432 combinations
+of payment counts (1, 2, 7), equity costs (8%, 10%, 12%), debt costs
+(3%, 4%), tax rates (0%, 25%), debt weights (0%, 25%, 50%) and terminal
+policies (liquidation or growth at 0%, 1.5%, 2.5%). Annual FCFF in year
+t was 70 + 5t. With zero cash at time zero and continuing values added to
+the last payment, the largest absolute differences from numpy-financial
+were below USD 4.6e−13 for operations and USD 2.1e−12 for equity. The
+APV discrepancy against the same firm value was below USD 9.6e−12.
+
+**Installation.** The [local builder](publishing.md#check-a-local-build)
+checked a direct wheel against the source distribution rebuild. The
+checksums and strict Twine checks passed. In separate base installations
+on Python 3.11.18, 3.12.3 and 3.13.15 the CLI and API smoke checks passed,
+the two import names shared the same Account type and the three
+synthetic accounts, valuation and financial policy summaries were
+byte-identical across versions. With additional dependencies on Python
+3.12 the installed wheel also ran CE15–CE17 and scripted issuer research.
+The two forecast studies reproduced the checkout's reports, including
+training labels and exclusions. The historical statement digest starts
+with `ef927634c6cf9d77` and the synthetic one with `409f0eb1a99d1fdc`.
+The builds were local only.
+
 ## Version 0.2.0
 
 On December 19, 2026 the full Linux regression on Python 3.12.3 passed

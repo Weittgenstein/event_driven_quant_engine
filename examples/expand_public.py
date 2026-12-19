@@ -1,7 +1,6 @@
 """Reuse and audit a fixed FRED vintage window and five SEC issuers. Offline by default."""
 import argparse
 from dataclasses import asdict
-from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
 import json
@@ -12,12 +11,12 @@ from uuid import uuid4
 
 import pandas as pd
 
+from qfe_infra.corporate.filings import ISSUERS, calendar
 from qfe_infra.datasets.macro import fred, vintage
 from qfe_infra.datasets.providers.public import archive, read_archive
 from qfe_infra.datasets.providers.sec import fiscal_year
 from qfe_infra.fundamentals import write_statements
 
-ISSUERS = {"AAPL": 320193, "MSFT": 789019, "AMZN": 1018724, "JPM": 19617, "XOM": 34088}
 UNITS = {
     "A191RL1Q225SBEA": "percent q/q SAAR", "INDPRO": "SA index", "PAYEMS": "SA thousands",
     "UNRATE": "SA percent", "CPIAUCSL": "SA index", "PCEPI": "SA chain index",
@@ -75,19 +74,6 @@ def macro_audit(rows):
     return dict(versions=len(rows), periods=len({r.period for r in rows}),
                 early=len(early), final=len(final), missing_final=sum(r.value is None for r in final.values()),
                 changed=sum(k in final and r.value != final[k].value for k, r in early.items()))
-
-
-def calendar(symbol, year):
-    if symbol == "AAPL":
-        # FY2020–24 only. Apple's extra FY2023 week was in Q1.
-        anchor = date(year, 9, 30)
-        end = anchor - timedelta(days=(anchor.weekday() - 5) % 7)
-        start = end + timedelta(days=1, weeks=-53 if year == 2023 else -52)
-        return start, [end - timedelta(weeks=13*i) for i in (3, 2, 1, 0)]
-    if symbol == "MSFT":
-        return date(year-1, 7, 1), [date(year-1, 9, 30), date(year-1, 12, 31),
-                                   date(year, 3, 31), date(year, 6, 30)]
-    return date(year, 1, 1), [date(year, m, d) for m, d in ((3, 31), (6, 30), (9, 30), (12, 31))]
 
 
 def checked_flows(rows, trace):

@@ -21,6 +21,38 @@ contain revisions. The commands below read local files or generate inputs.
 They need no provider credentials. Run them from an [activated checkout](getting_started.md)
 and retain the printed report paths. Keep data, fits and reports private by default.
 
+## Issuer cash flows and claim prices
+
+How much of a change in reported earnings should enter a valuation?
+Follow the [issuer studies](corporate_finance.md) in three steps.
+
+1. **Reconcile the disclosure.** In the [journal](issuer_accounts.md)
+   capitalizing two dollars of costs increases earnings and CFO by two.
+   Net cash after capex is unchanged at ten. In the separate SEC replay,
+   190 of 300 annual flow checks had sufficient coverage and matched.
+   Retained earnings adjustments remained unavailable.
+2. **Test a forecast.** The [quarterly study](issuer_forecast.md#reference-runs)
+   scored four direct methods on 25 one-quarter and seven four-quarter
+   first releases across three issuers. A separate 48-quarter simulation
+   compares a [product market](product_market.md) forecast with the same
+   direct methods. At horizon one, linked and seasonal MAE were USD 140.68
+   and USD 248.24. The linked model knows the shock process and observes
+   cost and demand inputs. The historical archive lacks that information.
+3. **State the financing and pricing assumptions.** In the [valuation study](corporate_valuation.md),
+   3% growth requires 25% reinvestment at a 12% return on new capital.
+   At an 8% WACC, operations are worth 1,500 for 100 of next-year after-tax
+   operating profit. Reinvestment at 8% instead gives 1,250, the value at
+   zero growth. The [issuer mission](issuer_mission.md) poses a different
+   quarterly question. Its USD 100 change in common equity requires a
+   permanent USD 2 saving at a 2% quarterly discount rate.
+
+Two structural controls narrow the interpretation. The [borrowing model](dynamic_firm.md)
+prices creditor recovery given a default policy. In the separate
+[production economy](production_pricing.md), stock and bond replication
+prices a held-out claim at 0.050963 real consumption goods. The constant
+WACC comparison uses flat consumption and zero leverage. Neither experiment
+estimates a public company's borrowing cost or expected equity return.
+
 ## Policy news and trading costs
 
 **Synthetic benchmark.** [From policy news to a portfolio](../examples/policy_to_portfolio/README.md)

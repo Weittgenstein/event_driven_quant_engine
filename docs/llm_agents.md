@@ -1,6 +1,6 @@
 # LLM Agent 工程与自主量化研究
 
-[使用方式与职责](#使用方式与职责) · [在自己的项目中试用](#在自己的项目中试用) · [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM18](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
+[使用方式与职责](#使用方式与职责) · [在自己的项目中试用](#在自己的项目中试用) · [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM19](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
 ## 使用方式与职责
 
@@ -958,3 +958,12 @@ v1 两者均答对 3/10，v2 改用新版文献概述后 SmolLM2-135M 和 360M �
 无效的模拟管理回复不会生成可执行的提案或触发重试。能核实令牌数时记录
 `invalid_reply` 和实际用量，不保存原始回复。用量未知时保留尚未确认的推理记录和
 `tokens_complete=false`。两种情况都不能沿用该任务发起下一次决策。
+
+## LLM19 · Fundamental research
+
+The [issuer mission](issuer_mission.md) gives a script and two local models
+the same filing history, budget and four decisions. The reviewer reconstructs
+the statements from a journal, checks the forecast and valuation, and requires
+a falsifiable downside. Both models missed the amendment in every eligible
+case. The independent reviewer rejected all twelve model submissions.
+Issuer research uses a separate grant with no holdout or order access.

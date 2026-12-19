@@ -157,8 +157,11 @@ native libraries or a Julia depot would require a separate inventory.
 
 ## Distribution version
 
-The source version is `0.2.0`. Use `v0.2.0` for its Git tag and `0.2.0`
-in Python requirements. The [TestPyPI candidate](#testpypi-rehearsal)
+The published distribution is `0.2.0`, tagged `v0.2.0`. Development
+checkouts retain that metadata until a new version is chosen. Use the
+commit and artifact digest to identify a local build. The
+[issuer studies](corporate_finance.md) require a checkout after 0.2.0.
+The [TestPyPI candidate](#testpypi-rehearsal)
 has its own metadata and predates the standalone policy experiment.
 To evaluate a specific build, install the [checked wheel](getting_started.md#evaluate-a-candidate)
 and obtain matching examples, tests and optional native sources from the

@@ -9,7 +9,7 @@ The [policy example](../examples/policy_to_portfolio/README.md) connects
 household consumption, insurance pricing, a survey forecast, a portfolio
 rule and the cash ledger. It runs with a wheel and the example's four files.
 
-[Data and factor research](#data-and-factor-research) · [Estimation and asset pricing](#estimation-and-asset-pricing) · [Economic models and policy](#economic-models-and-policy) · [Learning and stochastic control](#learning-and-stochastic-control) · [Allocation and strategy operations](#allocation-and-strategy-operations) · [Execution and market simulation](#execution-and-market-simulation) · [LLM agents and research](#llm-agents-and-research) · [Account checks and paper trading](#account-checks-and-paper-trading)
+[Issuer research](#issuer-research) · [Data and factor research](#data-and-factor-research) · [Estimation and asset pricing](#estimation-and-asset-pricing) · [Economic models and policy](#economic-models-and-policy) · [Learning and stochastic control](#learning-and-stochastic-control) · [Allocation and strategy operations](#allocation-and-strategy-operations) · [Execution and market simulation](#execution-and-market-simulation) · [LLM agents and research](#llm-agents-and-research) · [Account checks and paper trading](#account-checks-and-paper-trading)
 
 Run these commands from the [checkout](getting_started.md#install-from-a-checkout)
 with its environment active. Install the extras for a group with a command
@@ -21,6 +21,25 @@ Commands with `--help` describe available operations. Some scripts import
 helpers from their own directory, so use the invocation shown in the table.
 The checkout contains synthetic examples. Supply private data separately for
 historical studies.
+
+## Issuer research
+
+The [corporate finance guide](corporate_finance.md) covers the source checkout
+after 0.2.0. Use the base installation for synthetic accounts, valuation
+and financial policy. Add `.[econometrics,ml]` for forecasts, the
+[Julia environment](economics.md#ce1) for structural studies and `.[tools]`
+for scripted agent evaluation. Local inference uses `.[qah]`.
+
+| Question | Command | Guide |
+| --- | --- | --- |
+| Which statements changed after a restatement? | `python -m examples.issuer_accounts` | [Journal and SEC archives](issuer_accounts.md) |
+| What did an analyst know at a forecast origin? | `python -m examples.issuer_forecast` | [Cash flows](issuer_forecast.md) |
+| When do operating and equity values agree after adjusting for debt? | `python examples/corporate_valuation.py` | [Claim valuation](corporate_valuation.md) |
+| Who receives a tax benefit or pays an issuance fee? | `python examples/corporate_policy.py` | [Financial policy](corporate_valuation.md#auditing-transfers) |
+| How much of a cost shock passes into prices? | `python examples/product_market.py` | [Industrial organization](product_market.md) |
+| How does default change the proceeds of a new loan? | `python examples/dynamic_firm.py` | [Dynamic firms](dynamic_firm.md) |
+| Can a stock and bond replicate a claim on production? | `python examples/production_pricing.py` | [Production pricing](production_pricing.md) |
+| Can an agent defend a valuation as of a cutoff? | `python -m examples.issuer_mission` | [Fundamental research](issuer_mission.md) |
 
 ## Data and factor research
 
