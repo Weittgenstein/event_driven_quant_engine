@@ -6,8 +6,17 @@ from pathlib import Path
 from uuid import uuid4
 
 from qfe_infra.corporate.accounting import benchmark, require_balanced, snapshot
+from qfe_infra.corporate.analysis import analyze
 from qfe_infra.corporate.filings import audit, collect
 from qfe_infra.fundamentals import fingerprint
+
+
+def _analysis(rows, cutoff, issuers, tax):
+    return dict(nonfinancial=issuers, tax_rate=tax,
+                scenarios=[dict(operating_cash_fraction=fraction,
+                                quarters=analyze(rows, cutoff, nonfinancial=issuers,
+                                                 tax_rate=tax, operating_cash_fraction=fraction))
+                           for fraction in (0., 1.)])
 
 
 def study():
@@ -19,6 +28,7 @@ def study():
     return dict(unit="USD", versions=[row.record() for row in (opening, first, amended)],
                 checks={row.filing_id: require_balanced(row, opening) for row in (first, amended)},
                 snapshots=[dict(as_of=stamp.isoformat(), filings=[s.filing_id for s in rows],
+                                analysis=_analysis(rows, stamp, ["PLANT"], 0.),
                                 sha256=fingerprint(rows))
                            for stamp, rows in ((amended.published_at, early), (amended.known_at, late))])
 
@@ -36,6 +46,9 @@ def main():
         records = collect(args.sec_root)
         dates = args.as_of or ["2023-07-02T00:00Z", "2025-03-31T23:59:59Z"]
         reports = [audit(records, stamp) for stamp in dates]
+        for item in reports:
+            item["analysis"] = _analysis([d.account for d in records], item["as_of"],
+                                         ["AAPL", "AMZN", "MSFT", "XOM"], .21)
         selected = {(item["symbol"], item["accession"]) for report_at in reports for item in report_at["checks"]}
         source = [d.record() for d in records if (d.account.symbol, d.account.filing_id) in selected]
         data = json.dumps(source, indent=2, allow_nan=False).encode()

@@ -112,3 +112,64 @@ concepts, delayed receipt, conflicting facts and a late amendment that
 breaks a previously matched annual sum. These five issuers are a selected
 sample. The audit cannot establish representativeness or the original
 intra-day release time.
+
+## Quarterly earnings and operating capital
+
+[Financial analysis](../src/quant_engine/corporate/analysis.py) uses the
+visible version of each quarter and its immediate predecessor. An amendment
+to the opening balance changes the ratio only once the amendment is known.
+The ratio timestamp reflects the later input. A gap leaves averages missing.
+Ratios are unannualized. A nonpositive denominator or a missing input
+suppresses a ratio and records the reason. A failed accounting identity
+raises an error before ratio calculation.
+
+```python
+from qfe_infra.corporate.accounting import benchmark
+from qfe_infra.corporate.analysis import analyze
+
+rows = analyze(benchmark(), "2024-04-30T00:00Z", nonfinancial=["PLANT"],
+               tax_rate=0., operating_cash_fraction=0.)
+print(rows[-1]["metrics"]["roic"])  # 15 / 82.5
+```
+
+**Earnings and returns.** Cash conversion divides cash from operations by
+positive net income. Accruals are net income less operating cash flow,
+scaled by average assets. Multiplying the net profit margin, sales over
+average assets and average assets over average equity must reproduce
+net income over average equity. This DuPont calculation uses parent book
+equity. No preferred claim adjustment is made. In the synthetic example
+the amendment raises ROE from 15/66.5 to 17/67.5 while cash from operations
+less capital expenditure stays at USD 10. The latter is a historical
+accounting measure. Interpreting it as a payout to investors would require
+additional assumptions about interest, taxes and financing.
+
+**Classification.** For named nonfinancial issuers the calculation treats
+short and long debt as financing. Current debt uses `DebtCurrent` when
+available. The fallback adds the current portion of long debt and
+commercial paper only if both are reported. This proxy may omit other
+instruments. Liabilities left after deducting debt are classified as
+operating. All assets other than the specified nonoperating share of cash
+are assigned to operations. This simplifying assumption can include
+marketable securities and other assets unrelated to operations.
+
+- Operating working capital equals current assets less nonoperating cash
+  and less current liabilities other than short debt.
+- Invested capital equals operating assets less operating liabilities.
+  Where equity is available, check against consolidated book equity plus
+  debt less nonoperating cash.
+- Apply the assumed tax rate to positive operating profit with no immediate
+  benefit for losses. Divide after-tax operating profit by the average of
+  opening and closing invested capital to obtain quarterly ROIC.
+
+The [tests](../tests/test_issuer_analysis.py) compare both cash assumptions
+with hand calculations. With all cash assigned to operations, the original
+synthetic ROIC falls from 15/82.5 to 15/106.5. The profit numerator is
+unchanged. The historical exercise assumes a 21% operating tax rate for
+illustration and excludes JPM from the industrial operating split. At
+the final cutoff 64 DuPont products matched direct ROE within 1.12e−16,
+94 quarters supplied accruals over average assets and 38 supplied a
+working capital change. Only 16 AAPL and three MSFT quarters supported
+ROIC. For AAPL FY2024 Q4 the two classifications gave 16.93% and 14.10%
+for that quarter. This spread illustrates sensitivity to a balance sheet
+classification. The calculation does not estimate the issuer's required
+operating cash or its return on new investments.
