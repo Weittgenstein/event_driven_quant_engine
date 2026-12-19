@@ -28,12 +28,13 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### LLM2 — Outstanding native client verification
+### 5.2 — Prepare the production distribution workflow
 
-N1–N7 are complete. The remaining research acceptance item is the
-[isolated native client check](llm_agents.md#外部客户端). Verify discovery,
-execution, recovery, replay and denial with the missing clients. SDK profiles
-alone cannot close this item. No new research cycle or live deployment is scheduled.
+The next planned increment is a separately authorized production workflow
+with a reviewed revision, explicit version and isolated publishing permissions.
+Verify its guards without publishing. The [TestPyPI rehearsal](publishing.md#testpypi-rehearsal)
+remains independent. A tag, GitHub Release and production upload each need
+a separate maintainer decision.
 
 ## Native simulation and trading core
 
@@ -68,8 +69,33 @@ of the replay interfaces and the scope of the replacement.
 | S5 | Fix [position limits across fills](backtesting.md#opening-position-limits). Check [mission permissions and recovery](llm_agents.md#llm5), configuration, public interfaces, external projects and [earlier results](publishing.md#replaying-earlier-results). | [Complete](validation.md#s5-engineering-reliability-and-compatibility) |
 | S6 | Check source provenance, licensing, clean installs, regression results and release artifacts | [Initial audit complete](validation.md#s6-source-and-distribution-checks) |
 | Open-source preparation | Adopt Apache-2.0, DCO sign-off and software citation. Verify the [candidate](publishing.md#release-candidate) and provide a [first evaluation](getting_started.md#evaluate-a-candidate). | [Verified locally](validation.md#open-source-candidate) at `0.2.0rc1`. Public release is a separate decision. |
-| Installation and release checks | Separate [installation, research and contribution paths](../README.md). Check version consistency, produce notes and checksums, and verify clean wheel installs on Python 3.11–3.13. | [Verified locally](validation.md#distribution-workflow). Push and pull request [verification](publishing.md#automated-verification) checks builds only. |
+| Installation and release checks | Separate [installation, research and contribution paths](../README.md). Check version consistency, produce notes and checksums, and verify clean wheel installs on Python 3.11–3.13. | [Verified locally](validation.md#distribution-workflow). Push and pull request [verification](publishing.md#automated-verification) runs without publication. |
 | [TestPyPI rehearsal](publishing.md#testpypi-rehearsal) | Publish a reviewed candidate using GitHub OIDC, match both remote SHA-256 digests, and verify the installed API and CLI. | [Verified on TestPyPI](validation.md#testpypi-candidate) for `0.2.0rc1` at `daaabf6`. Production release remains separate. |
+
+## Community and external use
+
+The following increments prepare the public project after the TestPyPI
+rehearsal. Production publication remains a separate maintainer decision.
+See [the checks and their scope](validation.md#community-and-external-use).
+
+| Step | Acceptance | Status |
+| --- | --- | --- |
+| G1 | Identify final decision authority and credit independent scientific review. Define proposal, conduct and dispute procedures. | [Governance](../GOVERNANCE.md) and [contribution guide](../CONTRIBUTING.md) complete |
+| G2 | Use PRs for all changes to main, enforce author sign-off and CI, block deletion and force pushes, and resolve review threads. | [Rules](../.github/main-rules.json) active and verified through GitHub. Templates included. |
+| G3 | Run offline domain tests on PRs and reject skipped tests. Keep release checks and full regression distinct. | [Core workflow](../.github/workflows/core.yml) verified locally. First hosted PR run pending. |
+| P1 | Provide separate paths for CLI evaluation, independent projects, reproductions and contributions. Cover economic policy, financial engineering, inference, execution and agents. | [README](../README.md) updated |
+| P2 | Show how household behavior, pricing, forecasting and decisions connect, alongside independent policy and market questions. | [Research workflow](../README.md#research-workflow) and [six accounts](../README.md#six-account-study) retained |
+| P3 | Install a checked wheel outside the checkout. Reproduce a structural study and test an external strategy with independent arithmetic. | Verified locally. Distribution CI repeats the [standalone example](getting_started.md#build-a-separate-research-project). |
+| A1 | Document and exercise external tool discovery and a local QAH mission. Distinguish protocol, native client and inference coverage. | [Usage and limits](llm_agents.md#使用方式与职责) verified within the documented scope |
+| A2 | Complete the outstanding native checks. Add remote model adapters with data permissions, measured usage and cost limits, and verify failure and recovery behavior. | Deferred to a later version. No remote model service is enabled. |
+| E1 | Provide a copyable project connecting monetary shocks to household responses, prices, a learned forecast, constrained decisions and simulated trades. Check timing and exported accounts independently. | [Example](../examples/policy_to_portfolio/README.md) and [sensitivity checks](research_evidence.md#policy-news-and-trading-costs) complete |
+
+### LLM2 — Outstanding native client verification
+
+The remaining research acceptance item is deferred with A2. Verify
+discovery, execution, recovery, replay and denial with the missing clients
+in [isolated workspaces](llm_agents.md#外部客户端). SDK profiles alone
+cannot close this item. No new research cycle or live deployment is scheduled.
 
 ## Execution sequence
 

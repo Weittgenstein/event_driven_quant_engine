@@ -58,3 +58,14 @@ jobs:
           python -m pip check
           cd "$RUNNER_TEMP"
           python -I "$GITHUB_WORKSPACE/tools/smoke_release.py" "$GITHUB_WORKSPACE/dist/checked"
+      - name: Run the standalone policy study with the installed wheel
+        if: matrix.python == '3.12'
+        run: |
+          source "$RUNNER_TEMP/smoke/bin/activate"
+          cp -R examples/policy_to_portfolio "$RUNNER_TEMP/study"
+          cd "$RUNNER_TEMP/study"
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -I "$GITHUB_WORKSPACE/tools/smoke_release.py" "$GITHUB_WORKSPACE/dist/checked"
+          report=$(python -I run.py)
+          python -I -S verify.py "$report"

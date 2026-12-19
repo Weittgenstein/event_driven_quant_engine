@@ -21,6 +21,47 @@ contain revisions. The commands below read local files or generate inputs.
 They need no provider credentials. Run them from an [activated checkout](getting_started.md)
 and retain the printed report paths. Keep data, fits and reports private by default.
 
+## Policy news and trading costs
+
+**Synthetic benchmark.** [From policy news to a portfolio](../examples/policy_to_portfolio/README.md)
+starts with [household rate exposures](macro_finance.md). It uses only
+the initial responses to three shocks. Each response starts at steady
+state. The synthetic index rolls a claim on these responses across
+announcements. The dealer's discount factor and survey signal are explicit
+assumptions made by the example. The underlying economy does not imply them.
+
+In the reset design with seed 123, the price of a unit payment on tightening
+is 0.33540. The out-of-sample mean discounted excess payoff is −0.03350.
+The survey reduces mean squared gross return error by 1.208 × 10⁻⁶ relative
+to pooled frequencies. The paired 95% block interval for survey minus
+pooled loss is [−2.054, −0.409] × 10⁻⁶. It covers only sampling variation in
+the 120 test losses on this path. Both rules use the same 240 training events.
+
+| Cost per side | Survey fills | Survey slippage (USD) | Survey final NAV (USD) | Pooled final NAV (USD) |
+| --- | ---: | ---: | ---: | ---: |
+| 0 bp | 73 | 0.00 | 105,607.68 | 100,508.76 |
+| 2 bp | 52 | 614.00 | 103,356.90 | 100,000.00 |
+| 10 bp | 38 | 79.19 | 100,301.29 | 100,000.00 |
+
+Higher cost per dollar can reduce total slippage when the investor trades
+much less. The number of fills alone omits changes in order size. At 2 bp,
+across seeds 0 through 9, survey MSE was lower on seven paths and final
+NAV higher on nine. Seed 6 ended at USD 97,449.43 versus USD 100,000.00.
+These are sensitivity checks under a simulated information advantage.
+They do not estimate the value of a real survey or shock.
+
+To repeat the sensitivity check, use the [standalone environment](getting_started.md#build-a-separate-research-project)
+and keep each run's directory. The [tests](../tests/test_policy_to_portfolio.py)
+change a future announcement and corrupt the cash, price and order records.
+
+```bash
+for seed in {0..9}; do
+    report=$(python -I run.py --seed "$seed" --cost-bps 2)
+    echo "$seed $report"
+    python -I -S verify.py "$report"
+done
+```
+
 ## Pricing and investor welfare
 
 **Phase 18C · Synthetic markets under two calibrations.** The [worked comparison](joint.md#18c--结构情景与同一投资者)

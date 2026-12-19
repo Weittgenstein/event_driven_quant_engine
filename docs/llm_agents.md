@@ -1,10 +1,74 @@
 # LLM Agent 工程与自主量化研究
 
-[架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM18](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
+[使用方式与职责](#使用方式与职责) · [在自己的项目中试用](#在自己的项目中试用) · [架构与术语](architecture.md#agents-and-llm-agents) · [LLM1–LLM18](roadmap.md#llm-agent-engineering) · [默认开发顺序](roadmap.md#execution-sequence)
 
-[QFE Infra](../README.md) 的 Python API 和 CLI 可独立运行。下文的 Lab 指
-[LLM1 本地研究工具](#本地研究工具)（`qfe_infra.lab`）。工具协议 `lab.v1`、
-MCP 服务名 `quant_lab` 和技能名 `quant-lab` 沿用原有标识。
+## 使用方式与职责
+
+[QFE Infra](../README.md) 的 CLI 和 Python API 可独立运行。已知步骤的流程优先用脚本。
+使用 LLM Agent 时，先确定由谁选择下一步，以及哪些数据和操作可以交给它。
+
+| 入口 | 谁决定下一步 | 可用范围与记录 |
+| --- | --- | --- |
+| 外部 Harness 调用 CLI 或 Python API | 用户和客户端管理模型、会话及工具调用 | 获准使用 Shell 的客户端能运行 `qfe demo` 或[自己的 Python 脚本](extensions.md)。可用范围取决于进程权限和已安装依赖。 |
+| 外部 Harness 通过 MCP 调用 Lab | 客户端按技能说明选择工具，宿主校验请求 | [Lab](#本地研究工具) 为限定的合成因子研究提供登记、查询、执行和重放。登记库保存实验和证据。 |
+| Quant Agent Harness（QAH） | 本地工作进程按任务、观测、权限和预算调用脚本或模型 | QAH 保存事件、检查点和任务状态。下方的任务只运行固定试验族，无需外部客户端。 |
+
+还可以组合两条路径。宿主创建 QAH 任务，将[单个任务的 MCP 服务](#断开和重连)以
+`--read-only` 提供给外部客户端，只允许 `qah_status`。恢复和取消需要宿主另行授权。
+这个服务和 Lab 的四个工具各自配置，单任务服务不提供新建任务的操作。
+研究、留出集访问和模拟下单分别授权。工具拒绝不能阻止客户端通过其他途径读写同一目录，
+应当单独限制文件、进程和网络访问，详见[隔离验证](#外部客户端)。
+
+### 在自己的项目中试用
+
+在仓库外的空目录中放入一个[已核验的 wheel](getting_started.md#install-a-wheel-in-a-separate-project)。
+下面的 Bash 示例用 `mcp` 安装这两个例子所需的依赖。只运行脚本任务时可换成 `tools`。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+wheel=(./qfe_infra-*.whl)
+python -m pip install "${wheel[0]}[mcp]"
+python -m pip check
+qfe demo
+```
+
+**检查外部工具权限。** 选择 `codex`、`claude` 或 `agy` 生成独立工作区。每次使用新的客户端目录。
+
+```bash
+workspace=$(python -m qfe_infra.lab.profiles codex --root outputs/clients --read-only)
+"$workspace/lab" --describe
+```
+
+只读工作区的 CLI 应只列出 `show`，MCP 服务只列出 `lab_show`。上述命令不启动客户端或模型。
+需要调用工具时，先检查工作区内的配置和技能，再按[外部客户端说明](#外部客户端)启用。
+三套配置均通过 MCP SDK 验证。原生工具验证仅覆盖 Codex App Server，未启动模型轮次。
+Claude Code 和 Antigravity 的原生验证仍待完成。
+
+**运行离线 QAH 基线。** 在同一个环境中运行下列 Python 代码即可新建并执行一个任务。
+
+```python
+from qfe_infra.qah import Scripted, run_mission
+
+summary = run_mission("outputs/qah", Scripted())
+print(summary["mission_id"], summary["status"], summary["replay_matched"])
+print(summary["succeeded"], summary["failed"], summary["attempts"])
+```
+
+预期状态为 `completed`，重放匹配为 `True`，第二行输出 `4 2 12`。
+[六项试验](#首个验收任务)中两项按预期因历史不足失败，原始计算和重放各六次。脚本不调用模型。
+要逐步执行或中断后继续，见[按任务 ID 恢复](#断开和重连)。
+
+**模型选择。** [内置本地推理](#llm3)需要 `qah` 依赖和兼容的 GGUF 模型，
+任务 CLI 的 `--model` 接收文件路径。Python 的 [`Model.decide`](../src/quant_engine/qah.py)
+允许扩展决策逻辑，跨进程恢复需绑定[配置摘要](#llm5)。当前 QAH 假定本地适配器的 API
+费用为零，尚无通过 API Key 和服务地址直接接入远程模型的适配器或付费调用核算。
+外部 Harness 使用自己的模型服务时，数据传输和计费由用户与客户端管理。
+
+## 研究任务与验证范围
+
+下文的 Lab 指 [LLM1 本地研究工具](#本地研究工具)（`qfe_infra.lab`）。工具协议 `lab.v1`、
+MCP 服务名 `quant_lab` 和技能名 `quant-lab` 沿用原有标识。`examples/` 下的脚本需要源码目录。
 按任务查找[模型评估与独立复核](models/agents.md)，可分别核对运行时恢复、证据判读和模拟决策的结果。
 LLM2 提供[本地 MCP 服务](#本地-mcp-服务)和[三个客户端的配置与技能](#外部客户端)。
 [LLM3](#llm3) 用自研 Quant Agent Harness（QAH）执行有界合成任务。[LLM9](#llm9)增加独立复核，[LLM10](#llm10)在合成账户中验证有界意图。
@@ -81,21 +145,6 @@ print(receipt.model_dump_json())
 任务目录只供受信任的服务进程读写。此处验证的是工具接口权限。能够直接运行 Python、读文件
 或修改宿主配置的客户端仍需要单独隔离。合成行情可由公开种子重新生成，不能充当保密盲测集。
 
-## 使用方式与职责
-
-人类研究员可按[各客户端的验证范围](#外部客户端)配置 Codex、Claude Code 或 Antigravity（`agy`）调用 Lab，
-也可以通过 CLI 或外部客户端提交一个长期任务，关闭终端，稍后按任务 ID 查询证据。
-一次研究可以跨越多次会话，换客户端后沿用原有任务和实验 ID。
-
-| 使用方式 | 谁决定下一步 | 谁保存权威记录 |
-| --- | --- | --- |
-| 直接执行固定研究流程 | Python 或 Shell 脚本 | Lab 登记库和账本 |
-| 外部 Harness 调用工具 | 用户与外部 LLM Agent | 客户端保管对话，Lab 保存实验及其证据 |
-| QAH 自主执行任务 | 自研运行时依据目标、观测、授权和预算调度 | QAH 保存任务事件，Lab 保存实验及其证据，账户系统保存订单和成交 |
-
-已知步骤的任务优先使用确定性脚本。调度器负责等待事件。需要根据新证据取舍假设、
-改变调查方向时才引入模型决策。对话界面、通用 IDE 和通用编程助手不在 QAH 建设范围内。
-
 ## 技术基准与复用边界
 
 2026-12-14 核对下列课程、Codex 与 [MCP 工具规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)。
@@ -114,7 +163,7 @@ LLM1 用 [Pydantic 严格模式](https://docs.pydantic.dev/latest/concepts/stric
   可以关联任务轨迹，但同一次模型回复、一次实验和一次订单提交各有独立的生命周期。
 - **自主实现**模型适配接口、决策循环、工具注册与参数校验、计划调整、上下文组装、
   记忆、预算、授权、调度、检查点、恢复、评估和多 LLM Agent 协调。移除全部外部
-  Harness 后，QAH 仍应能以脚本化模型完成离线测试，并能直接接入选定的模型服务。
+  Harness 后，QAH 可用脚本化模型或本地 GGUF 完成离线任务。远程模型服务接入留待后续版本。
 - **复用成熟基础设施**，包括模型推理和协议 SDK、数据库、索引、沙箱、遥测及科学计算库。
   外部完整运行时可作适配对象和对照组。核心循环和恢复语义由本项目控制。
   首版使用本机 Python 工作进程和持久化存储，按实测瓶颈决定是否分布式运行。

@@ -1,15 +1,33 @@
 # QFE Infra
 
-**Quantitative Finance & Economics Infrastructure** connects economic models,
-empirical asset pricing and simulated trading. Trace a decision from the data
-available at the time through model estimation, portfolio weights, fills and cash.
-Use the Python API and CLI directly or grant an LLM agent access to specific tools.
+**Quantitative Finance & Economics Infrastructure** gives researchers,
+practitioners and AI agents a shared, open-source foundation for building
+economic models and financial systems. Study household responses to
+monetary policy, estimate risk premia or build a simulated trading system.
+Use the models independently or connect them in a reproducible experiment.
 
-| Goal | Start here | What you need |
-| --- | --- | --- |
-| Run a backtest or build your own project | [Quickstart](#quickstart) · [Python API](#python-api) | Python 3.11+ |
-| Reproduce a study | [Six-account study](#six-account-study) · [Research workflow](#research-workflow) | Source tree with examples and study dependencies |
-| Develop QFE Infra | [Contributing](#contributing) | Git checkout, editable install and tests |
+[From policy news to a portfolio](#from-policy-news-to-a-portfolio) follows
+one economic shock across household balance sheets, prices and investment
+decisions. It shows where the economic model ends, which assumptions connect
+it to a market, and how to check every simulated trade.
+
+| Goal | Start here |
+| --- | --- |
+| Try the CLI | [Quickstart](#quickstart) with Python 3.11+ and offline demo data |
+| Build your own research or trading project | [Python API](#python-api) · [Standalone example](examples/policy_to_portfolio/README.md) · [Agent access](#using-ai-agents) |
+| Reproduce a result | [Research workflow](#research-workflow) · [Six-account study](#six-account-study) · [Evidence and limitations](docs/research_evidence.md) |
+| Propose or review a change | [Contributing](#contributing) · [Model proposals](CONTRIBUTING.md#propose-a-model) · [Governance](GOVERNANCE.md) |
+
+## Research questions
+
+| Field | What you can investigate |
+| --- | --- |
+| Microeconomics and macroeconomics | How do [households](docs/macro_finance.md) and [firms](docs/investment.md) respond to policy and financing constraints? |
+| Econometrics and statistical learning | Do [structural forecasts](docs/empirical_validation.md), [factor models](docs/factors.md) or [neural networks](docs/advanced_models.md) work with information available at the time? |
+| Asset pricing and financial mathematics | Can [equilibrium](docs/equilibrium.md) or [empirical](docs/empirical_pricing.md) models price an unseen claim? How do [option hedges](docs/joint.md) behave under stress? |
+| Decisions and risk | How do costs, income risk and constraints change [optimal decisions](docs/control.md) and [portfolio risk](docs/risk.md)? |
+| Markets and execution | How does [crowding](docs/crowding.md) change prices? Which orders [fill](docs/book_replay.md), and can we [reconcile the account](docs/account_integrity.md)? |
+| AI agents | Can an agent [recover a research task](docs/llm_agents.md#llm5), [challenge a claim](docs/llm_agents.md#llm9) or operate within a [paper mandate](docs/paper_management.md)? |
 
 ## Quickstart
 
@@ -35,6 +53,14 @@ commission. The last close of 111 gives a gain of USD 798.70 after costs.
 or [install a wheel](docs/getting_started.md#install-a-wheel-in-a-separate-project).
 See the [release notes](CHANGELOG.md) for version history.
 
+## Build your own project
+
+Install QFE Infra as a dependency. Keep the research question, private data,
+estimates, strategy and account records in your own repository. The
+[model index](docs/models.md) identifies reference calibrations and what to
+recompute as new data arrive. Use a checkout when you need the example
+scripts, tests or optional native build.
+
 ### Python API
 
 Run the same replay in your project using the installed demo bars.
@@ -56,6 +82,64 @@ Next, [write a strategy](docs/extensions.md) or [use your own data](docs/configu
 Keep private inputs and fitted models in your own project. QFE Infra was formerly called
 Quant Research Lab. See the [migration guide](docs/publishing.md#project-identity)
 for the `qfe-infra` distribution and compatible `quant_engine` entry points.
+
+## From policy news to a portfolio
+
+**Who pays when interest rates rise?** In a two-asset heterogeneous-household
+model, a change in floating payments redistributes income even when total
+transfers are zero. Households differ in how much of a receipt they spend.
+Compare consumption and equity prices under three exposure patterns.
+
+**What could an investor do before the announcement?** The
+[standalone project](examples/policy_to_portfolio/README.md) turns those
+impact responses into a synthetic index under explicit pricing assumptions.
+A logistic model uses a noisy survey. A second investor uses historical
+frequencies. Freeze both after 240 observations and compare 120 new events.
+Trace each forecast through a cost-aware portfolio choice to a next-open
+fill and the subsequent account balance.
+
+Run from the root of a source checkout in a fresh environment.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install ".[econometrics,ml]"
+cd examples/policy_to_portfolio
+report=$(python -I run.py)
+python -I -S verify.py "$report"
+```
+
+Change the cost from 2 to 10 basis points. The forecasts stay the same,
+but the optimal orders change. On the default reset path the survey account
+makes 52 fills at 2 bp and 38 at 10 bp. A separate
+[verifier](examples/policy_to_portfolio/verify.py) reconstructs the pricing
+and accounts with the Python standard library. It prints a Markdown report
+after every ledger passes. The example uses reference
+responses by default. [Recompute them with Julia](examples/policy_to_portfolio/README.md#recompute-the-economic-inputs)
+or [check the results across seeds](docs/research_evidence.md#policy-news-and-trading-costs).
+The simulated survey contains information by design. No historical
+investment performance is implied.
+
+## Research workflow
+
+**Does better asset pricing lead to better investment decisions?**
+In a [macro-finance experiment](docs/joint.md#18c--结构情景与同一投资者), an
+equilibrium model priced a held-out asset more accurately than an empirical
+model under two calibrations. After trading costs, the empirical rule delivered
+higher investor welfare with synthetic inputs. The structural rule did better
+when calibrated using historical GDP releases. Both markets and accounts were
+simulated. [Recompute the pricing, forecast and welfare scores](docs/research_evidence.md#recompute-the-three-scores)
+from the exported decisions and payoffs.
+
+**Can you study economic policy without a trading account?** Compare
+[household consumption under different rate exposures](docs/macro_finance.md)
+or [score GDP forecasts against first releases](docs/empirical_validation.md).
+For a market design question, examine [private information and liquidity](docs/liquidity.md)
+or test deviations in a [mean field trading game](docs/crowding.md).
+
+Browse [commands by research question](docs/workflows.md). Reproduction
+requires the matching revision, assumptions and data vintage. Historical
+[coverage and exclusions](docs/history_pilot.md) vary across studies.
 
 ## Six-account study
 
@@ -86,36 +170,25 @@ use trailing covariance and the requested sector and volatility limits.
 Open the printed HTML report, then inspect `summary.csv`, `realized.csv` and
 the [account ledgers](docs/risk.md) to see where results diverge.
 
-## Research workflow
+## Using AI agents
 
-**Does better asset pricing lead to better investment decisions?**
-In a [macro-finance experiment](docs/joint.md#18c--结构情景与同一投资者), an
-equilibrium model priced a held-out asset more accurately than an empirical
-model under two calibrations. After trading costs, the empirical rule delivered
-higher investor welfare with synthetic inputs. The structural rule did better
-when calibrated using historical GDP releases. Both markets and accounts were
-simulated. [Recompute the pricing, forecast and welfare scores](docs/research_evidence.md#recompute-the-three-scores)
-from the exported decisions and payoffs.
+- **Bring a client.** Let Codex, Claude Code or Antigravity use the CLI or
+  Python with the permissions you grant. [Generated workspaces](docs/llm_agents.md#外部客户端)
+  also expose a bounded synthetic experiment through MCP and a shared skill.
+  The three SDK profiles have been tested. Native tool checks cover Codex
+  App Server without inference. Native Claude Code and Antigravity checks remain open.
+- **Run a local mission.** The [Quant Agent Harness](docs/llm_agents.md#在自己的项目中试用)
+  handles task state, budgets, permissions, recovery and evidence. Start with
+  a script or supply a compatible local GGUF model. The current worker has
+  no built-in hosted model API or paid usage accounting.
 
-Use the [model index](docs/models.md#find-a-model) to compare assumptions,
-parameter sources and tests. The [evidence guide](docs/research_evidence.md#historical-comparisons)
-shows how the data vintage and scoring calendar affect the conclusions.
-
-| Start with a question | Follow the evidence |
-| --- | --- |
-| What could the researcher know at a given close? | [Filing revisions](docs/fundamentals.md), [macro vintages](docs/economics.md) and [historical membership](docs/historical_universe.md) |
-| Which models explain prices and quantities? | [DSGE](docs/economics.md#ce4), [HANK](docs/economics.md#ce5), [equilibrium](docs/equilibrium.md) and [empirical pricing](docs/empirical_pricing.md) |
-| Does a forecast survive validation? | [Factor audits](docs/factors.md), [walk-forward learning](docs/ml.md) and [frozen searches](docs/reliability.md) |
-| What happens after a decision? | [Daily execution](docs/backtesting.md), [options](docs/derivatives.md), [order books](docs/book_replay.md) and [account reconciliation](docs/account_integrity.md) |
-| What can an LLM agent do and how is it checked? | [Local tools and the Quant Agent Harness](docs/llm_agents.md), [independent review](docs/llm_agents.md#llm9) and [paper mandates](docs/paper_management.md) |
-
-Browse [commands by research question](docs/workflows.md). Historical data
-coverage and [exclusions](docs/history_pilot.md) vary by study. Synthetic
-examples demonstrate behavior and provide no evidence of market performance.
+An external client can also [inspect a single mission](docs/llm_agents.md#断开和重连).
+Restrict file, shell and network access separately. No LLM is required for
+the economic models, backtests or the standalone study.
 
 ## Research assumptions
 
-Features use information available at the close. Training requires mature
+In the daily trading examples, features use information available at the close. Training requires mature
 labels. The default daily replay trades whole shares in a long-only USD cash
 account at a later open. Gaps can cause rejection. A missing bar can preserve
 a valuation but cannot produce a fill. For repeated simulations, compare
@@ -148,7 +221,9 @@ separately.
 
 ## Contributing
 
-To change the implementation, start from a fresh clone of the repository
+Read the [governance rules](GOVERNANCE.md) and [code of conduct](CODE_OF_CONDUCT.md).
+Changes to `main` go through a pull request. To change the implementation,
+start from a fresh clone of the repository
 or your fork. The interface tests exercise both import names, including the
 machine learning module, so install the `ml` and `test` extras together.
 

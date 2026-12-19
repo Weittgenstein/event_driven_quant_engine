@@ -1,4 +1,5 @@
 """Check the release verifier's triggers, permissions and runner configuration."""
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -7,6 +8,28 @@ import yaml
 
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/verify.yml"
+
+
+def test_main_rules_match_checks_emitted_on_pull_requests():
+    config = json.loads((WORKFLOW.parents[1] / "main-rules.json").read_bytes())
+    assert config["target"] == "branch" and config["enforcement"] == "active"
+    assert config["conditions"] == {"ref_name": {"include": ["refs/heads/main"], "exclude": []}}
+    assert config["bypass_actors"] == []
+    rules = {r["type"]: r.get("parameters", {}) for r in config["rules"]}
+    assert {"deletion", "non_fast_forward"} <= rules.keys()
+    assert rules["pull_request"]["required_review_thread_resolution"]
+    assert rules["pull_request"]["required_approving_review_count"] == 0
+    required = rules["required_status_checks"]
+    assert required["strict_required_status_checks_policy"]
+    jobs = yaml.safe_load(WORKFLOW.read_bytes())["jobs"]
+    core = yaml.safe_load(WORKFLOW.with_name("core.yml").read_bytes())["jobs"]["core"]
+    matrix = jobs["release"]["strategy"]["matrix"]["python"]
+    expected = {core.get("name", "core"), jobs["dco"].get("name", "dco")}
+    expected.update(f"release ({v})" for v in matrix)
+    assert "name" not in jobs["release"]
+    assert {(check["context"], check["integration_id"]) for check in required["required_status_checks"]} == {
+        (name, 15368) for name in expected
+    }
 
 
 def test_verification_is_read_only_and_uses_pinned_actions():

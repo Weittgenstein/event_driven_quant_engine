@@ -4,6 +4,11 @@ Choose a command here. For model assumptions, parameter sources and tests,
 see the [model index](models.md). To check a reported comparison against
 its inputs and exported tables, see [research evidence](research_evidence.md).
 
+To work outside this checkout, [copy a standalone project](getting_started.md#build-a-separate-research-project).
+The [policy example](../examples/policy_to_portfolio/README.md) connects
+household consumption, insurance pricing, a survey forecast, a portfolio
+rule and the cash ledger. It runs with a wheel and the example's four files.
+
 [Data and factor research](#data-and-factor-research) · [Estimation and asset pricing](#estimation-and-asset-pricing) · [Economic models and policy](#economic-models-and-policy) · [Learning and stochastic control](#learning-and-stochastic-control) · [Allocation and strategy operations](#allocation-and-strategy-operations) · [Execution and market simulation](#execution-and-market-simulation) · [LLM agents and research](#llm-agents-and-research) · [Account checks and paper trading](#account-checks-and-paper-trading)
 
 Run these commands from the [checkout](getting_started.md#install-from-a-checkout)
@@ -116,7 +121,12 @@ Use `.[research,risk]` for these studies. The tick benchmark has a Python path a
 
 ## LLM agents and research
 
-Use `.[tools,mcp,research,ml,risk]`. Check [isolation requirements](isolated.md) before enabling generated code with `--execute` or `--run`. Client profiles and scripted studies do not establish native client or model performance.
+With an installed wheel, [inspect a read-only client workspace or run a scripted mission](llm_agents.md#在自己的项目中试用)
+outside the repository. Both checks work without model calls. The [client record](llm_agents.md#外部客户端)
+separates SDK checks from native tool discovery and execution.
+
+For the checkout examples below, use `.[tools,mcp,research,ml,risk]`. Check
+[isolation requirements](isolated.md) before enabling generated code with `--execute` or `--run`.
 
 | Question | Command | Guide |
 | --- | --- | --- |

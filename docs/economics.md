@@ -218,6 +218,17 @@ JULIA_DEPOT_PATH="$PWD/outputs/ce-depot:" julia --startup-file=no --project=src/
 OPENBLAS_NUM_THREADS=1 .venv/bin/python examples/julia_demand.py
 ```
 
+在自己的研究目录中使用已安装的 wheel 时，从安装包定位同一份 Julia 项目。
+下面第一条 Julia 命令只用于首次准备依赖，已有专用 depot 时可以跳过。
+最后一条命令按 [Phase 18C](joint.md#18c--结构情景与同一投资者) 的合成情景计算两个决策规则。
+执行前安装 wheel 的 `econometrics` 依赖。
+
+```bash
+project=$(python -I -c 'from importlib.resources import files; print(files("qfe_infra.economics") / "julia")')
+JULIA_DEPOT_PATH="$PWD/outputs/ce-depot:" julia --startup-file=no --project="$project" -e 'using Pkg; Pkg.instantiate()'
+python -I -c 'from qfe_infra.joint.policy import policy_study; print(policy_study()[0]["performance"])'
+```
+
 Python 选择截至 2023-01-01 00:00 UTC 可见的版本，对 36 期、56 个资产与投资者组合
 做双向固定效应 IV。每批传一份 `ce.demand.v1` JSON，内含日期、组合字典、从 1 开始的
 整数键、可得时点（UTC 纳秒）和单位。Julia 用 [JSON.jl](https://github.com/JuliaIO/JSON.jl)

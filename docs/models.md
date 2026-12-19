@@ -9,6 +9,10 @@ three different objectives, start with [pricing and investor welfare](research_e
 
 ## Find a model
 
+For an example of several models in one user project, follow
+[policy news through allocation and execution](research_evidence.md#policy-news-and-trading-costs).
+The pricing kernel and the investor's decision rule are separate assumptions.
+
 | Research question | Model families |
 | --- | --- |
 | What could be observed or identified? | [Macro releases, policy surprises, firm margins and demand](models/economics.md#dated-observations) · [Signals, panel econometrics and identification](models/empirical.md#signals-and-inference) |
