@@ -37,8 +37,8 @@ Use Python 3.11+ and Bash in a new project directory. The base installation
 provides the CLI, Python API, NumPy and pandas. The demo runs offline
 on a CPU without Git, credentials, a database, Julia or an LLM.
 
-For a published release, install from PyPI. If the release is not yet
-available, [install a specific GitHub revision](docs/getting_started.md#install-a-specific-revision).
+Install the latest release from [PyPI](https://pypi.org/project/qfe-infra/).
+For development builds, [install a specific GitHub revision](docs/getting_started.md#install-a-specific-revision).
 
 ```bash
 python3 -m venv .venv

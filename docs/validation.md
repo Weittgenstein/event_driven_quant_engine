@@ -44,6 +44,36 @@ used synthetic inputs.
 These checks concern local builds. Use the [production workflow](publishing.md#production-releases)
 for the reviewed merge commit and the corresponding GitHub and PyPI files.
 
+### Public release 0.2.0
+
+[PR #3](https://github.com/Weittgenstein/qfe-infra/pull/3) passed the DCO,
+core and three distribution jobs. On the merged commit
+[`4999b15`](https://github.com/Weittgenstein/qfe-infra/commit/4999b154760b97e96e3c66dbf99a4fab51b4020f),
+[core regression](https://github.com/Weittgenstein/qfe-infra/actions/runs/50469725864)
+passed 245 tests. [Distribution verification](https://github.com/Weittgenstein/qfe-infra/actions/runs/50469725850)
+passed 166 tests on each of Python 3.11, 3.12 and 3.13.
+
+The [preparation run](https://github.com/Weittgenstein/qfe-infra/actions/runs/50469896840)
+produced the five assets attached to [v0.2.0](https://github.com/Weittgenstein/qfe-infra/releases/tag/v0.2.0).
+The downloaded source distribution matched all 694 tracked files. All
+273 installed package files in the prepared wheel matched the local build.
+The [production run](https://github.com/Weittgenstein/qfe-infra/actions/runs/50470123874)
+uploaded the original distributions via OIDC. The upload job succeeded,
+but the run failed when its readback exhausted 12 attempts. At that time,
+a local request to the PyPI version endpoint also returned HTTP 404.
+Once the version became visible, a [verification-only run](https://github.com/Weittgenstein/qfe-infra/actions/runs/50470614640)
+passed on Python 3.12.16 without repeating the upload. Both downloads from
+[PyPI](https://pypi.org/project/qfe-infra/0.2.0/) matched the GitHub files.
+Pip resolved the same wheel without a version constraint. A fresh environment
+reproduced the one-fill demo with USD 1.30 commission and USD 100,798.70
+final equity.
+
+| File | SHA-256 |
+| --- | --- |
+| `SHA256SUMS` | `781b43b05c4ae72a861ade2230f907ad60c82059ed8e5f81056b2994bc24f920` |
+| `qfe_infra-0.2.0-py3-none-any.whl` | `5c0d641f5e865071e735cb05d7e749bf9ad607445a3e04d0ae75c21b6ecb34b4` |
+| `qfe_infra-0.2.0.tar.gz` | `90eaa13d8c377bb8193c64287f9b6ccd2d0b4dd623d5ea1fda07d2f30ba7eae7` |
+
 ## Production workflow
 
 On December 19, 2026 the [production workflow](publishing.md#production-releases)
