@@ -128,9 +128,10 @@ native libraries or a Julia depot would require a separate inventory.
 
 - Include `src/qfe_infra/`, `src/quant_engine/`, `native/`, `tests/`, `examples/`, `docs/`, `README.md`,
   `AGENTS.md`, `pyproject.toml`, `.gitignore`, `LICENSE`, `NOTICE.md`, `MANIFEST.in`,
-  `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, the four
-  verification scripts in `tools/` and both reviewed workflows under
-  `.github/workflows/` in the source distribution. This allows the release tests to run in the unpacked archive.
+  `CITATION.cff`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`,
+  `SECURITY.md`, `CHANGELOG.md`, the four verification scripts in `tools/`,
+  the branch rules, contribution templates and three reviewed workflows in
+  `.github/` in the source distribution. This allows the release tests to run in the unpacked archive.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
   metadata, caches, credentials, and ordinary run outputs.
@@ -242,17 +243,28 @@ It uses only the base installation and synthetic data.
 
 ## Automated verification
 
-The [GitHub Actions workflow](../.github/workflows/verify.yml) runs on
-pull requests, pushes to `main` and manual dispatch. It repeats the targeted
+Both verification workflows run on pull requests, pushes to `main` and
+manual dispatch. Both use pinned actions and read-only repository permissions.
+Neither creates tags, uploads artifacts or publishes a package.
+
+The [core regression](../.github/workflows/core.yml) runs the `core` job on
+Ubuntu with Python 3.12. It installs `.[econometrics,ml,test]`, checks the
+dependencies and runs a fixed set of offline tests. These cover the public
+API, trade timing and accounting, release vintages, label maturity, regression
+inference, asset pricing, portfolio risk, tool permissions and mission recovery.
+The job fails on skipped tests. To reproduce it locally, use a fresh virtual
+environment, set `export RUNNER_TEMP=$(mktemp -d)` and run the shell steps in
+the workflow from the repository root.
+
+The [distribution workflow](../.github/workflows/verify.yml) repeats the targeted
 checks, build, checksum verification, strict metadata check and clean wheel
 installation on Ubuntu with Python 3.11, 3.12 and 3.13. On pull requests a
 separate job reads the [sign-off checker](../tools/check_dco.py) from the
 target commit and checks the contributor's actual tip with complete history.
 
-The verification workflow uses pinned actions and read-only repository
-permissions. It contains no tag creation, artifact upload or publishing
-step. The [full regression](#validation) and external integrations remain
-separate.
+Run the [full regression](#validation) separately for wider changes. The
+core job requires no private data, provider access, PostgreSQL, Julia, native
+build or language model. Record those integrations separately when relevant.
 
 ## TestPyPI rehearsal
 

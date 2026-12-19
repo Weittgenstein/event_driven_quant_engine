@@ -44,7 +44,8 @@
 - 全量测试使用 `.venv/bin/python -m pytest -q`。数据库集成测试仅使用独立可丢弃的
   `quant_test_*` 数据库，见[数据库指南](docs/datasets.md#tests-and-current-limitations)。
   区分合成、离线历史和真实在线验证，不把跳过的测试记为通过。
-- 通过测试后及时创建本地 Git 提交。执行 `git diff --check`，仅暂存相关文件，
+- 按[治理规则](GOVERNANCE.md)在功能分支开发，维护者的变更同样通过 PR 合并到 `main`。
+  通过测试后及时创建本地 Git 提交。执行 `git diff --check`，仅暂存相关文件，
   复查暂存差异并执行 `git diff --cached --check`。未获明确指示不要推送远程。
 - 项目采用 [Apache-2.0](LICENSE)。按[贡献指南](CONTRIBUTING.md)核对拉取请求的 DCO 签署，
   不代他人签署。变更版本时同步包元数据、回测版本和 [CITATION.cff](CITATION.cff)。

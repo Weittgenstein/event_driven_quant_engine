@@ -6,6 +6,10 @@ new model or a change to execution semantics, describe the intended behavior
 and an independent check before starting a large implementation. See the
 [architecture](docs/architecture.md) and [roadmap](docs/roadmap.md).
 
+Read [how decisions are made](GOVERNANCE.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). Independent reviews are welcome
+even if you do not plan to submit code.
+
 ## Report a problem
 
 Include the revision or wheel version, Python and OS versions, relevant
@@ -18,6 +22,31 @@ Keep real prices, filings, API responses, account records, model weights,
 private prompts and credentials out of issues, logs, patches and tests.
 Check rights to any third-party material. Cite references and identify
 copied or adapted code with its license and any required notices.
+
+## Propose a model
+
+Open a model proposal issue with the question, references, assumptions,
+input timing and units, and the smallest independent calculation that could
+disprove the implementation. Identify the reusable interface and the
+parameters or fitted state that stay in a [user project](docs/architecture.md#infrastructure-and-user-projects).
+
+For example, consider a proposed order arrival model with a baseline rate
+of 2 events per second. Each arrival adds 0.5 events per second to the rate,
+with a one-second half-life. After one observed arrival at second 1, the
+rate at second 2 should be 2.25 events per second. Check it to an absolute
+tolerance of `1e-12` in those units. Appending an arrival at second 3 must
+leave the earlier result unchanged. This synthetic check tests timing and
+decay. Claims about actual order flow need a separate empirical test.
+
+For a new model family, update the [model index](docs/models.md) and link
+the [evidence](docs/research_evidence.md) to its data, tests and limitations.
+
+## AI-assisted contributions
+
+Review generated code, references and numerical claims yourself. Describe
+material assistance and what you verified in the pull request. Keep private
+inputs out of prompts sent to external services. Only the human author can
+make their [DCO certification](#sign-your-contributions).
 
 ## Develop and verify
 
@@ -36,9 +65,11 @@ copied or adapted code with its license and any required notices.
    with compatibility or migration details where applicable. Follow the
    [full validation guide](docs/publishing.md#validation) for wider changes.
    Database tests require a disposable `quant_test_*` database.
-4. Review the staged diff and run `git diff --cached --check`. In your
-   pull request describe the change, evidence, skipped checks and any
-   effect on previously recorded studies or public interfaces.
+4. Review the staged diff and run `git diff --cached --check`. Sign your
+   own commits as described below, push the topic branch to your fork or
+   authorized remote and open a pull request against `main`. Describe the
+   change, evidence, skipped checks and any effect on previously recorded
+   studies or public interfaces. Address review comments and CI failures.
 
 ## Sign your contributions
 

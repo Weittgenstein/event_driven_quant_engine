@@ -123,7 +123,8 @@ def test_metadata_requires_exact_spdx_and_file_list(release_files):
     ".env", ".venv/bin/python", "code_reference/event.py", "outputs/results.csv",
     "market_data/snapshot.json", "src/quant_engine/weights.gguf", "examples/data/AAPL.csv",
     "src/quant_engine/__pycache__/event.pyc", "src/quant_engine/economics/julia/local.toml",
-    ".github/workflows/publish.yml", "tools/unreviewed.py", "dist/checked/SHA256SUMS",
+    ".github/workflows/publish.yml", ".github/ISSUE_TEMPLATE/draft.md", ".github/settings.json",
+    "tools/unreviewed.py", "dist/checked/SHA256SUMS",
 ])
 def test_exclude_local_material(path):
     assert not SOURCE.fullmatch(path)
