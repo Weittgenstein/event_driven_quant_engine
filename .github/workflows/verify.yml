@@ -44,7 +44,7 @@ jobs:
       - name: Test release checks
         run: |
           python -m pip install -e '.[release]' 'pytest>=8'
-          python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py tests/test_testpypi.py
+          python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py tests/test_testpypi.py tests/test_publication.py
       - name: Build and verify the source distribution and wheel
         run: |
           python tools/check_release.py dist/checked
