@@ -65,11 +65,27 @@ class Account(Statement):
 EXTRA = tuple(f.name for f in fields(Account)[len(fields(Statement)):])
 
 
+@dataclass(frozen=True)
+class ProForma(Account):
+    """A scenario with synthetic dates, ineligible as a filing or realized label."""
+
+
+def _visible_filings(rows, as_of):
+    cutoff = instant(as_of)
+    visible = []
+    for row in rows:
+        # The generated ID also protects a round trip through plain records.
+        if isinstance(row, ProForma) or row.filing_id == f"projection-{row.fiscal_year}Q{row.quarter}":
+            raise ValueError("Pro forma accounts cannot enter a filing history")
+        if row.known_at <= cutoff:
+            visible.append(row)
+    return validated(visible)
+
+
 def snapshot(rows, as_of):
     """Latest published *whole* version visible per fiscal quarter, cutoff inclusive."""
-    cutoff = instant(as_of)
     selected = {}
-    for row in validated(r for r in rows if r.known_at <= cutoff):
+    for row in _visible_filings(rows, as_of):
         key = row.symbol, row.ordinal
         if key not in selected or row.published_at > selected[key].published_at:
             selected[key] = row

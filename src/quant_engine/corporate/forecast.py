@@ -8,7 +8,8 @@ from math import ceil
 import numpy as np
 
 from ..datasets.models import instant
-from ..fundamentals.statements import fingerprint, validated
+from ..fundamentals.statements import fingerprint
+from .accounting import _visible_filings
 from .projection import Drivers, project
 
 
@@ -130,7 +131,7 @@ def _scores(matched, methods, field):
 def study(rows, as_of, *, plans=None):
     """Score first observable releases. Supplying plans requires linked forecasts in matched scores."""
     cutoff = instant(as_of)
-    rows = validated(r for r in rows if r.known_at <= cutoff)
+    rows = _visible_filings(rows, cutoff)
     methods = ["seasonal", "ratio", "ols", "tree"]
     if plans is not None:
         methods.append("linked")

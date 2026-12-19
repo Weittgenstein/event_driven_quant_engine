@@ -1,4 +1,4 @@
-from dataclasses import replace
+from dataclasses import asdict, replace
 import json
 
 import numpy as np
@@ -6,9 +6,11 @@ import pandas as pd
 import pytest
 
 from examples.issuer_forecast import synthetic
-from qfe_infra.corporate.accounting import benchmark, require_balanced
+from qfe_infra.corporate.accounting import Account, benchmark, require_balanced, snapshot
+from qfe_infra.corporate.analysis import analyze
 from qfe_infra.corporate.forecast import Plan, study
-from qfe_infra.corporate.projection import Drivers, project
+from qfe_infra.corporate.projection import Drivers, ProForma, project
+from qfe_infra.fundamentals import Statement
 
 CUTOFF = "2026-01-01T00:00Z"
 
@@ -30,11 +32,31 @@ def test_projection_hand_ledger_and_invalid_inputs():
         project(replace(opening, short_debt=1), [d])
     with pytest.raises(ValueError):
         Plan(CUTOFF, (d,))
+    legacy = Statement(opening.symbol, opening.filing_id, opening.fiscal_year, opening.quarter,
+                       opening.period_end, opening.published_at, opening.available_at)
+    with pytest.raises(ValueError, match="Account"):
+        project(legacy, [d])
 
 
 @pytest.fixture(scope="module")
 def sample():
     return synthetic(24)
+
+
+def test_pro_forma_cannot_become_a_release_or_mature_training_label(sample):
+    rows, plans = sample
+    assert all(type(row) is Account for row in rows)
+    origin = rows[4]
+    projected = project(origin, plans[origin.symbol, origin.ordinal].drivers)[0]
+    assert isinstance(projected, ProForma)
+    for misplaced in (projected, replace(projected, filing_id="different"), Account(**asdict(projected))):
+        contaminated = [*rows[:5], misplaced]
+        with pytest.raises(ValueError, match="Pro forma"):
+            snapshot(contaminated, CUTOFF)
+        with pytest.raises(ValueError, match="Pro forma"):
+            analyze(contaminated, CUTOFF, nonfinancial=["B"], tax_rate=.25)
+        with pytest.raises(ValueError, match="Pro forma"):
+            study(iter(contaminated), CUTOFF)
 
 
 def test_prequential_refit_dates_bands_and_common_set(sample):

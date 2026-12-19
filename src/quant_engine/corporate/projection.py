@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from math import isfinite
 
-from .accounting import Account, require_balanced
+from .accounting import Account, ProForma, require_balanced
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,8 @@ class Drivers:
 
 def project(opening, drivers):
     """Return pro forma accounts. Synthetic dates are period ends, never disclosure times."""
+    if not isinstance(opening, Account):
+        raise ValueError("Projection requires an Account with opening operating balances")
     p = opening
     require_balanced(p)
     balances = (p.cash, p.equipment, p.retained_earnings, p.current_assets, p.equity, p.liabilities)
@@ -57,7 +59,7 @@ def project(opening, drivers):
         end = _end(p.ordinal + 1)
         year, q = divmod(p.ordinal + 1, 4)
         stamp = end.isoformat() + "T23:59:59Z"
-        row = Account(
+        row = ProForma(
             p.symbol, f"projection-{year}Q{q+1}", year, q+1, end, stamp, stamp,
             revenue=sales, operating_income=ebit, cash_costs=costs, depreciation=d.depreciation,
             other_income=-taxes, net_income=profit, operating_cash_flow=cfo, other_operating=-investment,

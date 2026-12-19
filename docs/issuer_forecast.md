@@ -12,7 +12,8 @@ from the local data directory. Neither command fetches data.
 
 Each run writes separate forecasts, realized targets, exclusions and
 a summary under a new directory. The summary includes package versions
-and the input digest. Join the first two files by issuer, horizon and
+and the statement digest. Each linked forecast includes its dated plan.
+Join the first two files by issuer, horizon and
 target fiscal ordinal (four times fiscal year plus quarter less one).
 All cash amounts are nominal USD. The target is **one quarter** of
 operating cash flow (CFO), one or four fiscal quarters ahead.
@@ -74,7 +75,11 @@ are 450, 120 and 100. CFO equals net income plus depreciation less the
 increase in working capital. Equipment, cash, retained earnings and equity
 roll forward separately. Each quarter must pass all [accounting identities](issuer_accounts.md).
 The simplified calendar-year firm permits only fixed, interest-free debt.
-Pro forma dates describe future quarters. Keep them out of the filing feed.
+`project` returns `ProForma` accounts whose dates identify scenario
+quarters. Filing snapshots and forecast replay reject these objects and
+their generated filing IDs, such as `projection-2025Q2`. In the simulation,
+only the market outcome after the realized shock receives an `Account`
+with its own filing ID and a 35-day publication lag.
 
 Pass a mapping from (symbol, origin ordinal) to a dated four-quarter
 `Plan` to require this fifth forecast. A missing or late plan excludes the

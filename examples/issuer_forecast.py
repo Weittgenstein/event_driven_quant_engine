@@ -1,6 +1,6 @@
 """Compare quarterly cash flow forecasts on frozen first releases."""
 import argparse
-from dataclasses import replace
+from dataclasses import asdict
 from datetime import date
 import json
 from pathlib import Path
@@ -37,7 +37,8 @@ def synthetic(quarters=48, seed=31):
         deviation = .65 * deviation + rng.normal(0., [.17, .08])
         result, = project(p, [operations(t, deviation)])
         stamp = pd.Timestamp(result.period_end, tz="UTC") + pd.Timedelta(days=35)
-        p = replace(result, filing_id=f"B-{t}", published_at=stamp, available_at=stamp)
+        # Only the market with the realized innovation supplies simulated history.
+        p = Account(**dict(asdict(result), filing_id=f"B-{t}", published_at=stamp, available_at=stamp))
         rows.append(p)
         # Mean-reverting primitives. Never substitute subsequently realized innovations.
         future = tuple(operations(t+h, deviation * .65**h) for h in range(1, 5))
