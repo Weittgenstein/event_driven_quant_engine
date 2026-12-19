@@ -116,7 +116,12 @@ Use `.[research,risk]` for these studies. The tick benchmark has a Python path a
 
 ## LLM agents and research
 
-Use `.[tools,mcp,research,ml,risk]`. Check [isolation requirements](isolated.md) before enabling generated code with `--execute` or `--run`. Client profiles and scripted studies do not establish native client or model performance.
+With an installed wheel, [inspect a read-only client workspace or run a scripted mission](llm_agents.md#在自己的项目中试用)
+outside the repository. Both checks work without model calls. The [client record](llm_agents.md#外部客户端)
+separates SDK checks from native tool discovery and execution.
+
+For the checkout examples below, use `.[tools,mcp,research,ml,risk]`. Check
+[isolation requirements](isolated.md) before enabling generated code with `--execute` or `--run`.
 
 | Question | Command | Guide |
 | --- | --- | --- |

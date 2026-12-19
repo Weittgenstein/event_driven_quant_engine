@@ -21,8 +21,9 @@ that needs access, including scheduled jobs.
 | [Statistical learning](ml.md) and [neural models](advanced_models.md) | `ml` or `advanced` respectively | Training data or a synthetic example. The neural studies can run on CPU. |
 | [Structural models](economics.md#ce1) | Study-specific, e.g. `econometrics` for CE1 | Julia and an initialized package depot |
 | [Native tick scanner](ticks.md) and [batched cash accounts](native_replay.md#n5) | Base install | Optional C++20 compiler and CMake to build the library from `native/` |
-| [Local research tools](llm_agents.md#本地研究工具) | `tools` | A private directory for the offline task |
-| [Agent integrations](llm_agents.md#外部客户端) | `mcp` for MCP or `qah` for local inference | An external client or a compatible local GGUF file |
+| [Local research tools](llm_agents.md#本地研究工具) and [scripted QAH missions](llm_agents.md#在自己的项目中试用) | `tools` | A private directory for the offline task |
+| [External harnesses](llm_agents.md#外部客户端) | Task dependencies for CLI or Python, `mcp` for the local MCP servers | Your client, model access and host permissions |
+| [Local QAH inference](llm_agents.md#llm3) | `qah` | A compatible GGUF file and a working llama-cpp-python installation |
 | [Persistent paper accounts](paper_accounts.md) | `tools`, plus `research` for snapshots and `risk` for supervised drills | A private account directory and a host for [scheduled supervision](paper_supervision.md) |
 
 The base replay and synthetic daily examples need no GPU or hosted service.
@@ -91,9 +92,15 @@ to check ingestion and export. Integration tests require a separate disposable
   and resolves the default depot relative to the working directory.
 - Start with `python -m qfe_infra.lab --root "$HOME/qfe-study/lab" --read-only --describe`
   to inspect the local tool permissions. Expect only the `show` operation.
-  The host creates a local journal.
-  Protect files and shell access separately. [Generated code execution](isolated.md)
+  The host creates a local journal. The [Lab MCP tools](llm_agents.md#本地-mcp-服务)
+  cover a bounded synthetic study. A separate [mission server](llm_agents.md#断开和重连)
+  can expose the status of one existing QAH task. Protect files, shell and
+  network access separately. [Generated code execution](isolated.md)
   needs a compatible Linux host with Bubblewrap and separate authorization.
+- An external harness controls its own model calls. Review which data may leave
+  the machine before granting access. QAH runs scripts or local models and
+  records zero API fees for those tasks. It has no built-in remote provider
+  configuration or billing support.
 - Research, holdout access and paper orders require separate permissions.
   Orders stay in the local simulator. The [external paper adapter](external_paper.md)
   reads an existing Alpaca paper account and order. Its validation used offline
