@@ -123,7 +123,7 @@ def test_metadata_requires_exact_spdx_and_file_list(release_files):
     ".env", ".venv/bin/python", "code_reference/event.py", "outputs/results.csv",
     "market_data/snapshot.json", "src/quant_engine/weights.gguf", "examples/data/AAPL.csv",
     "src/quant_engine/__pycache__/event.pyc", "src/quant_engine/economics/julia/local.toml",
-    ".github/workflows/publish.yml", ".github/ISSUE_TEMPLATE/draft.md", ".github/settings.json",
+    ".github/workflows/unreviewed.yml", ".github/ISSUE_TEMPLATE/draft.md", ".github/settings.json",
     "examples/policy_to_portfolio/outputs/summary.json", "examples/policy_to_portfolio/.env",
     "tools/unreviewed.py", "dist/checked/SHA256SUMS",
 ])

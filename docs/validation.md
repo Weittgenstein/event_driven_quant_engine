@@ -6,6 +6,36 @@ These entries record local and hosted checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
 
+## Production workflow
+
+On December 19, 2026 the [production workflow](publishing.md#production-releases)
+was checked with the package still at `0.2.0rc1`. GitHub reported one
+deployment rule for the `pypi` environment, a branch named `main`. The
+required reviewer was `Weittgenstein`. Self-review was allowed for the
+single maintainer and administrator bypass was disabled. The separate
+`testpypi` environment retained its original settings.
+
+Three clean Linux clones of Git tree `63102a055057153b77c9bf27e7751374b46a0290`
+ran the distribution checks using cached dependencies. On Python 3.11.18,
+3.12.3 and 3.13.15, all 165 targeted tests passed per interpreter. The
+direct and source builds produced identical wheels within each run.
+Checksums, strict Twine checks, dependency checks and clean API and CLI
+installs passed. The 3.12 run also verified all six example ledgers.
+Actionlint 1.7.12 accepted all four workflows.
+
+The builder rejected the candidate when asked for a final version. A
+disposable local repository used a synthetic version (`9.8.7`) to exercise
+the final build, manifest handoff and readback on Python 3.12.3. Simulated
+GitHub and PyPI responses exercised the checks around approval. Only the
+two original distribution files reached the upload directory. Pip resolved
+the wheel offline from those files and the installed demo matched the
+ledger. Negative cases included changed refs or assets, an upload rerun,
+an existing version and an unavailable index.
+
+No production workflow ran on GitHub. The tests did not exercise real
+approval, OIDC exchange or PyPI publication. No tag or GitHub Release was
+created. The full regression remains a separate release check.
+
 ## Community and external use
 
 On December 19, 2026 the development branch retained version `0.2.0rc1`.
@@ -19,8 +49,12 @@ matched the [reviewed configuration](../.github/main-rules.json) on the
 effective branch rules API. GitHub reported `protected=true` on `main`
 and zero applicable rules on the working branch. The five required checks
 use the GitHub Actions app. No bypass actor was configured. This check
-read the settings without attempting a direct push. The first PR still
-needs to exercise the hosted checks and the author's DCO sign-off.
+read the settings without attempting a direct push. [PR #1](https://github.com/Weittgenstein/qfe-infra/pull/1)
+passed [DCO and the three distribution jobs](https://github.com/Weittgenstein/qfe-infra/actions/runs/50464124152)
+and [core regression](https://github.com/Weittgenstein/qfe-infra/actions/runs/50464124170).
+Both [distribution](https://github.com/Weittgenstein/qfe-infra/actions/runs/50464699332)
+and [core](https://github.com/Weittgenstein/qfe-infra/actions/runs/50464699327)
+workflows passed on the merge commit `5423681`.
 
 **Core CI.** In a separate shallow clone on Linux, all shell steps of the
 [core job](../.github/workflows/core.yml) passed with Python 3.12.3 and

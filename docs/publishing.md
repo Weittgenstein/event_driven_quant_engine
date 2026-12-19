@@ -129,8 +129,8 @@ native libraries or a Julia depot would require a separate inventory.
 - Include `src/qfe_infra/`, `src/quant_engine/`, `native/`, `tests/`, `examples/`, `docs/`, `README.md`,
   `AGENTS.md`, `pyproject.toml`, `.gitignore`, `LICENSE`, `NOTICE.md`, `MANIFEST.in`,
   `CITATION.cff`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`,
-  `SECURITY.md`, `CHANGELOG.md`, the four verification scripts in `tools/`,
-  the branch rules, contribution templates and three reviewed workflows in
+  `SECURITY.md`, `CHANGELOG.md`, the six verification scripts in `tools/`,
+  the branch rules, contribution templates and four reviewed workflows in
   `.github/` in the source distribution. This allows the release tests to run in the unpacked archive.
   Include the nonsecret `.env.example` template and packaged SQL migrations too.
 - Exclude virtual environments (including `.venv.before-rename/`), generated package
@@ -205,7 +205,7 @@ git status -sb
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[release]" "pytest>=8"
-python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py tests/test_testpypi.py
+python -m pytest -q tests/test_release.py tests/test_verify_workflow.py tests/test_dco.py tests/test_testpypi.py tests/test_publication.py
 
 work=$(mktemp -d)
 python tools/check_release.py "$work/dist" --expect-version 0.2.0rc1
@@ -269,6 +269,81 @@ require the three distribution jobs, `core` and `dco` on pull requests.
 Run the [full regression](#validation) separately for wider changes. The
 core job requires no private data, provider access, PostgreSQL, Julia, native
 build or language model. Record those integrations separately when relevant.
+
+## Production releases
+
+Once both [verification workflows](#automated-verification) pass on the
+latest push to `main`, run [**Production distribution**](../.github/workflows/publish.yml)
+manually on that branch in GitHub Actions. For every operation, enter the
+reviewed tip's full 40-character SHA as `commit` and the exact final version
+`X.Y.Z` as `version`. Release candidates such as `0.2.0rc1` are ineligible.
+The workflow has no repository write access and never creates tags or releases.
+
+### Configure trusted publishing (5.3)
+
+In [PyPI account settings](https://pypi.org/manage/account/publishing/),
+add a [pending GitHub publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+for the first release. This leaves the name available until publication.
+For an existing project, use its own publishing settings. TestPyPI has a
+separate registration and workflow.
+
+| Field | Value |
+| --- | --- |
+| Project | `qfe-infra` |
+| Owner | `Weittgenstein` |
+| Repository | `qfe-infra` |
+| Workflow filename | `publish.yml` |
+| Environment | `pypi` |
+
+The [GitHub environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+`pypi` allows only the `main` branch and requires approval by `Weittgenstein`.
+Self-review lets the sole maintainer approve a run they started. Administrator
+bypass is disabled. Only the upload job can request an OIDC token. It runs
+with `id-token: write` as its sole permission.
+
+### Prepare, publish and verify
+
+1. Leave `operation` at `prepare` and `manifest_sha256` blank. This builds
+   both distributions, tests a clean wheel installation and saves the
+   [five checked files](#check-a-local-build) as the Actions artifact
+   `checked-<run_id>-<run_attempt>` without publishing. Review the files
+   and retain the 64-character SHA-256 of the **SHA256SUMS file itself**
+   from the `prepare` run's step summary. Use that value for `manifest_sha256`
+   in both subsequent operations.
+2. With separate maintainer approval for each action, create the tag
+   `vX.Y.Z` at the reviewed commit, then publish a final GitHub Release
+   for that tag. Before publishing the release, attach exactly the five
+   files extracted from the reviewed artifact. Preserve their names and bytes.
+3. After a separate decision to upload to PyPI, select `publish`. Check the
+   commit, version and manifest digest before approving the deployment.
+   After approval the job checks the branch, tag, release status, five
+   public files and PyPI version again. It sends only the wheel and source
+   distribution to PyPI. Upload is restricted to the first attempt of a
+   fresh dispatch. If it fails, inspect the index before another decision.
+4. Verification runs automatically after upload. It checks both PyPI files
+   against the build record and tests the installed wheel. If verification
+   fails, use `verify` with the same inputs to repeat the checks without
+   uploading. Investigate incomplete uploads or conflicting digests before
+   taking further action.
+
+If `main` has moved, use the local checks below for the earlier release.
+Extract the reviewed artifact into `checked/`. Compare
+`sha256sum checked/SHA256SUMS` with the saved digest, then run
+`(cd checked && sha256sum -c SHA256SUMS)`. The following commands query
+PyPI at different stages and never upload files.
+
+```bash
+# Before upload, require HTTP 404 for this version.
+python -I tools/check_pypi.py --check-absent checked/build.json
+
+# After upload, verify and download both files to a new directory.
+work=$(mktemp -d)
+python -I tools/check_pypi.py checked/build.json "$work/remote"
+```
+
+An existing version blocks upload even if a file is missing or yanked.
+HTTP 404 only describes the response at the time of the check. It cannot
+reserve a version or establish that deleted filenames can be reused.
 
 ## TestPyPI rehearsal
 

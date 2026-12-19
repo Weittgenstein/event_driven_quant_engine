@@ -28,6 +28,7 @@ LICENSE_FILES = ("LICENSE", "NOTICE.md")
 RELEASE_FILES = (*LICENSE_FILES, "CITATION.cff", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md",
                  "src/quant_engine/_version.py", "tools/check_dco.py", "tools/smoke_release.py",
                  "tools/check_testpypi.py", ".github/workflows/verify.yml", ".github/workflows/testpypi.yml",
+                 "tools/check_pypi.py", "tools/check_publication.py", ".github/workflows/publish.yml",
                  "GOVERNANCE.md", "CODE_OF_CONDUCT.md", ".github/workflows/core.yml", ".github/main-rules.json",
                  ".github/ISSUE_TEMPLATE/bug_report.md", ".github/ISSUE_TEMPLATE/model_proposal.md",
                  ".github/pull_request_template.md", "examples/policy_to_portfolio/README.md",
@@ -37,8 +38,8 @@ SOURCE = re.compile(
     r"(?:AGENTS|README|NOTICE|CONTRIBUTING|SECURITY|CHANGELOG|GOVERNANCE|CODE_OF_CONDUCT)\.md|LICENSE|CITATION\.cff"
     r"|MANIFEST\.in|pyproject\.toml|\.env\.example|\.gitignore"
     r"|docs/(?:[\w-]+/)*[\w-]+\.md|(?:examples|tests)/\w+\.py"
-    r"|tools/(?:check_release|check_dco|check_testpypi|smoke_release)\.py"
-    r"|\.github/workflows/(?:core|verify|testpypi)\.yml"
+    r"|tools/(?:check_release|check_dco|check_testpypi|check_pypi|check_publication|smoke_release)\.py"
+    r"|\.github/workflows/(?:core|verify|testpypi|publish)\.yml"
     r"|\.github/(?:main-rules\.json|pull_request_template\.md|ISSUE_TEMPLATE/(?:bug_report|model_proposal)\.md)"
     r"|examples/data/(?:DEMO\.csv|(?:futures|instruments)\.json)"
     r"|examples/policy_to_portfolio/(?:README\.md|requirements\.txt|run\.py|verify\.py)"

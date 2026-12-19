@@ -28,13 +28,14 @@ distinguishes economic agents from the LLM agents that use QFE Infra.
 
 ## Next milestone
 
-### 5.2 — Prepare the production distribution workflow
+### 5.3 — Register the PyPI trusted publisher
 
-The next planned increment is a separately authorized production workflow
-with a reviewed revision, explicit version and isolated publishing permissions.
-Verify its guards without publishing. The [TestPyPI rehearsal](publishing.md#testpypi-rehearsal)
-remains independent. A tag, GitHub Release and production upload each need
-a separate maintainer decision.
+After the [production workflow](../.github/workflows/publish.yml) reaches
+`main` and CI passes, the maintainer can register the [pending publisher](publishing.md#configure-trusted-publishing-53)
+on PyPI. Confirm the exact project, owner, repository, workflow filename and
+environment in account settings. Keep the TestPyPI registration separate.
+This step ends with the binding. Version changes, release validation and
+individual decisions on the tag, GitHub Release and upload follow separately.
 
 ## Native simulation and trading core
 
@@ -71,6 +72,7 @@ of the replay interfaces and the scope of the replacement.
 | Open-source preparation | Adopt Apache-2.0, DCO sign-off and software citation. Verify the [candidate](publishing.md#release-candidate) and provide a [first evaluation](getting_started.md#evaluate-a-candidate). | [Verified locally](validation.md#open-source-candidate) at `0.2.0rc1`. Public release is a separate decision. |
 | Installation and release checks | Separate [installation, research and contribution paths](../README.md). Check version consistency, produce notes and checksums, and verify clean wheel installs on Python 3.11–3.13. | [Verified locally](validation.md#distribution-workflow). Push and pull request [verification](publishing.md#automated-verification) runs without publication. |
 | [TestPyPI rehearsal](publishing.md#testpypi-rehearsal) | Publish a reviewed candidate using GitHub OIDC, match both remote SHA-256 digests, and verify the installed API and CLI. | [Verified on TestPyPI](validation.md#testpypi-candidate) for `0.2.0rc1` at `daaabf6`. Production release remains separate. |
+| 5.2 · [Production workflow](publishing.md#production-releases) | Restrict upload to a reviewed final version on protected main. Check the original GitHub Release files, isolate OIDC and allow independent readback. | [Verified locally](validation.md#production-workflow) with GitHub environment rules confirmed. No production dispatch or upload. |
 
 ## Community and external use
 
@@ -82,7 +84,7 @@ See [the checks and their scope](validation.md#community-and-external-use).
 | --- | --- | --- |
 | G1 | Identify final decision authority and credit independent scientific review. Define proposal, conduct and dispute procedures. | [Governance](../GOVERNANCE.md) and [contribution guide](../CONTRIBUTING.md) complete |
 | G2 | Use PRs for all changes to main, enforce author sign-off and CI, block deletion and force pushes, and resolve review threads. | [Rules](../.github/main-rules.json) active and verified through GitHub. Templates included. |
-| G3 | Run offline domain tests on PRs and reject skipped tests. Keep release checks and full regression distinct. | [Core workflow](../.github/workflows/core.yml) verified locally. First hosted PR run pending. |
+| G3 | Run offline domain tests on PRs and reject skipped tests. Keep release checks and full regression distinct. | [Core workflow](../.github/workflows/core.yml) passed locally, on [PR #1](validation.md#community-and-external-use) and on the merged main commit. |
 | P1 | Provide separate paths for CLI evaluation, independent projects, reproductions and contributions. Cover economic policy, financial engineering, inference, execution and agents. | [README](../README.md) updated |
 | P2 | Show how household behavior, pricing, forecasting and decisions connect, alongside independent policy and market questions. | [Research workflow](../README.md#research-workflow) and [six accounts](../README.md#six-account-study) retained |
 | P3 | Install a checked wheel outside the checkout. Reproduce a structural study and test an external strategy with independent arithmetic. | Verified locally. Distribution CI repeats the [standalone example](getting_started.md#build-a-separate-research-project). |
