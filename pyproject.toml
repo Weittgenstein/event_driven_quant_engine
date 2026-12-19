@@ -9,7 +9,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE.md"]
 authors = [{name = "Weittgenstein"}]
 description = "QFE Infra connects quantitative finance and economics through executable models, empirical research and simulated trading"
-readme = "README.md"
+readme = "docs/pypi.md"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.2"]
 

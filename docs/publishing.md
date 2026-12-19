@@ -170,6 +170,10 @@ Use a canonical public [Python version](https://packaging.python.org/en/latest/s
 A candidate such as `0.2.0rc1` sorts before `0.2.0`. Use the plain version
 for Python and citation metadata. Reserve the leading `v` for Git tags.
 A candidate and a final version have distinct filenames and metadata.
+Keep the [package description](pypi.md) usable outside GitHub. PyPI
+receives this file as Markdown in the distribution metadata. Use full
+URLs for links there and keep checkout-relative navigation in the
+[repository README](../README.md).
 
 1. Set `project.version` in [pyproject.toml](../pyproject.toml). Mirror it
    in the [source version](../src/quant_engine/_version.py) used by both

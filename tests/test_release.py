@@ -3,6 +3,7 @@ from hashlib import sha256
 import io
 import json
 from pathlib import Path
+import re
 import tarfile
 from types import SimpleNamespace
 import zipfile
@@ -43,6 +44,20 @@ def test_license_citation_and_replay_identity(release_files):
     assert qfe_infra.__version__ == project["version"] == citation["version"]
     assert release_notes(release_files["CHANGELOG.md"], project, "a" * 40).startswith(
         f"# QFE Infra {project['version']}\n".encode())
+
+
+def test_package_description_has_standalone_links(release_files):
+    project = check_project(release_files)
+    root = Path(__file__).resolve().parents[1]
+    description = (root / project["readme"]).read_text(encoding="utf-8")
+    assert "python -m pip install qfe-infra" in description and "qfe demo" in description
+    links = re.findall(r"\]\(([^)]+)\)", description)
+    assert links and all(link.startswith("https://") for link in links)
+    for kind in ("blob", "tree"):
+        prefix = f"{project['urls']['Repository']}/{kind}/main/"
+        for link in links:
+            if link.startswith(prefix):
+                assert (root / link.removeprefix(prefix).split("#")[0]).exists()
 
 
 def test_version_and_expected_build_must_agree(release_files):
