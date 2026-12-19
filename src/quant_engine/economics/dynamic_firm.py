@@ -119,7 +119,7 @@ def _audit(p, c, n, rows):
             estate = c["recovery"]*capital+cash
             residuals.extend([r.repaid-min(estate, face), r.owner_flow+r.repaid-estate, r.value-r.owner_flow,
                               r.operating, r.tax, r.investment, r.saved, r.promised, r.proceeds, r.terminal])
-            defaults += mass*(r.repaid < face)
+            defaults += mass*(estate < face)
             continue
         op = surplus(p, capital, z[shock])-c["fixed"]
         uses = r.owner_flow+r.investment+p["adjustment"]*r.investment**2/2+r.saved+c["fee"]*r.promised

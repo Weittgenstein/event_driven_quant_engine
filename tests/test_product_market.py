@@ -40,6 +40,9 @@ def test_do_not_extrapolate_from_invalid_or_weak_shifts():
     d.loc[0, "outside"] += .01
     with pytest.raises(ValueError, match="shares"):
         io.identify(d, exclusion_valid=True)
+    for column in ("market", "product"):
+        with pytest.raises(ValueError, match="keys"):
+            io.identify(d.assign(**{column: None}), exclusion_valid=True)
 
 
 def test_iv_against_complete_factorial_and_optional_pyblp():

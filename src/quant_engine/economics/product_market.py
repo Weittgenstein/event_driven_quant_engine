@@ -71,6 +71,7 @@ def identify(sample, *, exclusion_valid, min_partial=.05):
 
     require(type(exclusion_valid) is bool and 0 < min_partial < 1, "Invalid identification assumptions")
     d = sample.reset_index(drop=True)
+    require(not d.empty and not d[["market", "product"]].isna().any().any(), "Missing product market keys")
     g = d.groupby("market")
     require(not d.duplicated(["market", "product"]).any() and d.price.gt(0).all()
             and d.share.gt(0).all() and d.outside.gt(0).all() and g.outside.nunique().eq(1).all()

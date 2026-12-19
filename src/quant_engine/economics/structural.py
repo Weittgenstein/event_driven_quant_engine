@@ -54,10 +54,13 @@ def benchmark(name, units, parameters, verify, *, depot=DEPOT, julia="julia", ti
         raise ValueError("Malformed structural result") from exc
     sources = [PROJECT / f for f in ("batch.jl", script, "Project.toml", "Manifest.toml")]
     sources.extend([Path(__file__), PROJECT.parent / "julia_bridge.py", PROJECT.parent / (name+".py")])
+    if name == "product_market":
+        sources.append(PROJECT.parent.parent / "econometrics" / "causal.py")
     if name == "dynamic_firm":
         sources.append(PROJECT.parent / "investment.py")
     if name == "production_pricing":
-        sources.extend([PROJECT.parent / "dynamic_firm.py", PROJECT.parent.parent / "corporate" / "valuation.py"])
+        sources.extend([PROJECT.parent / "dynamic_firm.py", PROJECT.parent / "investment.py",
+                        PROJECT.parent.parent / "corporate" / "valuation.py"])
     if name == "asset_demand":
         sources.extend(PROJECT.parent / f for f in ("investment.py", "_asset_iv.py", "demand.py"))
         sources.append(PROJECT.parent.parent / "econometrics" / "causal.py")

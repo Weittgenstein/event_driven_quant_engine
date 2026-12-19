@@ -25,7 +25,7 @@ def test_two_period_policies_by_exhaustive_contingent_plans():
             operating = (net+beta*decay*k1, face) if net >= -.05 else (-np.inf, 0.)
             estate = .28*k1+save
             liquidating = max(0., estate-face), min(estate, face)
-            best.append(max(liquidating, operating))
+            best.append(operating if operating[0] > liquidating[0] else liquidating)
         (equity, proceeds) = beta*np.array([.15, .85]) @ best
         flow = .04*k0-.14*k0*k0-.13+proceeds-save-.01*face-inv-inv**2
         if flow >= -.05:
