@@ -16,6 +16,7 @@ The pricing kernel and the investor's decision rule are separate assumptions.
 | Research question | Model families |
 | --- | --- |
 | What could be observed or identified? | [Macro releases, policy surprises, firm margins and demand](models/economics.md#dated-observations) · [Signals, panel econometrics and identification](models/empirical.md#signals-and-inference) |
+| How do competition and financing affect issuer value? | [Financial statements, operating forecasts, valuation, structural models and issuer research](models/issuers.md) |
 | How do private choices transmit shocks? | [Households, corporate investment, DSGE and HANK](models/economics.md#households-firms-and-policy) · [Structural estimation and forecast validation](models/economics.md#estimation-and-validation) |
 | Which risks command a price? | [Equilibrium pricing, flows and adverse selection](models/economics.md#equilibrium-prices-and-trading) · [Two-pass pricing, spanning and discount factors](models/empirical.md#pricing-excess-returns) |
 | What is a contingent payment worth? | [Diffusions, options, term structures and delivery](models/pricing.md#dynamics-and-claims) · [Premia, hedge accounts and structural scenarios](models/pricing.md#joint-studies) |

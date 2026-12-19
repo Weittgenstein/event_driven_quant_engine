@@ -31,12 +31,12 @@ it to a market, and how to check every simulated trade.
 | Markets and execution | How does [crowding](docs/crowding.md) change prices? Which orders [fill](docs/book_replay.md), and can we [reconcile the account](docs/account_integrity.md)? |
 | AI agents | Can an agent [recover a research task](docs/llm_agents.md#llm5), [challenge a claim](docs/llm_agents.md#llm9) or operate within a [paper mandate](docs/paper_management.md)? |
 
-The next research cycle is **[Corporate Finance, Fundamental Analysis & Industrial Organization](docs/corporate_finance.md)**.
-Today you can study [historical filings](docs/fundamentals.md) and
-[investment under financing constraints](docs/investment.md). The
-[roadmap](docs/roadmap.md#next-milestone) starts with reconciling three
-financial statements, then asks how competition and reinvestment shape
-future cash flows and firm value.
+The [corporate finance studies](docs/corporate_finance.md) in the source
+checkout follow an issuer from [dated financial statements](docs/issuer_accounts.md)
+through [cash flow forecasts](docs/issuer_forecast.md) to [valuation and financing](docs/corporate_valuation.md).
+Explore how [competition](docs/product_market.md) affects margins and when
+[household state prices](docs/production_pricing.md) agree with a constant
+discount rate. These studies were added after the 0.2.0 release.
 
 ## Quickstart
 
