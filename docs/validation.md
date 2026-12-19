@@ -29,6 +29,22 @@ local dependency wheels. All 245 tests passed without skips. Statsmodels
 rejected a simulated missing dependency. Actionlint 1.7.12 accepted the
 three workflow files.
 
+**Regression and packaging.** The full local suite passed 2,405 tests in
+529.51 seconds on Python 3.12.3, with zero skips. That includes 17 tests on
+a new disposable PostgreSQL 16.16 cluster with a private Unix socket and
+TCP disabled. The cluster stopped after the run. Documentation and the
+Markdown view of the independent audit were completed during the run.
+The final focused run covered 120 documentation, example, workflow,
+distribution and sign-off tests. All passed. Counts overlap.
+
+Separate local clones ran the distribution workflow's release steps on
+Python 3.11.18, 3.12.3 and 3.13.15. On each interpreter all 104 targeted
+tests passed, the direct and source builds produced matching wheels,
+both distributions passed strict Twine checks, and the clean installation
+replayed the demo. The 3.12 job also installed the example dependencies,
+rechecked the wheel identity and verified all six ledgers outside the
+checkout. These runs used cached dependencies and did not dispatch Actions.
+
 **External research.** A clean Python 3.12.3 environment installed the
 TestPyPI wheel by its verified file path with the `econometrics` extra.
 From outside the checkout, Julia 1.13.0 and the bundled Julia project ran
