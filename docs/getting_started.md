@@ -8,8 +8,8 @@ runs offline on a CPU.
 
 | Intended use | Installation |
 | --- | --- |
-| Use the CLI or Python API in a separate project | [Install from GitHub](../README.md#quickstart), [pin a revision](#install-a-specific-revision) or [install a wheel](#install-a-wheel-in-a-separate-project). |
-| Run a research example | [Clone the repository and install the study's extras](../README.md#six-account-study). A matching source archive also contains the scripts. |
+| Build a research or trading project | [Install from GitHub](../README.md#quickstart), [pin a revision](#install-a-specific-revision) or [install a wheel](#install-a-wheel-in-a-separate-project). Write your own code outside the checkout. |
+| Reproduce an example | [Copy the policy study](#build-a-separate-research-project) or [clone the repository for the six accounts](../README.md#six-account-study). The matching source archive contains the scripts. |
 | Change the implementation | [Use an editable checkout](#install-from-a-checkout) and follow the [contribution guide](../CONTRIBUTING.md#develop-and-verify). |
 
 If this environment already has `personal-quant-engine`, follow the
@@ -85,6 +85,39 @@ sources and project manifest, the Lab skill, the license and the notice. The
 `examples/` scripts, citation file and optional C++ build are available in the
 checkout and source archive. Keep the wheel or its source revision alongside
 your project's dependency records.
+
+## Build a separate research project
+
+The [policy study](../examples/policy_to_portfolio/README.md) is a complete
+example of a user project. From the source root, copy its four files to a new
+directory and install the package there. The study uses only public imports.
+No editable installation or repository on `PYTHONPATH` is needed.
+
+```bash
+work=$(mktemp -d)
+python3 -m pip wheel --no-deps --wheel-dir "$work" .
+cp examples/policy_to_portfolio/{README.md,requirements.txt,run.py,verify.py} "$work"
+cd "$work"
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install ./qfe_infra-*.whl -r requirements.txt
+python -m pip check
+report=$(python -I run.py)
+python -I -S verify.py "$report"
+```
+
+With an existing wheel and a copy of the example, start at the virtual
+environment step. The `ml` and `econometrics` extras install dependencies.
+They do not install example scripts. Try changing the survey model in your
+copy. Preserve the information cutoff, the common price path and the
+independent ledger check so that you can attribute differences to the forecast.
+
+For a study of your own, start with [a custom strategy](extensions.md) or
+[a macroeconomic model](economics.md). Use an [external AI client or a
+local scripted mission](llm_agents.md#在自己的项目中试用) if appropriate.
+Keep provider archives, fitted parameters and credentials in your own
+environment. Follow the [project boundary](architecture.md#infrastructure-and-user-projects)
+when deciding whether a reusable method belongs upstream.
 
 ## Evaluate a candidate
 

@@ -18,6 +18,10 @@ and cash balances.
 - Use the source tree for the six-account comparison and the optional C++20
   build. The Python package includes the API, CLI, Julia sources and SQL
   migrations. Install dependencies for individual studies as needed.
+- The development tree adds a standalone policy experiment with independent
+  pricing and ledger checks, a guide to external agents and local missions,
+  and a pull request workflow for domain tests and scientific review.
+  These additions follow the original TestPyPI candidate.
 
 ### Research and execution
 

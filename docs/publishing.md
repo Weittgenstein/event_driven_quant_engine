@@ -261,6 +261,10 @@ checks, build, checksum verification, strict metadata check and clean wheel
 installation on Ubuntu with Python 3.11, 3.12 and 3.13. On pull requests a
 separate job reads the [sign-off checker](../tools/check_dco.py) from the
 target commit and checks the contributor's actual tip with complete history.
+The Python 3.12 job also copies the [standalone project](../examples/policy_to_portfolio/README.md)
+outside the checkout, installs its extras, rechecks the wheel identity and
+audits six accounts. The [branch rules](../GOVERNANCE.md#maintaining-the-branch-rules)
+require the three distribution jobs, `core` and `dco` on pull requests.
 
 Run the [full regression](#validation) separately for wider changes. The
 core job requires no private data, provider access, PostgreSQL, Julia, native

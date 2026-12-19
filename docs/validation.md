@@ -6,6 +6,75 @@ These entries record local and hosted checks from December 2026.
 Read each result in the context of its revision, hardware, data and permissions.
 Test counts belong to individual runs. A later run may cover different cases.
 
+## Community and external use
+
+On December 19, 2026 the development branch retained version `0.2.0rc1`.
+The [original TestPyPI files](#testpypi-candidate) predate the new example,
+community documents and workflows. Record the Git revision together with
+the package version. No new release was uploaded.
+
+**Governance.** GitHub reported one writer and an unprotected `main` at
+`179318c`. After activation, the [ruleset](https://github.com/Weittgenstein/qfe-infra/rules/29971360)
+matched the [reviewed configuration](../.github/main-rules.json) on the
+effective branch rules API. GitHub reported `protected=true` on `main`
+and zero applicable rules on the working branch. The five required checks
+use the GitHub Actions app. No bypass actor was configured. This check
+read the settings without attempting a direct push. The first PR still
+needs to exercise the hosted checks and the author's DCO sign-off.
+
+**Core CI.** In a separate shallow clone on Linux, all shell steps of the
+[core job](../.github/workflows/core.yml) passed with Python 3.12.3 and
+local dependency wheels. All 245 tests passed without skips. Statsmodels
+0.14.6 emitted ten pandas deprecation warnings. The skip guard also
+rejected a simulated missing dependency. Actionlint 1.7.12 accepted the
+three workflow files.
+
+**External research.** A clean Python 3.12.3 environment installed the
+TestPyPI wheel by its verified file path with the `econometrics` extra.
+From outside the checkout, Julia 1.13.0 and the bundled Julia project ran
+`qfe_infra.joint.policy.policy_study` twice. One calibration used synthetic
+growth. The other used 29 first GDP releases from the local archive.
+Both markets were simulated. Independent reconstruction of all four rows
+and three scores in the [pricing and welfare comparison](research_evidence.md#pricing-and-investor-welfare)
+matched the displayed precision. Maximum absolute score difference from
+the API was below 1.43 × 10⁻¹⁴.
+
+A separate one-period CRRA allocation used equal probabilities, risky
+gross returns 1.25 and 0.85, safe return 1.01, risk aversion 3 and initial
+cash 100. At 0, 1, 50 and 500 bp the optimal purchases were approximately
+34.541, 34.449, 29.995 and 0. The interior solution equates marginal
+utilities weighted by excess payoffs after purchase cost. Clipping that
+solution to feasible purchases matched the solver within 2.46 × 10⁻⁶.
+
+**Agent access.** A separate clean installation of that wheel with `mcp`
+and SDK 2.3.0 exercised the [documented paths](llm_agents.md#在自己的项目中试用).
+All three read-only profiles exposed only `show` through the workspace CLI
+and `lab_show` through MCP. The Python mission ran to completion. The CLI
+mission paused after two steps and resumed in another process. Each recorded four
+successes, two expected insufficient-history failures and six matching
+replays. A separate read-only server exposed `qah_status` for one task.
+The local stdio check needed permission to create sockets. No native
+client inference, remote model or paid API call was involved.
+
+**Policy example.** A fresh Python 3.12.3 environment installed a local
+development wheel and the [example dependencies](../examples/policy_to_portfolio/requirements.txt)
+from cached files. NumPy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0 and
+SciPy 1.18.1 ran the copied project under `python -I`. The reference
+and Julia 1.13.0 paths passed the standard-library ledger audit under
+`python -I -S`. All nine consumption and price pairs agreed within 1e−10.
+The three survey accounts' final NAV differences were below USD 1.1e−9.
+The [cost and seed comparisons](research_evidence.md#policy-news-and-trading-costs)
+used the local development environment with NumPy 2.5.3 and pandas 3.0.6.
+The study script SHA-256 starts with `44fdf3c5f4e3`.
+
+An early prototype drew surveys and announcements from a single stream.
+Extending the horizon moved the announcement draws and changed earlier
+outcomes. With seed 123 the prototype reset survey account ended at
+USD 99,051.93 at 2 bp. Separate streams now preserve the prefix and give a
+different sample at the same seed. The change in NAV is not an improvement
+on a fixed sample. Tests also delay a label past the fit time, change a
+future announcement, omit a session and corrupt prices, targets and balances.
+
 ## TestPyPI candidate
 
 On December 18, 2026 the [push checks](https://github.com/Weittgenstein/qfe-infra/actions/runs/50260776605)

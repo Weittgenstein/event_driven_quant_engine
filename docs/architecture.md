@@ -19,6 +19,11 @@ which assumptions, data and rules apply to a particular study or account.
 | LLM agents | [Research tools and a local mission runtime](llm_agents.md) | Model weights or service access, private prompts, budgets and permissions |
 
 The [base installation](getting_started.md) runs an offline synthetic replay.
+The [standalone policy project](../examples/policy_to_portfolio/README.md)
+illustrates how to combine published interfaces in a separate directory.
+QFE Infra supplies the household benchmark, investment solver and account
+engine. The example owns the survey design, pricing assumption and explicit
+mapping from isolated economic shocks to simulated trading sessions.
 An [external strategy](extensions.md) can supply its own data and components
 through the [Python contracts](migration.md#extension-contracts). Document the inputs, time conventions and tests for each
 extension. Distinguish [tested integrations](validation.md) from
